@@ -18,7 +18,11 @@ RUN apt-get update && apt-get install -y \
     bash-completion\
     nano \
     docker.io\
+    docker-compose-v2\
     jq
+
+# `docker compose` plugin, also callable as the classic `docker-compose`
+RUN ln -s /usr/libexec/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose
 
 # Accept build-time architecture argument
 ARG TARGETARCH
@@ -45,7 +49,8 @@ RUN curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/s
 #driver so `docker build`/pull work inside this nested (docker-in-docker)
 #jumphost — the containerd overlayfs snapshotter cannot mount overlay-on-overlay
 #here ("failed to mount ... overlay ... invalid argument").
-RUN echo '{ "exec-opts": ["native.cgroupdriver=cgroupfs"], "storage-driver": "vfs", "features": { "containerd-snapshotter": false } }' > /etc/docker/daemon.json
+# registry-mirrors: Docker Hub pulls go through the compose registry-cache (falls back to Docker Hub)
+RUN echo '{ "exec-opts": ["native.cgroupdriver=cgroupfs"], "storage-driver": "vfs", "features": { "containerd-snapshotter": false }, "registry-mirrors": ["http://registry-cache:5000"], "insecure-registries": ["registry-cache:5000"] }' > /etc/docker/daemon.json
 
 # Set up SSH server
 RUN mkdir -p /var/run/sshd
@@ -88,6 +93,24 @@ RUN chmod +x /usr/local/bin/jumphost-start
 
 RUN mkdir -p /tmp/exam-env
 
+# Node access for kind-based CKA/CKS labs: `ssh <node>` opens a root shell on a
+# cluster node, `node-exec` runs commands there (setup/validation scripts).
+COPY scripts/ck-ssh.sh /usr/local/bin/ssh
+COPY scripts/node-exec.sh /usr/local/bin/node-exec
+RUN sed -i 's/\r$//' /usr/local/bin/ssh /usr/local/bin/node-exec && chmod +x /usr/local/bin/ssh /usr/local/bin/node-exec
+
+# Supply-chain tools used by the CKS labs (same tools the real exam provides)
+ARG TRIVY_VERSION=v0.76.2
+ARG BOM_VERSION=v0.8.0
+RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_VERSION}/contrib/install.sh | sh -s -- -b /usr/local/bin ${TRIVY_VERSION} \
+    && curl -fsSLo /usr/local/bin/bom "https://github.com/kubernetes-sigs/bom/releases/download/${BOM_VERSION}/bom-${TARGETARCH}-linux" \
+    && chmod +x /usr/local/bin/bom \
+    && trivy --version >/dev/null && bom version >/dev/null
+
+# Saves the session (clusters, history, files) to ./exam-reports before cleanup
+COPY scripts/collect-exam-report.sh /usr/local/bin/collect-exam-report
+RUN sed -i 's/\r$//' /usr/local/bin/collect-exam-report && chmod +x /usr/local/bin/collect-exam-report
+
 # Expose SSH port
 EXPOSE 22
 
@@ -114,6 +137,14 @@ RUN echo "source /usr/share/bash-completion/bash_completion" >> /home/candidate/
     echo "alias k=kubectl" >> /home/candidate/.bashrc && \
     echo "complete -F __start_kubectl k" >> /home/candidate/.bashrc && \
     echo "source <(helm completion bash)" >> /home/candidate/.bashrc
+
+# Write every command to ~/.bash_history at once, with its time, so the exam
+# report has the full timeline even while terminals are still open.
+RUN printf '%s\n' \
+    'export HISTTIMEFORMAT="%F %T " HISTSIZE=100000 HISTFILESIZE=100000 HISTCONTROL=ignorespace' \
+    'shopt -s histappend' \
+    'PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"' \
+    >> /home/candidate/.bashrc
 
 #start ssh service
 RUN useradd -r -s /usr/sbin/nologin sshd

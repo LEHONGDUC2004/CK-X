@@ -1,5 +1,6 @@
 const logger = require('../utils/logger');
 const examService = require('../services/examService');
+const reportService = require('../services/reportService');
 const fs = require('fs');
 const path = require('path');
 const redisClient = require('../utils/redisClient');
@@ -316,6 +317,29 @@ async function getExamResult(req, res) {
 }
 
 /**
+ * Get the exam report (Markdown): score, weak areas, failed checks with their
+ * output and the reference answers. Saved as REPORT.md by collect-exam-report.
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+async function getExamReport(req, res) {
+  const examId = req.params.examId;
+
+  logger.info('Received request to get exam report', { examId });
+
+  try {
+    const report = await reportService.buildReport(examId);
+    if (report === null) {
+      return res.status(404).json({ error: 'Not Found', message: 'Exam not found' });
+    }
+    return res.type('text/markdown; charset=utf-8').send(report);
+  } catch (error) {
+    logger.error('Error building exam report', { error: error.message });
+    return res.status(500).json({ error: 'Failed to build exam report', message: error.message });
+  }
+}
+
+/**
  * Update exam events
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
@@ -415,6 +439,7 @@ module.exports = {
   getExamAnswers,
   getExamStatus,
   getExamResult,
+  getExamReport,
   updateExamEvents,
   submitMetrics
 }; 

@@ -9,6 +9,7 @@ const { v4: uuidv4 } = require('uuid');
 const logger = require('../utils/logger');
 const redisClient = require('../utils/redisClient');
 const jumphostService = require('./jumphostService');
+const reportService = require('./reportService');
 const MetricService = require('./metricService');
 
 /**
@@ -413,6 +414,8 @@ async function endExam(examId) {
 
     // Clean up the exam environment
     try {
+      // Cleanup destroys the clusters and resets the servers: save the session to ./exam-reports first
+      await reportService.saveExamReport(examId);
       await jumphostService.cleanupExamEnvironment(examId);
       
       // Clear the current exam info 

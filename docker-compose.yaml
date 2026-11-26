@@ -103,6 +103,7 @@ services:
     volumes:
       - kube-config:/home/candidate/.kube # Shared volume for Kubernetes config
       - exam-assets:/tmp/exam-assets # Shared exam assets (scripts) across all servers
+      - ./exam-reports:/exam-reports # Each session is saved here before cleanup (collect-exam-report)
     deploy:
       resources:
         limits:
@@ -135,6 +136,7 @@ services:
     volumes:
       - kube-config:/home/candidate/.kube
       - exam-assets:/tmp/exam-assets
+      - ./exam-reports:/exam-reports
     deploy:
       resources:
         limits:
@@ -163,6 +165,7 @@ services:
     volumes:
       - kube-config:/home/candidate/.kube
       - exam-assets:/tmp/exam-assets
+      - ./exam-reports:/exam-reports
     deploy:
       resources:
         limits:
@@ -248,8 +251,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4"
-          memory: 8G # multi-cluster exams run up to 3 k3d clusters here
+          cpus: "6"
+          memory: 12G # multi-cluster exams run up to 3 clusters here (kind-based CKA/CKS labs need more)
         reservations:
           cpus: "1"
           memory: 3G
@@ -285,6 +288,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  # Docker Hub pull-through cache for the exam clusters and the exam servers'
+  # dockerd: each image is fetched from Docker Hub once and then served locally,
+  # so lab starts are faster and stay under Docker Hub's anonymous pull limit.
+  registry-cache:
+    image: registry:2
+    hostname: registry-cache
+    environment:
+      - REGISTRY_PROXY_REMOTEURL=https://registry-1.docker.io
+    expose:
+      - "5000"
+    volumes:
+      - registry-cache:/var/lib/registry
+    restart: unless-stopped
+    networks:
+      - ckx-network
 
   # Facilitator Service
   facilitator:
@@ -335,3 +354,4 @@ networks:
 volumes:
   kube-config: # Shared volume for Kubernetes configuration
   exam-assets: # Shared volume so every exam server sees the unpacked setup/validation scripts
+  registry-cache: # Docker Hub images cached by registry-cache, kept across restarts

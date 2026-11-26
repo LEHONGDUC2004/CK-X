@@ -1,0 +1,4 @@
+# Saved exam sessions are personal: keep them out of git, keep the folder
+# (it is bind-mounted into the exam servers, see collect-exam-report).
+*
+!.gitignore

@@ -25,6 +25,7 @@ A powerful Kubernetes certification practice environment that provides a realist
 - **Docker-based deployment** for easy setup and consistent environment
 - **Timed exam mode** with real exam-like conditions and countdown timer 
 - **Fresh servers every session**: terminating a session recreates the exam jumphosts (`ckad9999` / `ckad9988` / `ckad9977`) from their images, so no file or system change carries over to the next session
+- **Exam reports**: before a session is cleaned up, everything it produced is saved to `exam-reports/`, so you can study your weak spots afterwards (see [Exam reports](#exam-reports))
 
 ## Installation
 
@@ -50,6 +51,71 @@ docker compose up -d --build
 then open **http://localhost:30080**. To stop the stack, run `docker compose down --volumes --remove-orphans`.
 
 > **Requirements:** Docker and the Docker Compose plugin. On Windows, enable WSL2 in Docker Desktop and run the commands from a WSL / Git Bash shell.
+
+### Everyday commands
+
+Run them from the repository folder.
+
+Start the stack (no rebuild):
+
+```bash
+docker compose up -d
+```
+
+Apply code or lab changes: rebuild the images and recreate changed containers (this ends any exam that is running):
+
+```bash
+docker compose up -d --build
+```
+
+Show container status:
+
+```bash
+docker compose ps
+```
+
+Show the current exam and its status (PREPARING / READY / ...); needs `jq`:
+
+```bash
+curl -s localhost:30080/facilitator/api/v1/exams/current | jq -r '"\(.info.id) \(.status)"'
+```
+
+Follow the logs while an exam is being prepared or graded:
+
+```bash
+docker compose logs -f facilitator k8s-api-server
+```
+
+Run the facilitator tests:
+
+```bash
+docker compose run --rm --no-deps --entrypoint npm facilitator test
+```
+
+Stop the stack (keeps volumes):
+
+```bash
+docker compose down
+```
+
+Full reset: stop and delete every volume, cluster and exam state:
+
+```bash
+docker compose down --volumes --remove-orphans
+```
+
+### Exam reports
+
+Terminating a session deletes its clusters and resets the exam servers. Right before that, the session is saved to `exam-reports/<start>_<lab>_<id>/` in this folder (kept by every command above, also the full reset; ignored by git):
+
+- `REPORT.md`: start here. Score, time used, points lost per concept, and for every question that lost points: the question, what each failed check printed, where your work is, and the reference answer
+- `result.json`, `questions.json`, `answers.md`, `exam.json`: the grading with each check's output, the questions, the reference answers, the exam settings and times
+- `clusters/<cluster>/`: each cluster as you left it: every object as YAML (`namespaces/<ns>.yaml`, `cluster-scoped.yaml`), events, `describe` output, pod logs
+- `servers/<host>/`: what you did on each server: `commands.txt` (every command with its time), the files you created under `/home/candidate`, `/root`, `/tmp/exam` and `/opt`
+
+To turn it into a study plan, ask Claude Code in this repository: *"Analyse exam-reports/&lt;folder&gt;: for every lost point say what I did wrong, the right way to do it and what to practise"*.
+
+While a session is still open, the same report is at `http://localhost:30080/facilitator/api/v1/exams/<exam id>/report`.
 
 ### System requirements
 

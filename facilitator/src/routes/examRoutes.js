@@ -68,6 +68,13 @@ router.get('/:examId/status', examController.getExamStatus);
 router.get('/:examId/result', examController.getExamResult);
 
 /**
+ * @route GET /api/v1/exams/:examId/report
+ * @desc Get the exam report (Markdown): score, weak areas, failed checks, reference answers
+ * @access Public
+ */
+router.get('/:examId/report', examController.getExamReport);
+
+/**
  * @route POST /api/v1/exams/:examId/events
  * @desc Update exam events
  * @access Public
