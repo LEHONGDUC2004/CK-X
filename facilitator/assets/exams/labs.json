@@ -3,7 +3,7 @@
     {
       "id": "ckad-001",
       "assetPath": "assets/exams/ckad/001",
-      "name": "CKAD Comprehensive Lab - 1",
+      "name": "01 · CKAD Comprehensive Lab - 1 · [Medium]",
       "category": "CKAD",
       "description": "Hands-on exercises covering core Kubernetes concepts, pod configuration, deployments, and services with practical tasks for application deployment in a cluster.",
       "warmUpTimeInSeconds": 260,
@@ -13,7 +13,7 @@
     {
       "id": "ckad-002",
       "assetPath": "assets/exams/ckad/002",
-      "name": "CKAD Comprehensive Lab - 2",
+      "name": "02 · CKAD Comprehensive Lab - 2 · [Hard]",
       "category": "CKAD",
       "description": "Series of practical tasks on multi-container pods, pod design patterns, configuration, services, and networking in Kubernetes environments.",
       "warmUpTimeInSeconds": 260,
@@ -21,59 +21,9 @@
       "examDurationInMinutes": 120
     },
     {
-      "id": "cks-001",
-      "assetPath": "assets/exams/cks/001",
-      "name": "CKS Practice Lab - Kubernetes Security Essentials",
-      "category": "CKS",
-      "description": "Practice essential Kubernetes security concepts including network policies, RBAC, supply chain security, and runtime protection",
-      "warmUpTimeInSeconds": 260,
-      "difficulty": "Hard",
-      "examDurationInMinutes": 120
-    },
-    {
-      "id": "cka-002",
-      "assetPath": "assets/exams/cka/002",
-      "name": "CKA Practice Lab - Advanced Administration",
-      "category": "CKA",
-      "description": "Comprehensive lab covering advanced Kubernetes administration topics including storage, networking, security, and troubleshooting with focus on real-world scenarios, updated with the latest CKA exam curriculum changes.",
-      "warmUpTimeInSeconds": 360,
-      "difficulty": "Hard",
-      "examDurationInMinutes": 120
-    },
-    {
-      "id": "cka-001",
-      "assetPath": "assets/exams/cka/001",
-      "name": "CKA Practice Lab - Core Concepts",
-      "category": "CKA",
-      "description": "Practice essential Kubernetes administrator tasks covering cluster management, networking, storage, and security",
-      "warmUpTimeInSeconds": 260,
-      "difficulty": "Easy",
-      "examDurationInMinutes": 60
-    },
-    {
-      "id": "docker-001",
-      "assetPath": "assets/exams/other/001",
-      "name": "Docker Speed Run - Core Concepts",
-      "category": "Other",
-      "description": "Fast-paced practice lab covering Docker fundamentals including images, containers, volumes, networking, OCI, logging, and security best practices.",
-      "warmUpTimeInSeconds": 120,
-      "difficulty": "Medium",
-      "examDurationInMinutes": 90
-    },
-    {
-      "id": "helm-001",
-      "assetPath": "assets/exams/other/002",
-      "name": "Helm Fundamentals Lab",
-      "category": "Other",
-      "description": "Comprehensive lab covering Helm basics including chart installation, repositories, customization, packaging, debugging, and advanced Helm operations for Kubernetes applications.",
-      "warmUpTimeInSeconds": 260,
-      "difficulty": "Medium",
-      "examDurationInMinutes": 90
-    },
-    {
       "id": "ckad-003",
       "assetPath": "assets/exams/ckad/003",
-      "name": "CKAD Simulation 1 - Dojo Suzaku",
+      "name": "03 · CKAD Simulation 1 - Dojo Suzaku · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Phénix Vermillon du Sud) with 21 exam-style tasks covering pods, deployments, services, kubectl, helm, volumes, networking. Worth 112 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -83,7 +33,7 @@
     {
       "id": "ckad-004",
       "assetPath": "assets/exams/ckad/004",
-      "name": "CKAD Simulation 2 - Dojo Byakko",
+      "name": "04 · CKAD Simulation 2 - Dojo Byakko · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Tigre Blanc de l'Ouest) with 20 exam-style tasks covering pods, volumes, security, networking, deployments, multi container, scheduling. Worth 106 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -93,7 +43,7 @@
     {
       "id": "ckad-005",
       "assetPath": "assets/exams/ckad/005",
-      "name": "CKAD Simulation 3 - Dojo Genbu",
+      "name": "05 · CKAD Simulation 3 - Dojo Genbu · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Tortue Noire du Nord) with 20 exam-style tasks covering deployments, pods, kubectl, services, networking, jobs, volumes. Worth 107 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -103,7 +53,7 @@
     {
       "id": "ckad-006",
       "assetPath": "assets/exams/ckad/006",
-      "name": "CKAD Simulation 4 - Dojo Kappa",
+      "name": "06 · CKAD Simulation 4 - Dojo Kappa · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Kappa des Rivières) with 17 exam-style tasks covering deployments, troubleshooting, services, networking, scheduling, rbac, serviceaccounts. Worth 91 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -113,7 +63,7 @@
     {
       "id": "ckad-007",
       "assetPath": "assets/exams/ckad/007",
-      "name": "CKAD Simulation 5 - Dojo Kirin",
+      "name": "07 · CKAD Simulation 5 - Dojo Kirin · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Kirin Céleste) with 20 exam-style tasks covering pods, networking, configuration, security, deployments, scheduling, observability. Worth 105 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -123,7 +73,7 @@
     {
       "id": "ckad-008",
       "assetPath": "assets/exams/ckad/008",
-      "name": "CKAD Simulation 6 - Dojo Tengu",
+      "name": "08 · CKAD Simulation 6 - Dojo Tengu · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Tengu des Montagnes) with 20 exam-style tasks covering pods, configuration, deployments, volumes, configmaps, environment variables, batch. Worth 106 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -133,7 +83,7 @@
     {
       "id": "ckad-009",
       "assetPath": "assets/exams/ckad/009",
-      "name": "CKAD Simulation 7 - Dojo Tanuki",
+      "name": "09 · CKAD Simulation 7 - Dojo Tanuki · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Tanuki des Forets) with 20 exam-style tasks covering pods, deployments, observability, jobs, batch, scheduling, cronjobs. Worth 100 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -143,7 +93,7 @@
     {
       "id": "ckad-010",
       "assetPath": "assets/exams/ckad/010",
-      "name": "CKAD Simulation 8 - Dojo Inari",
+      "name": "10 · CKAD Simulation 8 - Dojo Inari · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Inari des Moissons) with 20 exam-style tasks covering services, pods, resources, helm, deployments, probes, resourcequota. Worth 104 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -153,7 +103,7 @@
     {
       "id": "ckad-011",
       "assetPath": "assets/exams/ckad/011",
-      "name": "CKAD Simulation 9 - Dojo Ryujin",
+      "name": "11 · CKAD Simulation 9 - Dojo Ryujin · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Ryujin des Profondeurs) with 20 exam-style tasks covering observability, pods, helm, deployments, storage, persistentvolumeclaim, volumes. Worth 99 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -163,7 +113,7 @@
     {
       "id": "ckad-012",
       "assetPath": "assets/exams/ckad/012",
-      "name": "CKAD Simulation 10 - Dojo Oni",
+      "name": "12 · CKAD Simulation 10 - Dojo Oni · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Oni of the Demon Gate) with 20 exam-style tasks covering deployments, services, pods, networking, environment variables, ingress, labels. Worth 102 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -173,7 +123,7 @@
     {
       "id": "ckad-013",
       "assetPath": "assets/exams/ckad/013",
-      "name": "CKAD Simulation 11 - Dojo Amaterasu",
+      "name": "13 · CKAD Simulation 11 - Dojo Amaterasu · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Amaterasu of the Rising Sun) with 20 exam-style tasks covering deployments, pods, services, troubleshooting, secrets, tls, networking. Worth 104 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -183,7 +133,7 @@
     {
       "id": "ckad-014",
       "assetPath": "assets/exams/ckad/014",
-      "name": "CKAD Simulation 12 - Dojo Tsukuyomi",
+      "name": "14 · CKAD Simulation 12 - Dojo Tsukuyomi · [Medium]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Tsukuyomi of the Silver Moon) with 20 exam-style tasks covering pods, dns, deployments, secrets, configmaps, networking, services. Worth 108 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -193,7 +143,7 @@
     {
       "id": "ckad-015",
       "assetPath": "assets/exams/ckad/015",
-      "name": "CKAD Simulation 13 - Dojo Fujin",
+      "name": "15 · CKAD Simulation 13 - Dojo Fujin · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Fujin of the Howling Winds) with 20 exam-style tasks covering pods, deployments, services, debugging, resources, security, networking. Worth 110 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -203,7 +153,7 @@
     {
       "id": "ckad-016",
       "assetPath": "assets/exams/ckad/016",
-      "name": "CKAD Simulation 14 - Dojo Raijin",
+      "name": "16 · CKAD Simulation 14 - Dojo Raijin · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Raijin of the Thunder) with 20 exam-style tasks covering pods, configuration, networking, deployments, observability, services, kubectl. Worth 112 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -213,7 +163,7 @@
     {
       "id": "ckad-017",
       "assetPath": "assets/exams/ckad/017",
-      "name": "CKAD Simulation 15 - Dojo Susanoo",
+      "name": "17 · CKAD Simulation 15 - Dojo Susanoo · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Susanoo of the Raging Seas) with 20 exam-style tasks covering pods, deployments, services, troubleshooting, images, volumes, jobs. Worth 110 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -223,7 +173,7 @@
     {
       "id": "ckad-018",
       "assetPath": "assets/exams/ckad/018",
-      "name": "CKAD Simulation 16 - Dojo Benzaiten",
+      "name": "18 · CKAD Simulation 16 - Dojo Benzaiten · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Benzaiten of Flowing Wisdom) with 20 exam-style tasks covering pods, deployments, configmaps, networkpolicy, ingress, networking, services. Worth 114 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -233,7 +183,7 @@
     {
       "id": "ckad-019",
       "assetPath": "assets/exams/ckad/019",
-      "name": "CKAD Simulation 17 - Dojo Hachiman",
+      "name": "19 · CKAD Simulation 17 - Dojo Hachiman · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Hachiman the War Strategist) with 20 exam-style tasks covering resources, pods, deployments, configmap, volumes, services, troubleshooting. Worth 119 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -243,7 +193,7 @@
     {
       "id": "ckad-020",
       "assetPath": "assets/exams/ckad/020",
-      "name": "CKAD Simulation 18 - Dojo Izanagi",
+      "name": "20 · CKAD Simulation 18 - Dojo Izanagi · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Izanagi the Creator) with 20 exam-style tasks covering pods, secrets, networking, securitycontext, deployments, services, networkpolicy. Worth 118 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -253,7 +203,7 @@
     {
       "id": "ckad-021",
       "assetPath": "assets/exams/ckad/021",
-      "name": "CKAD Simulation 19 - Dojo Bishamonten",
+      "name": "21 · CKAD Simulation 19 - Dojo Bishamonten · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Bishamonten the Guardian) with 20 exam-style tasks covering pods, security, deployments, networking, volumes, observability, rbac. Worth 120 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -263,7 +213,7 @@
     {
       "id": "ckad-022",
       "assetPath": "assets/exams/ckad/022",
-      "name": "CKAD Simulation 20 - Dojo Musashi",
+      "name": "22 · CKAD Simulation 20 - Dojo Musashi · [Hard]",
       "category": "CKAD",
       "description": "Full CKAD exam simulation (Musashi the Undefeated) with 20 exam-style tasks covering pods, networking, deployments, security, services, batch, labels. Worth 122 points; passing tasks are graded on the live cluster.",
       "warmUpTimeInSeconds": 260,
@@ -271,19 +221,9 @@
       "examDurationInMinutes": 120
     },
     {
-      "id": "cka-003",
-      "assetPath": "assets/exams/cka/003",
-      "name": "CKA Multi-Cluster Practice Lab",
-      "category": "CKA",
-      "description": "Original multi-cluster CKA-style exam spanning two clusters (cluster1, cluster2) reached via `ssh ckad9999` and `ssh ckad9988`. Practice context switching, deployments, services, RBAC, node scheduling, storage, secrets, cronjobs, and network policies across servers.",
-      "warmUpTimeInSeconds": 300,
-      "difficulty": "Hard",
-      "examDurationInMinutes": 90
-    },
-    {
       "id": "ckad-023",
       "assetPath": "assets/exams/ckad/023",
-      "name": "CKAD Multi-Cluster Practice Lab",
+      "name": "23 · CKAD Multi-Cluster Practice Lab · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Original multi-cluster CKAD-style exam modelling an app promoted across three environments, one cluster per server: dev (`ssh ckad9999`), staging (`ssh ckad9988`) and prod (`ssh ckad9977`). Covers multi-container pods, resources, probes, jobs, securityContext, rolling updates, configmaps/secrets as volumes, ingress, cronjobs and network policies.",
       "warmUpTimeInSeconds": 300,
@@ -293,7 +233,7 @@
     {
       "id": "ckad-024",
       "assetPath": "assets/exams/ckad/024",
-      "name": "CKAD Multi-Cluster Exam A — Harbor Logistics",
+      "name": "24 · CKAD Multi-Cluster Exam A — Harbor Logistics · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Original 17-question CKAD exam across three servers, one cluster each (ssh ckad9999 / ckad9988 / ckad9977). Rollbacks, kubectl commands, Kustomize canaries, Helm, broken Services, readiness probes, ConfigMaps, Secrets, CronJobs with securityContext, HPA API migration, logging sidecars, labels/annotations, Service logs, PV/PVC, NetworkPolicy, ResourceQuota and LimitRange.",
       "warmUpTimeInSeconds": 300,
@@ -303,7 +243,7 @@
     {
       "id": "ckad-025",
       "assetPath": "assets/exams/ckad/025",
-      "name": "CKAD Multi-Cluster Exam B — Observatory",
+      "name": "25 · CKAD Multi-Cluster Exam B — Observatory · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Original 17-question CKAD exam across three servers, one cluster each (ssh ckad9999 / ckad9988 / ckad9977). Helm rollback and values files, rolling-update strategy, egress NetworkPolicy, kubectl output formatting, native sidecars, env-file ConfigMaps, Secret items/modes, probe fixes, named-port Services, annotations, PDB/HPA API migration, canary promotion with Kustomize, headless-Service DNS, immutable ConfigMaps, dynamic PVCs, hardened CronJobs and quota troubleshooting.",
       "warmUpTimeInSeconds": 300,
@@ -313,12 +253,102 @@
     {
       "id": "ckad-026",
       "assetPath": "assets/exams/ckad/026",
-      "name": "CKAD Multi-Cluster Exam C — Transit Authority",
+      "name": "26 · CKAD Multi-Cluster Exam C — Transit Authority · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Original 18-question, exam-difficulty CKAD across three servers, one cluster each (ssh ckad9999 / ckad9988 / ckad9977). Investigation-heavy: diagnose Pending, CreateContainerConfigError, failed Jobs and failed Helm releases; taints/affinity, init containers with the downward API, image build + local registry, Ingress, RBAC with resourceNames, blue/green, Kustomize generators and patches, startupProbes, ConfigMap subPath, Pod Security Admission, CRDs and namespace-scoped NetworkPolicies.",
       "warmUpTimeInSeconds": 300,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
+    },
+    {
+      "id": "ckad-027",
+      "assetPath": "assets/exams/ckad/027",
+      "name": "27 · CKAD Weak-Spot Drill · [Medium] · ✦ Claude gen",
+      "category": "CKAD",
+      "description": "10 targeted drills on one cluster (ssh ckad9999): ClusterIP/NodePort Services and selector traps, Service troubleshooting, CRDs, StorageClass, sidecar with emptyDir, ConfigMap envFrom + Secret secretKeyRef, CronJob/Job fields, and NetworkPolicy OR-rules.",
+      "warmUpTimeInSeconds": 260,
+      "difficulty": "Medium",
+      "examDurationInMinutes": 60
+    },
+    {
+      "id": "cks-001",
+      "assetPath": "assets/exams/cks/001",
+      "name": "01 · CKS Practice Lab - Kubernetes Security Essentials · [Hard]",
+      "category": "CKS",
+      "description": "Practice essential Kubernetes security concepts including network policies, RBAC, supply chain security, and runtime protection",
+      "warmUpTimeInSeconds": 260,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cks-002",
+      "assetPath": "assets/exams/cks/002",
+      "name": "02 · CKS 2026 Simulation A — kubeadm v1.35 (3 clusters) · [Hard] · ✦ Claude gen",
+      "category": "CKS",
+      "description": "Real-exam style CKS (Kubernetes v1.35) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node. 18 tasks: default-deny NetworkPolicy, Ingress TLS, ServiceAccount token projection, container hardening, Pod Security Standards, RBAC, Secrets, gVisor RuntimeClass, SBOM with bom, Trivy, Dockerfile/manifest analysis, audit logging, API server hardening, encryption at rest, kube-bench (kubelet/etcd) fixes, Falco, ImagePolicyWebhook with a live backend, worker node upgrade.",
+      "warmUpTimeInSeconds": 900,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-001",
+      "assetPath": "assets/exams/cka/001",
+      "name": "01 · CKA Practice Lab - Core Concepts · [Easy]",
+      "category": "CKA",
+      "description": "Practice essential Kubernetes administrator tasks covering cluster management, networking, storage, and security",
+      "warmUpTimeInSeconds": 260,
+      "difficulty": "Easy",
+      "examDurationInMinutes": 60
+    },
+    {
+      "id": "cka-002",
+      "assetPath": "assets/exams/cka/002",
+      "name": "02 · CKA Practice Lab - Advanced Administration · [Hard]",
+      "category": "CKA",
+      "description": "Comprehensive lab covering advanced Kubernetes administration topics including storage, networking, security, and troubleshooting with focus on real-world scenarios, updated with the latest CKA exam curriculum changes.",
+      "warmUpTimeInSeconds": 360,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-003",
+      "assetPath": "assets/exams/cka/003",
+      "name": "03 · CKA Multi-Cluster Practice Lab · [Hard] · ✦ Claude gen",
+      "category": "CKA",
+      "description": "Original multi-cluster CKA-style exam spanning two clusters (cluster1, cluster2) reached via `ssh ckad9999` and `ssh ckad9988`. Practice context switching, deployments, services, RBAC, node scheduling, storage, secrets, cronjobs, and network policies across servers.",
+      "warmUpTimeInSeconds": 300,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 90
+    },
+    {
+      "id": "cka-004",
+      "assetPath": "assets/exams/cka/004",
+      "name": "04 · CKA 2026 Simulation A — kubeadm v1.35 (3 clusters) · [Hard] · ✦ Claude gen",
+      "category": "CKA",
+      "description": "Real-exam style CKA (curriculum Feb 2025, Kubernetes v1.35) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node (`ssh cluster2-control-plane`). 18 tasks: HPA, Helm + Argo CD, resource sizing, PriorityClass, Ingress to Gateway API migration, NetworkPolicy selection, sidecar logging, StorageClass/PV/PVC, CRDs, immutable ConfigMap, NodePort, broken kubelet, broken scheduler, etcd backup & restore, CNI (Calico) install, sysctl node prep, kubectl top.",
+      "warmUpTimeInSeconds": 600,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "docker-001",
+      "assetPath": "assets/exams/other/001",
+      "name": "01 · Docker Speed Run - Core Concepts · [Medium]",
+      "category": "Other",
+      "description": "Fast-paced practice lab covering Docker fundamentals including images, containers, volumes, networking, OCI, logging, and security best practices.",
+      "warmUpTimeInSeconds": 120,
+      "difficulty": "Medium",
+      "examDurationInMinutes": 90
+    },
+    {
+      "id": "helm-001",
+      "assetPath": "assets/exams/other/002",
+      "name": "02 · Helm Fundamentals Lab · [Medium]",
+      "category": "Other",
+      "description": "Comprehensive lab covering Helm basics including chart installation, repositories, customization, packaging, debugging, and advanced Helm operations for Kubernetes applications.",
+      "warmUpTimeInSeconds": 260,
+      "difficulty": "Medium",
+      "examDurationInMinutes": 90
     }
   ]
 }

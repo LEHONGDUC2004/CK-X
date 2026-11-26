@@ -1,0 +1,282 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "drill-svc",
+      "machineHostname": "ckad9999",
+      "question": "Deployment `api-server` in namespace `drill-svc` runs pods labelled `app=api,tier=backend` that listen on port `8080`.\n\nCreate a **ClusterIP** Service named `api-svc` in namespace `drill-svc` that:\n- selects pods with **exactly** the selector `app=api` (no other labels)\n- accepts traffic on port `80` and forwards it to port `8080`\n\nCheck that the Service really has endpoints before moving on.",
+      "concepts": [
+        "services",
+        "clusterip",
+        "selectors"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service api-svc has type ClusterIP, selector app=api and port 80->8080",
+          "verificationScriptFile": "q1_s1_validate_service.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Service api-svc has the 2 api-server pods as endpoints",
+          "verificationScriptFile": "q1_s2_validate_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "drill-svc",
+      "machineHostname": "ckad9999",
+      "question": "Deployment `shop` in namespace `drill-svc` must be reachable from outside the cluster.\n\nCreate a **NodePort** Service named `shop-public` in namespace `drill-svc` that exposes the pods of Deployment `shop`:\n- port `80`, targetPort `8080`\n- nodePort `30091`",
+      "concepts": [
+        "services",
+        "nodeport",
+        "exposing-apps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service shop-public is NodePort 80->8080 on nodePort 30091",
+          "verificationScriptFile": "q2_s1_validate_nodeport.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Service shop-public has the shop pods as endpoints",
+          "verificationScriptFile": "q2_s2_validate_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "drill-svc",
+      "machineHostname": "ckad9999",
+      "question": "Service `cart-svc` in namespace `drill-svc` should send traffic on port `80` to the pods of Deployment `cart`, but requests fail.\n\nFind every problem and fix it **by editing the Service only** (do not change Deployment `cart`). The Service must keep listening on port `80`.",
+      "concepts": [
+        "services",
+        "troubleshooting",
+        "endpoints",
+        "named-ports"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "cart-svc selects the cart pods (endpoints exist)",
+          "verificationScriptFile": "q3_s1_validate_selector.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "cart-svc forwards to the container port 8080 and still listens on 80",
+          "verificationScriptFile": "q3_s2_validate_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "drill-crd",
+      "machineHostname": "ckad9999",
+      "question": "Create a CustomResourceDefinition for a new resource `Widget`:\n- API group `drill.example.com`, version `v1` (served and storage)\n- plural `widgets`, kind `Widget`, short name `wd`\n- scope: **Namespaced**\n- the schema must require `spec.size` (integer) and `spec.color` (string)\n\nThen create a Widget named `demo` in namespace `drill-crd` with `size: 3` and `color: blue`.",
+      "concepts": [
+        "custom-resource-definitions",
+        "crds",
+        "api-extensions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "CRD widgets.drill.example.com has correct group, scope, names and version",
+          "verificationScriptFile": "q4_s1_validate_crd.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "CRD schema requires size (integer) and color (string)",
+          "verificationScriptFile": "q4_s2_validate_schema.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Widget demo exists in drill-crd with size 3, color blue",
+          "verificationScriptFile": "q4_s3_validate_cr.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Create a StorageClass named `slow-local` with:\n- provisioner `kubernetes.io/no-provisioner`\n- volumeBindingMode `WaitForFirstConsumer`\n- reclaimPolicy `Retain`\n- volume expansion allowed",
+      "concepts": [
+        "storage-class",
+        "provisioners",
+        "volume-binding"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "StorageClass slow-local is configured correctly",
+          "verificationScriptFile": "q5_s1_validate_sc.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "drill-pod",
+      "machineHostname": "ckad9999",
+      "question": "Create a Pod named `log-pod` in namespace `drill-pod` with two containers sharing an `emptyDir` volume named `logs`:\n\n1. container `app`, image `busybox`, command `sh -c 'while true; do date >> /var/log/app/app.log; sleep 5; done'`\n2. container `tailer`, image `busybox`, command `sh -c 'tail -F /var/log/app/app.log'`\n\nBoth containers mount `logs` at `/var/log/app`. The pod must be Running and `kubectl logs log-pod -c tailer` must show the dates.",
+      "concepts": [
+        "pods",
+        "multi-container",
+        "volumes",
+        "sidecar-pattern"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Pod log-pod has containers app and tailer using busybox",
+          "verificationScriptFile": "q6_s1_validate_containers.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "emptyDir logs is mounted at /var/log/app in both containers",
+          "verificationScriptFile": "q6_s2_validate_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Pod is Running and tailer prints the log",
+          "verificationScriptFile": "q6_s3_validate_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "drill-cfg",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `drill-cfg`:\n\n1. Create ConfigMap `web-cfg` with **exactly** `MODE=prod` and `PORT=8080`.\n2. Create Secret `web-sec` with **exactly** `DB_USER=admin`, `DB_PASS=s3cr3t` and `API_TOKEN=xyz-789`.\n3. Create Pod `web` (image `nginx`) that:\n   - loads **all** keys of `web-cfg` as environment variables (use `envFrom`)\n   - exposes **only** `DB_PASS` from `web-sec`, as an environment variable named `DATABASE_PASSWORD`",
+      "concepts": [
+        "configmaps",
+        "secrets",
+        "environment-variables"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap web-cfg and Secret web-sec contain exactly the requested data",
+          "verificationScriptFile": "q7_s1_validate_data.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pod web uses envFrom for web-cfg and secretKeyRef for DATABASE_PASSWORD",
+          "verificationScriptFile": "q7_s2_validate_env.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "drill-batch",
+      "machineHostname": "ckad9999",
+      "question": "Create a CronJob named `report` in namespace `drill-batch`:\n- runs **every 15 minutes**\n- image `busybox`, prints `report-<today's date as YYYY-MM-DD>` using `echo report-$(date +%F)` (the date must actually be expanded, so think about the shell)\n- never runs two jobs at the same time\n- keeps 2 successful and 1 failed job in history\n- pods are never restarted",
+      "concepts": [
+        "cronjobs",
+        "jobs",
+        "concurrency-policy"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "CronJob report has correct schedule, concurrency, history limits and restartPolicy",
+          "verificationScriptFile": "q8_s1_validate_cronjob.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "CronJob report runs busybox and prints report-YYYY-MM-DD",
+          "verificationScriptFile": "q8_s2_validate_command.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "drill-batch",
+      "machineHostname": "ckad9999",
+      "question": "Create a Job named `count-job` in namespace `drill-batch` (image `busybox`) that prints `Hello from count-job` and exits.\n\nConfigure it to:\n- complete successfully **3** times, running at most **2** pods in parallel\n- retry a failing pod at most **2** times\n- be terminated if it runs longer than **120 seconds**\n- never restart containers in place",
+      "concepts": [
+        "jobs",
+        "batch-processing"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Job count-job has completions 3, parallelism 2, backoffLimit 2, deadline 120, restartPolicy Never",
+          "verificationScriptFile": "q9_s1_validate_job_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Job count-job completed 3 times and printed the message",
+          "verificationScriptFile": "q9_s2_validate_job_done.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "drill-net",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `drill-net`, create a NetworkPolicy named `db-allow` that protects pods labelled `app=db`.\n\nIngress on **TCP 5432** must be allowed **only** from:\n- pods labelled `role=api` in namespace `drill-net`, **or**\n- **any** pod in namespaces labelled `purpose=monitoring`\n\nAll other incoming traffic to the db pods must be denied. Use a single ingress rule.",
+      "concepts": [
+        "network-policies",
+        "namespace-selector",
+        "pod-selector"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "db-allow selects app=db with one Ingress rule",
+          "verificationScriptFile": "q10_s1_validate_policy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Rule allows role=api OR namespace purpose=monitoring on TCP 5432",
+          "verificationScriptFile": "q10_s2_validate_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+}
