@@ -61,6 +61,14 @@ RUN apt-get update && apt-get install -y \
  && rm /tmp/vscodium.tar.gz \
  && cp /opt/vscodium/resources/app/resources/linux/code.png /usr/share/pixmaps/vscodium.png
 
+# Firefox ESR: the base image ships Firefox 88, too old for modern docs CSS (helm.sh v4 renders unstyled).
+# Mozilla's tarball needs glibc >= 2.17 / GTK >= 3.14, which Xenial has.
+RUN apt-get update && apt-get install -y xz-utils libdbus-glib-1-2 \
+ && curl -fsSL -o /tmp/firefox.tar.xz "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US" \
+ && tar -xJf /tmp/firefox.tar.xz -C /opt \
+ && rm /tmp/firefox.tar.xz \
+ && ln -sf /opt/firefox/firefox /usr/bin/firefox
+
 #launcher wrapper, application entry and desktop shortcut
 COPY config/codium-wrapper.sh /usr/local/bin/codium
 COPY config/vscodium.desktop /usr/share/applications/vscodium.desktop
