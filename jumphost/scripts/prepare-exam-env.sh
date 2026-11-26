@@ -69,17 +69,17 @@ else
   OLDIFS=$IFS
   IFS=','
   for pair in $CLUSTER_SPEC; do
-    # pair = name[:workers[:server]]
-    cname=${pair%%:*}
+    # pair = name[:workers[:server[:provider[:version[:cni]]]]]
+    #   provider: k3d (default) | kind (kubeadm nodes, for CKA/CKS node-level tasks)
+    IFS=':' read -r cname cworkers cserver cprovider cversion ccni <<< "$pair"
     CLUSTER_NAMES="$CLUSTER_NAMES $cname"
-    rest=${pair#*:}
-    [ "$rest" = "$pair" ] && rest=0          # no ":" -> default 0 workers
-    cworkers=${rest%%:*}
-    cserver=""
-    [ "$rest" != "$cworkers" ] && cserver=${rest#*:}
+    cworkers=${cworkers:-0}
     cserver=${cserver:-ckad9999}             # server whose registry this cluster pulls from
-    log "Creating cluster '$cname' (workers=$cworkers, index=$idx, registry host=$cserver)"
-    if ! ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $cworkers $cname $idx $cserver"; then
+    cprovider=${cprovider:-k3d}
+    cversion=${cversion:--}                  # "-" = provider default (keeps positional args aligned)
+    ccni=${ccni:-default}
+    log "Creating cluster '$cname' (provider=$cprovider${cversion:+ $cversion}${ccni:+ cni=$ccni}, workers=$cworkers, index=$idx, server=$cserver)"
+    if ! ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $cworkers $cname $idx $cserver $cprovider $cversion $ccni"; then
       log "ERROR: creating cluster '$cname' failed on k8s-api-server (details: docker compose logs k8s-api-server)"
       exit 1
     fi

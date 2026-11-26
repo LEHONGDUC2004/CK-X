@@ -31,6 +31,16 @@ KUBECONFIG_FILE=/home/candidate/.kube/kubeconfig
 # exams point each server's KUBECONFIG here so the student works with a single
 # default context (one host == one cluster == one context, no `use-context`).
 PER_CLUSTER_FILE=/home/candidate/.kube/kubeconfig-$CLUSTER_NAME
+# Optional provider (default k3d). "kind" builds a kubeadm-based cluster whose
+# nodes expose real control-plane internals (static pods, etcd, kubelet unit).
+PROVIDER=${5:-k3d}
+K8S_VERSION=${6:-}
+[ "$K8S_VERSION" = "-" ] && K8S_VERSION=""
+CNI_MODE=${7:-default}
+
+if [ "$PROVIDER" = "kind" ]; then
+    exec /usr/local/bin/kind-setup "$NUM_WORKERS" "$CLUSTER_NAME" "$INDEX" "$K8S_VERSION" "$CNI_MODE"
+fi
 
 # Check if k3d is installed, if not install it
 if ! command -v k3d &> /dev/null; then
@@ -94,24 +104,39 @@ EOF
 #   `localhost:5000` at the exam server's registry instead (by IP, resolved via
 #   the compose network DNS, because the nested k3d nodes may not resolve
 #   compose service names). Skipped if the host can't be resolved.
+#   docker.io goes through the `registry-cache` pull-through cache, so each image
+#   is fetched from Docker Hub once instead of on every lab start (containerd
+#   falls back to Docker Hub itself when the cache is down).
 # ===============================================================================
 resolve_ipv4() {
     getent hosts "$1" 2>/dev/null | awk '{print $1}' | grep -m1 -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' \
       || nslookup "$1" 2>/dev/null | awk '/^Name:/{f=1} f' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1
 }
+MIRRORS=""
 REGISTRY_IP=$(resolve_ipv4 "$REGISTRY_HOST")
 if [ -n "$REGISTRY_IP" ]; then
-    cat <<EOF >> /tmp/k3d-config.yaml
-registries:
-  config: |
-    mirrors:
-      "localhost:5000":
+    MIRRORS="$MIRRORS
+      \"localhost:5000\":
         endpoint:
-          - http://$REGISTRY_IP:5000
-EOF
+          - http://$REGISTRY_IP:5000"
     echo "$(date '+%Y-%m-%d %H:%M:%S') | Registry mirror: localhost:5000 -> $REGISTRY_HOST ($REGISTRY_IP:5000)"
 else
     echo "$(date '+%Y-%m-%d %H:%M:%S') | WARNING: could not resolve '$REGISTRY_HOST'; localhost:5000 mirror not configured"
+fi
+CACHE_IP=$(resolve_ipv4 registry-cache)
+if [ -n "$CACHE_IP" ]; then
+    MIRRORS="$MIRRORS
+      \"docker.io\":
+        endpoint:
+          - http://$CACHE_IP:5000"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') | Registry mirror: docker.io -> registry-cache ($CACHE_IP:5000)"
+fi
+if [ -n "$MIRRORS" ]; then
+    cat <<EOF >> /tmp/k3d-config.yaml
+registries:
+  config: |
+    mirrors:$MIRRORS
+EOF
 fi
 
 echo "$(date '+%Y-%m-%d %H:%M:%S') | Creating K3d cluster:"

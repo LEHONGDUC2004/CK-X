@@ -30,8 +30,19 @@ if [ "$CLUSTER_NAME" = "all" ]; then
         k3d cluster delete --all
     fi
     echo "All K3d clusters have been deleted."
+    # kind (kubeadm-based) clusters used by the CKA/CKS node-level labs
+    if command -v kind >/dev/null 2>&1 && kind get clusters 2>/dev/null | grep -q .; then
+        kind delete clusters --all
+        echo "All kind clusters have been deleted."
+    fi
+    rm -f /tmp/kind-*.yaml /tmp/kind-*.kubeconfig
 else
-    delete_cluster "$CLUSTER_NAME"
+    if command -v kind >/dev/null 2>&1 && kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
+        kind delete cluster --name "$CLUSTER_NAME"
+        rm -f "/tmp/kind-$CLUSTER_NAME.yaml" "/tmp/kind-$CLUSTER_NAME.kubeconfig"
+    else
+        delete_cluster "$CLUSTER_NAME"
+    fi
 fi
 
 # Prune unused docker resources (does NOT remove the k3d node images)

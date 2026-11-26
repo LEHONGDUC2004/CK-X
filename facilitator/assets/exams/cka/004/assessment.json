@@ -1,0 +1,607 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "autoscale",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nA Deployment named `apache-server` runs in the `autoscale` namespace. `metrics-server` is installed in the cluster.\n\nCreate a HorizontalPodAutoscaler named `apache-server` in the `autoscale` namespace that:\n\n- targets the Deployment `apache-server`\n- keeps the average CPU utilization of the Pods at `50%`\n- scales between a minimum of `1` and a maximum of `4` Pods\n- uses a scale-down stabilization window of `30` seconds",
+      "concepts": [
+        "hpa",
+        "autoscaling/v2",
+        "metrics-server",
+        "workloads"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "HPA apache-server targets Deployment apache-server",
+          "verificationScriptFile": "q1_s1_target.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "minReplicas 1 / maxReplicas 4",
+          "verificationScriptFile": "q1_s2_replicas.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "CPU average utilization target is 50%",
+          "verificationScriptFile": "q1_s3_cpu.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "scaleDown stabilizationWindowSeconds is 30",
+          "verificationScriptFile": "q1_s4_behavior.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "argocd",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nInstall Argo CD in the cluster using Helm:\n\n1. Add the official Argo CD Helm repository with the name `argo`, URL `https://argoproj.github.io/argo-helm`\n2. The Argo CD CRDs have already been installed in the cluster. Generate a Helm template of the Argo CD Helm chart version `7.7.3` for the `argocd` namespace, **configured so the chart does not install CRDs**, and save it to `/home/candidate/argo-helm.yaml` on `ckad9999`\n3. Install Argo CD with Helm: release name `argocd`, chart version `7.7.3`, namespace `argocd` (already exists), again with CRD installation **disabled**\n\nYou do not need to configure access to the Argo CD server UI.",
+      "concepts": [
+        "helm",
+        "helm template",
+        "crds",
+        "cluster-architecture"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Helm repo 'argo' points to argoproj.github.io/argo-helm",
+          "verificationScriptFile": "q2_s1_repo.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "/home/candidate/argo-helm.yaml rendered for argocd without CRDs",
+          "verificationScriptFile": "q2_s2_template.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Release argocd (argo-cd-7.7.3) deployed in argocd",
+          "verificationScriptFile": "q2_s3_release.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "Release installed with crds.install=false",
+          "verificationScriptFile": "q2_s4_nocrds.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "relative-fawn",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nNode `cluster1-worker2` is dedicated to a WordPress application. The Deployment `wordpress` in namespace `relative-fawn` has `3` replicas, but its Pods cannot be scheduled.\n\nAdjust the Deployment so that:\n\n- the allocatable CPU and memory of node `cluster1-worker2` are divided **evenly** between the `3` Pods\n- you leave some overhead for node stability: the 3 Pods **together** must request between `75%` and `90%` of the node's allocatable CPU **and** memory\n- the **init container and the main container use exactly the same requests**\n- all `3` Pods are Running on `cluster1-worker2`\n\nHint: scale the Deployment down to `0` before changing it and back to `3` afterwards. You do not have to change resource limits.",
+      "concepts": [
+        "resource requests",
+        "scheduling",
+        "init containers",
+        "node allocatable"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Init container and main container have identical CPU and memory requests",
+          "verificationScriptFile": "q3_s1_same_requests.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "3 Pods together request 75%-90% of cluster1-worker2 allocatable CPU and memory",
+          "verificationScriptFile": "q3_s2_share.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "3/3 Pods running on cluster1-worker2",
+          "verificationScriptFile": "q3_s3_running.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "priority",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\n1. Create a new PriorityClass named `high-priority` for user workloads. Its value must be **exactly one less** than the value of the highest **user-defined** PriorityClass that already exists in the cluster.\n2. Patch the existing Deployment `busybox-logger` in namespace `priority` to use the `high-priority` PriorityClass, and make sure the Deployment rolls out successfully.\n\nDo not modify any other Deployment or PriorityClass.",
+      "concepts": [
+        "priorityclass",
+        "scheduling",
+        "deployments"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PriorityClass high-priority has value 999999",
+          "verificationScriptFile": "q4_s1_value.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "busybox-logger uses high-priority and is rolled out",
+          "verificationScriptFile": "q4_s2_deploy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "gw-migrate",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nThe web application in namespace `gw-migrate` is currently exposed with the Ingress `web` (HTTPS, host `gateway.web.k8s.local`). Migrate it to the Gateway API while keeping HTTPS. A GatewayClass named `nginx` is installed.\n\n1. Create a Gateway named `web-gateway` in `gw-migrate` using GatewayClass `nginx`, with one listener for protocol `HTTPS` on port `443`, hostname `gateway.web.k8s.local`, terminating TLS with the existing Secret `web-tls`\n2. Create an HTTPRoute named `web-route` attached to `web-gateway`, for hostname `gateway.web.k8s.local`, that routes path prefix `/` to Service `web` on port `80` — the same routing the Ingress has today\n3. Delete the Ingress `web`",
+      "concepts": [
+        "gateway api",
+        "httproute",
+        "ingress",
+        "tls",
+        "services-networking"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Gateway web-gateway: class nginx, HTTPS/443 listener for gateway.web.k8s.local",
+          "verificationScriptFile": "q5_s1_gateway.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Listener terminates TLS with Secret web-tls",
+          "verificationScriptFile": "q5_s2_tls.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "HTTPRoute web-route attached to web-gateway for the hostname",
+          "verificationScriptFile": "q5_s3_route_parent.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "HTTPRoute sends PathPrefix / to Service web:80",
+          "verificationScriptFile": "q5_s4_route_backend.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "Ingress web has been deleted",
+          "verificationScriptFile": "q5_s5_ingress_gone.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "backend",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nA `frontend` Deployment runs in namespace `frontend` and a `backend` Deployment (Service `backend`, port `80`) runs in namespace `backend`. Namespace `backend` has a default-deny NetworkPolicy named `deny-all`.\n\nAllow the frontend Pods to reach the backend Pods. Review the three NetworkPolicy manifests in `/home/candidate/netpol/` on `ckad9999` and **apply exactly one** of them: the one that allows this communication while being the **least permissive**.\n\nDo not modify or delete the `deny-all` policy and do not edit the provided manifests.",
+      "concepts": [
+        "networkpolicy",
+        "least privilege",
+        "services-networking"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Least-permissive policy allow-frontend-pods applied, others not",
+          "verificationScriptFile": "q6_s1_choice.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "frontend can reach backend, monitoring cannot",
+          "verificationScriptFile": "q6_s2_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nThe Deployment `synergy-leverager` in namespace `default` writes its logs to the file `/var/log/synergy-leverager.log` instead of stdout, so `kubectl logs` shows nothing.\n\nUpdate the Deployment by adding a co-located (sidecar) container named `sidecar`, using image `busybox:stable`, that runs:\n\n`/bin/sh -c \"tail -n+1 -f /var/log/synergy-leverager.log\"`\n\nUse a volume named `log`, mounted at `/var/log`, so the log file is available to the sidecar. Do not change the existing container other than adding the volume mount.\n\nAfter the change, `kubectl logs deploy/synergy-leverager -c sidecar` must show the application log.",
+      "concepts": [
+        "sidecar",
+        "logging",
+        "volumes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Sidecar container 'sidecar' (busybox:stable) tails the log file",
+          "verificationScriptFile": "q7_s1_sidecar.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Volume 'log' mounted at /var/log in both containers",
+          "verificationScriptFile": "q7_s2_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "kubectl logs -c sidecar shows the application log",
+          "verificationScriptFile": "q7_s3_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\n1. Create a StorageClass named `local-fast` with provisioner `rancher.io/local-path`, `volumeBindingMode` `WaitForFirstConsumer` and reclaim policy `Delete`\n2. Make `local-fast` the **default** StorageClass of the cluster\n3. Make sure it is the **only** default StorageClass — do not delete the existing StorageClass, and do not modify any existing PersistentVolumeClaims",
+      "concepts": [
+        "storageclass",
+        "default storageclass",
+        "storage"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "StorageClass local-fast: rancher.io/local-path, WaitForFirstConsumer, Delete",
+          "verificationScriptFile": "q8_s1_sc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "local-fast is the only default StorageClass (standard kept)",
+          "verificationScriptFile": "q8_s2_only_default.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "mariadb",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nA MariaDB Deployment in namespace `mariadb` was deleted by mistake. Its data is still in the retained PersistentVolume `mariadb-pv`, which must be reused.\n\n1. Create a PersistentVolumeClaim named `mariadb` in namespace `mariadb` with access mode `ReadWriteOnce` and a storage request of `250Mi`. It must bind to the existing PersistentVolume `mariadb-pv`\n2. Edit the Deployment manifest `/home/candidate/mariadb-deploy.yaml` on `ckad9999` so the Deployment uses this PVC for its `mariadb-data` volume\n3. Apply the manifest and make sure the Deployment is running and stable",
+      "concepts": [
+        "persistentvolume",
+        "persistentvolumeclaim",
+        "storageclass",
+        "storage"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PVC mariadb: ReadWriteOnce, 250Mi",
+          "verificationScriptFile": "q9_s1_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "PVC is Bound to PV mariadb-pv",
+          "verificationScriptFile": "q9_s2_bound.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Deployment mariadb uses claim mariadb and is ready",
+          "verificationScriptFile": "q9_s3_deploy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\ncert-manager's CRDs have been installed in the cluster.\n\n1. Create a list of **all cert-manager CRDs** and save it to `/home/candidate/resources.yaml` on `ckad9999`. Use kubectl's default output format (no `-o`), and include only cert-manager CRDs\n2. Using `kubectl`, extract the documentation for the `subject` specification field of the `Certificate` custom resource and save it to `/home/candidate/subject.yaml`",
+      "concepts": [
+        "crds",
+        "kubectl explain",
+        "operators",
+        "cluster-architecture"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "resources.yaml lists all 6 cert-manager CRDs only",
+          "verificationScriptFile": "q10_s1_crds.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "subject.yaml contains kubectl explain of Certificate.spec.subject",
+          "verificationScriptFile": "q10_s2_explain.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "namespace": "nginx-static",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nThe Deployment `nginx-static` in namespace `nginx-static` serves HTTPS using the ConfigMap `nginx-config`. Currently only TLS `1.3` is accepted, which breaks older clients.\n\n1. Update the ConfigMap `nginx-config` so nginx accepts **both** `TLSv1.2` and `TLSv1.3`\n2. Make the ConfigMap **immutable**\n3. Make sure the running Pods of `nginx-static` use the new configuration\n\nTest (from any cluster node): `curl -k --tls-max 1.2 https://<nginx-static Service ClusterIP>` must succeed.",
+      "concepts": [
+        "configmap",
+        "immutable",
+        "rollout restart",
+        "tls"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap allows TLSv1.2 and TLSv1.3",
+          "verificationScriptFile": "q11_s1_protocols.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "ConfigMap nginx-config is immutable",
+          "verificationScriptFile": "q11_s2_immutable.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Running Pods accept TLS 1.2 connections",
+          "verificationScriptFile": "q11_s3_tls12.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "namespace": "relative",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\n1. Reconfigure the existing Deployment `nodeport-deployment` in namespace `relative`: add a port specification named `http` exposing port `80/tcp` of the existing container `nginx`\n2. Create a Service named `nodeport-service` exposing the container port `http`. Configure it to be of type `NodePort` with port `80`, and expose it on the nodes on port `30080`\n\n`curl http://<any-node-ip>:30080` must return the nginx page.",
+      "concepts": [
+        "service",
+        "nodeport",
+        "container ports",
+        "services-networking"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Container nginx has port http 80/TCP",
+          "verificationScriptFile": "q12_s1_port.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Service nodeport-service: NodePort 80 -> http, nodePort 30080",
+          "verificationScriptFile": "q12_s2_svc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "NodePort 30080 serves nginx",
+          "verificationScriptFile": "q12_s3_curl.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9988",
+      "question": "Context: `ssh ckad9988`\n\nNode `cluster2-worker` is in state `NotReady`. Find the cause and fix it so the node becomes `Ready` again.\n\nThe fix must survive a node reboot.\n\nUse `ssh cluster2-worker` (alias `ssh node01`) to access the node — you have root there (`sudo -i`).",
+      "concepts": [
+        "troubleshooting",
+        "kubelet",
+        "systemd",
+        "nodes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Node cluster2-worker is Ready and its kubelet is running",
+          "verificationScriptFile": "q13_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "kubelet is active and enabled at boot",
+          "verificationScriptFile": "q13_s2_enabled.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "scheduling",
+      "machineHostname": "ckad9988",
+      "question": "Context: `ssh ckad9988`\n\nPods of the Deployment `web` in namespace `scheduling` stay `Pending`, and no new Pod in the cluster gets scheduled.\n\nTroubleshoot the control plane of `cluster2` (node `cluster2-control-plane`, `ssh cluster2-control-plane`) and fix the problem so that both replicas of `web` are Running.",
+      "concepts": [
+        "troubleshooting",
+        "kube-scheduler",
+        "static pods",
+        "control plane"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kube-scheduler is running with a valid kubeconfig",
+          "verificationScriptFile": "q14_s1_scheduler.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Deployment web has 2 running replicas",
+          "verificationScriptFile": "q14_s2_web.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9988",
+      "question": "Context: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\netcd of `cluster2` runs as a static Pod on `cluster2-control-plane` and listens on `https://127.0.0.1:2379`. Certificates are in `/etc/kubernetes/pki/etcd/` (`ca.crt`, `server.crt`, `server.key`). `etcdctl` and `etcdutl` are installed on the node.\n\n1. Create a snapshot of the **current** etcd data and save it to `/opt/cka/backup/etcd-snapshot.db` on `cluster2-control-plane`\n2. Then restore the **older** snapshot `/opt/cka/backup/etcd-snapshot-previous.db` (already on the node) to the data directory `/var/lib/etcd-restore`, and reconfigure etcd to use that directory\n\nAfter the restore, the cluster must be healthy and contain the namespace `etcd-restore-marker` that only exists in the older snapshot. Make sure the control-plane components and the kubelets of both nodes are not left running on stale state.",
+      "concepts": [
+        "etcd",
+        "backup",
+        "restore",
+        "etcdctl",
+        "etcdutl",
+        "static pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Valid new snapshot /opt/cka/backup/etcd-snapshot.db",
+          "verificationScriptFile": "q15_s1_backup.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "etcd uses data directory /var/lib/etcd-restore",
+          "verificationScriptFile": "q15_s2_datadir.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Cluster healthy and namespace etcd-restore-marker restored",
+          "verificationScriptFile": "q15_s3_restored.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Context: `ssh ckad9977`\n\n`cluster3` was installed with kubeadm but **without a CNI plugin**, so its nodes are `NotReady` and CoreDNS cannot start.\n\nInstall and configure a CNI that meets these requirements:\n\n- Pods can communicate with each other\n- It **supports NetworkPolicy enforcement**\n- It is installed from manifests (do not use Helm)\n- The Pod network uses the cluster's Pod CIDR `10.244.0.0/16`\n\nChoose one of these options:\n\n- Flannel `v0.27.4`: `https://github.com/flannel-io/flannel/releases/download/v0.27.4/kube-flannel.yml`\n- Calico `v3.33.0` (Tigera operator): `https://raw.githubusercontent.com/projectcalico/calico/v3.33.0/manifests/operator-crds.yaml`, `https://raw.githubusercontent.com/projectcalico/calico/v3.33.0/manifests/tigera-operator.yaml` and `https://raw.githubusercontent.com/projectcalico/calico/v3.33.0/manifests/custom-resources.yaml`",
+      "concepts": [
+        "cni",
+        "calico",
+        "tigera operator",
+        "networkpolicy",
+        "cluster-architecture"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All cluster3 nodes are Ready",
+          "verificationScriptFile": "q16_s1_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Calico (NetworkPolicy capable) is installed, not Flannel",
+          "verificationScriptFile": "q16_s2_calico.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Calico IP pool uses 10.244.0.0/16",
+          "verificationScriptFile": "q16_s3_cidr.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "CoreDNS is running",
+          "verificationScriptFile": "q16_s4_coredns.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "namespace": "default",
+      "machineHostname": "ckad9977",
+      "question": "Context: `ssh ckad9977`, then `ssh cluster3-worker`\n\nPrepare node `cluster3-worker` for the container runtime. Configure the following kernel parameters so they **persist across reboots** in the file `/etc/sysctl.d/99-kubernetes-cri.conf`, and **apply them immediately** without rebooting:\n\n- `net.ipv4.ip_forward = 1`\n- `net.ipv6.conf.all.forwarding = 1`\n- `net.bridge.bridge-nf-call-iptables = 1`\n- `net.bridge.bridge-nf-call-ip6tables = 1`",
+      "concepts": [
+        "node preparation",
+        "sysctl",
+        "container runtime",
+        "cluster-architecture"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Parameters persisted in /etc/sysctl.d/99-kubernetes-cri.conf",
+          "verificationScriptFile": "q17_s1_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Parameters active at runtime",
+          "verificationScriptFile": "q17_s2_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "namespace": "cpu-stress",
+      "machineHostname": "ckad9999",
+      "question": "Context: `ssh ckad9999`\n\nSeveral Pods with label `app=cpu-stress` run in namespace `cpu-stress`. Find the Pod that is consuming the **most CPU** right now and write **only its name** to `/home/candidate/high-cpu-pod.txt` on `ckad9999`.",
+      "concepts": [
+        "kubectl top",
+        "metrics-server",
+        "monitoring",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "high-cpu-pod.txt contains the busiest Pod name",
+          "verificationScriptFile": "q18_s1_top.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    }
+  ]
+}

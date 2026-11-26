@@ -44,7 +44,7 @@ function resolveTarget(question, examConfig) {
 }
 
 /**
- * Build the `name:workers[:server]` cluster spec string prepare-exam-env expects
+ * Build the `name:workers[:server[:provider:version:cni]]` cluster spec string prepare-exam-env expects
  * from a lab config's `clusters` array. `server` is the exam server bound to
  * that cluster; the cluster pulls `localhost:5000/...` images from that
  * server's local registry. Returns '' when no clusters are declared (legacy
@@ -53,9 +53,25 @@ function resolveTarget(question, examConfig) {
 function buildClusterSpec(examConfig) {
   const clusters = examConfig && Array.isArray(examConfig.clusters) ? examConfig.clusters : [];
   const servers = examConfig && Array.isArray(examConfig.servers) ? examConfig.servers : [];
+  // Only simple tokens may reach the shell command line.
+  const safe = (v) => (typeof v === 'string' && /^[A-Za-z0-9._-]+$/.test(v) ? v : '');
   return clusters.map((c) => {
     const server = servers.find((s) => s.cluster === c.name);
-    return `${c.name}:${c.workerNodes || 0}${server ? `:${server.name}` : ''}`;
+    const provider = safe(c.provider);
+    if (!provider) {
+      // Legacy k3d spec, unchanged: name:workers[:server]
+      return `${c.name}:${c.workerNodes || 0}${server ? `:${server.name}` : ''}`;
+    }
+    // Extended spec for other providers (e.g. kind, kubeadm-based nodes):
+    //   name:workers:server:provider:version:cni   ("-" = provider default)
+    return [
+      c.name,
+      c.workerNodes || 0,
+      server ? server.name : 'ckad9999',
+      provider,
+      safe(c.version) || '-',
+      safe(c.cni) || 'default',
+    ].join(':');
   }).join(',');
 }
 
@@ -357,13 +373,15 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
           logger.info(`Script Path: ${scriptPath}`);
 
 
-          // Record the verification result without logs
+          // Record the verification result; `output` (what the check printed)
+          // says why it failed, for the exam report (see reportService).
           questionResult.verificationResults.push({
             id: verification.id,
             description: verification.description,
             validAnswer: isValid,
             weightage: weightage,
-            score: score
+            score: score,
+            output: `${result.stdout || ''}${result.stderr || ''}`.trim().slice(0, 2000)
           });
 
           // Log the result for debugging but don't include in response
@@ -384,13 +402,14 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
             error: error.message, verification: verification.id 
           });
           
-          // Record the failed verification without error details
+          // Record the failed verification (the check could not run)
           questionResult.verificationResults.push({
             id: verification.id,
             description: verification.description,
             validAnswer: false,
             weightage: weightage,
-            score: 0
+            score: 0,
+            output: `check could not run: ${error.message}`
           });
         }
       }
@@ -465,6 +484,8 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
 }
 
 module.exports = {
+  resolveTarget,
+  buildClusterSpec,
   setupExamEnvironment,
   cleanupExamEnvironment,
   evaluateExamOnJumphost

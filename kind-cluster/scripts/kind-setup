@@ -1,0 +1,188 @@
+#!/bin/bash
+# ===============================================================================
+#   kind (kubeadm-based) cluster creation for CK-X
+#
+#   Usage: kind-setup <NUM_WORKERS> <CLUSTER_NAME> <INDEX> [VERSION] [CNI]
+#     NUM_WORKERS  number of worker nodes (default 1)
+#     CLUSTER_NAME kind cluster name; nodes become <name>-control-plane,
+#                  <name>-worker, <name>-worker2 ...
+#     INDEX        cluster index; the API is published on port 6443+INDEX
+#     VERSION      Kubernetes version of the kindest/node image (default v1.35.8)
+#     CNI          "default" (kindnet, supports NetworkPolicy) or "none"
+#                  (no CNI: nodes stay NotReady until the candidate installs one)
+#
+#   Unlike k3d, every node is a real kubeadm node: kubelet runs under systemd,
+#   the control plane runs as static pods from /etc/kubernetes/manifests and
+#   etcd keeps its data in /var/lib/etcd. Candidates reach a node with
+#   `ssh <node-name>` from the exam server (see jumphost/scripts/ck-ssh).
+#
+#   Writes:
+#     /home/candidate/.kube/kubeconfig-<name>  (only this cluster's context)
+#     /home/candidate/.kube/kubeconfig         (merged, every cluster)
+# ===============================================================================
+
+NUM_WORKERS=${1:-1}
+CLUSTER_NAME=${2:-cluster}
+INDEX=${3:-0}
+VERSION=${4:-v1.35.8}
+CNI=${5:-default}
+API_PORT=$((6443 + INDEX))
+KUBECONFIG_FILE=/home/candidate/.kube/kubeconfig
+PER_CLUSTER_FILE=/home/candidate/.kube/kubeconfig-$CLUSTER_NAME
+ETCD_TOOLS_VERSION=v3.6.6
+
+ts() { date '+%Y-%m-%d %H:%M:%S'; }
+log() { echo "$(ts) | [kind:$CLUSTER_NAME] $*"; }
+
+# Node images published with kind v0.33.0 (pinned by digest, as kind recommends)
+case "$VERSION" in
+  v1.37.0)  IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5" ;;
+  v1.36.4)  IMAGE="kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed" ;;
+  v1.35.8)  IMAGE="kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0" ;;
+  v1.34.11) IMAGE="kindest/node:v1.34.11@sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d" ;;
+  *)        IMAGE="kindest/node:$VERSION" ;;
+esac
+
+if ! command -v kind >/dev/null 2>&1; then
+  log "ERROR: kind binary not found (rebuild the k8s-api-server image)"
+  exit 1
+fi
+
+CONFIG=/tmp/kind-$CLUSTER_NAME.yaml
+{
+  echo "kind: Cluster"
+  echo "apiVersion: kind.x-k8s.io/v1alpha4"
+  echo "name: $CLUSTER_NAME"
+  echo "networking:"
+  echo "  apiServerAddress: \"0.0.0.0\""
+  echo "  apiServerPort: $API_PORT"
+  echo "  podSubnet: \"10.244.0.0/16\""
+  echo "  serviceSubnet: \"10.96.0.0/16\""
+  [ "$CNI" = "none" ] && echo "  disableDefaultCNI: true"
+  echo "kubeadmConfigPatches:"
+  echo "- |"
+  echo "  kind: ClusterConfiguration"
+  echo "  apiServer:"
+  echo "    certSANs:"
+  echo "    - k8s-api-server"
+  echo "    - localhost"
+  echo "    - 127.0.0.1"
+  echo "nodes:"
+  echo "- role: control-plane"
+  i=0
+  while [ "$i" -lt "$NUM_WORKERS" ]; do
+    echo "- role: worker"
+    i=$((i+1))
+  done
+} > "$CONFIG"
+
+log "Creating kind cluster: image=$IMAGE workers=$NUM_WORKERS api=k8s-api-server:$API_PORT cni=$CNI"
+
+if kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
+  log "Cluster already exists, skipping create"
+else
+  # Pull first (with retries) so a slow registry does not fail the create
+  n=0
+  until docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE" >/dev/null; do
+    n=$((n+1)); [ "$n" -ge 5 ] && { log "ERROR: cannot pull $IMAGE"; exit 1; }
+    log "Pull of $IMAGE failed, retrying ($n)..."; sleep 5
+  done
+  # --kubeconfig: keep kind away from ~/.kube/config (the shared kube-config volume);
+  # the per-cluster and merged files are written explicitly below.
+  if ! kind create cluster --config "$CONFIG" --image "$IMAGE" --retain=false --kubeconfig "/tmp/kind-$CLUSTER_NAME.kubeconfig"; then
+    log "ERROR: kind create cluster failed"
+    exit 1
+  fi
+fi
+
+# -------------------------------------------------------------------------------
+# Kubeconfigs (server URL rewritten to the compose service name)
+# -------------------------------------------------------------------------------
+mkdir -p /home/candidate/.kube
+fix_server() {
+  sed -i 's|server: https://127\.0\.0\.1:\([0-9]*\)|server: https://k8s-api-server:\1|' "$1"
+  sed -i 's|server: https://0\.0\.0\.0:\([0-9]*\)|server: https://k8s-api-server:\1|' "$1"
+  sed -i 's|server: https://localhost:\([0-9]*\)|server: https://k8s-api-server:\1|' "$1"
+}
+kind get kubeconfig --name "$CLUSTER_NAME" > "$PER_CLUSTER_FILE"
+fix_server "$PER_CLUSTER_FILE"
+kind export kubeconfig --name "$CLUSTER_NAME" --kubeconfig "$KUBECONFIG_FILE" >/dev/null 2>&1
+fix_server "$KUBECONFIG_FILE"
+chmod 644 "$PER_CLUSTER_FILE" "$KUBECONFIG_FILE" 2>/dev/null
+log "Kubeconfig written: $PER_CLUSTER_FILE (context kind-$CLUSTER_NAME)"
+
+# -------------------------------------------------------------------------------
+# Make every node feel like an exam node: editors, sudo, kubectl for root on the
+# control plane, etcdctl/etcdutl, crictl already present. Done in parallel.
+# -------------------------------------------------------------------------------
+provision_node() {
+  node="$1"
+  docker exec -i "$node" bash -s "$ETCD_TOOLS_VERSION" <<'NODE_EOF'
+ETCD_V="$1"
+export DEBIAN_FRONTEND=noninteractive
+for i in 1 2 3; do
+  apt-get update -qq </dev/null >/dev/null 2>&1 && \
+  apt-get install -y -qq --no-install-recommends vim less jq gnupg bash-completion procps iproute2 </dev/null >/dev/null 2>&1 && break
+  sleep 5
+done
+# `sudo` shim: nodes run everything as root, but exam muscle memory is `sudo -i`
+if ! command -v sudo >/dev/null 2>&1; then
+  cat > /usr/local/bin/sudo <<'SUDO'
+#!/bin/bash
+# CK-X shim: already root on this node
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -i|-s|-su|su) shift; [ $# -eq 0 ] && exec bash -l ;;
+    -E|-H|-n) shift ;;
+    -u) shift 2 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 0 ] && exec bash -l
+exec "$@"
+SUDO
+  chmod +x /usr/local/bin/sudo
+fi
+cat > /root/.bashrc <<'RC'
+[ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+export TERM=xterm EDITOR=vim
+[ -f /etc/kubernetes/admin.conf ] && export KUBECONFIG=/etc/kubernetes/admin.conf
+command -v kubectl >/dev/null && source <(kubectl completion bash) && alias k=kubectl && complete -o default -F __start_kubectl k
+PS1='\[\e[31m\]root@\h\[\e[0m\]:\w# '
+RC
+cp /root/.bashrc /root/.bash_profile
+if [ -f /etc/kubernetes/admin.conf ]; then
+  mkdir -p /root/.kube && cp /etc/kubernetes/admin.conf /root/.kube/config
+  ARCH=$(dpkg --print-architecture)
+  if ! command -v etcdctl >/dev/null 2>&1; then
+    for i in 1 2 3; do
+      curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_V}/etcd-${ETCD_V}-linux-${ARCH}.tar.gz" -o /tmp/etcd.tgz && break
+      sleep 5
+    done
+    tar xzf /tmp/etcd.tgz -C /tmp && cp /tmp/etcd-${ETCD_V}-linux-${ARCH}/etcdctl /tmp/etcd-${ETCD_V}-linux-${ARCH}/etcdutl /usr/local/bin/ \
+      && rm -rf /tmp/etcd.tgz /tmp/etcd-${ETCD_V}-linux-${ARCH}
+  fi
+fi
+# etcd backup/restore tasks need it; a READY exam without it is broken
+if [ -f /etc/kubernetes/admin.conf ] && ! command -v etcdctl >/dev/null 2>&1; then
+  echo "ERROR: etcdctl could not be installed on $(hostname)"; exit 1
+fi
+echo "provisioned $(hostname)"
+NODE_EOF
+}
+
+pids=""
+for node in $(kind get nodes --name "$CLUSTER_NAME"); do
+  provision_node "$node" &
+  pids="$pids $!"
+done
+failed=0
+for p in $pids; do wait "$p" || failed=1; done
+if [ "$failed" -ne 0 ]; then
+  log "ERROR: node provisioning failed (see above)"
+  exit 1
+fi
+log "Nodes provisioned: $(kind get nodes --name "$CLUSTER_NAME" | tr '\n' ' ')"
+exit 0

@@ -17,12 +17,20 @@ RUN cp /usr/local/bin/dockerd-entrypoint.sh /usr/local/bin/startup.sh
 COPY scripts/ /usr/local/bin/
 
 #make scripts executable
-RUN sed -i 's/\r$//' /usr/local/bin/env-setup /usr/local/bin/env-cleanup /usr/local/bin/k3d-install.sh
+RUN sed -i 's/\r$//' /usr/local/bin/env-setup /usr/local/bin/env-cleanup /usr/local/bin/k3d-install.sh /usr/local/bin/kind-setup
 RUN chmod +x /usr/local/bin/env-setup
 RUN chmod +x /usr/local/bin/env-cleanup
 RUN chmod +x /usr/local/bin/k3d-install.sh
+RUN chmod +x /usr/local/bin/kind-setup
 
 ENV KIND_DEFAULT_VERSION=v1.32.3
+
+# kind (kubeadm-based clusters) for labs that need real control-plane internals:
+# static pods, etcd, kubelet as a systemd service, kubeadm upgrade, audit logs...
+# Labs opt in per cluster with "provider": "kind" in their config.json.
+ARG KIND_VERSION=v0.33.0
+RUN curl -fsSLo /usr/local/bin/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-${TARGETARCH:-amd64}" \
+    && chmod +x /usr/local/bin/kind
 
 RUN apk add --no-cache openssh-server
 RUN apk add bash 
