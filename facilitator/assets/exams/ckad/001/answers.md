@@ -170,7 +170,7 @@ kubectl create deployment nginx-deployment -n dev --image=nginx:latest --replica
 
 > Server: `ssh ckad9977`
 
-Or using YAML:
+`kubectl create service clusterip` would set the selector `app=internal-app`, so write the Service as YAML and save it as `internal-service.yaml`:
 ```yaml
 apiVersion: v1
 kind: Service
@@ -187,7 +187,7 @@ spec:
     protocol: TCP
 ```
 
-Save as `internal-service.yaml` and apply:
+Apply it:
 ```bash
 kubectl apply -f internal-service.yaml
 ```

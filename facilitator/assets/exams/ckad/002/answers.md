@@ -271,29 +271,22 @@ EOF
 
 > Server: `ssh ckad9988`
 
-Fix a broken deployment (assuming it's already created but not working):
+The deployment has two problems: its image tag `nginx:1.19-invalid-tag` does not exist (pods stay in `ImagePullBackOff`), and it runs 1 replica instead of 3. Its resource requests are small and there is no NetworkPolicy in the namespace.
 
 ```bash
 # First check what's wrong with the deployment
 kubectl describe deployment broken-deployment -n troubleshooting
+kubectl get pods -n troubleshooting
 
-# Common fixes might include:
-
-# Fix 1: Correct the image if it's incorrect
+# Fix 1: Correct the image
 kubectl set image deployment/broken-deployment nginx=nginx:1.19 -n troubleshooting
 
-# Fix 2: If resource requests are too high
-kubectl patch deployment broken-deployment -n troubleshooting --patch '{"spec":{"template":{"spec":{"containers":[{"name":"nginx","resources":{"requests":{"cpu":"100m","memory":"128Mi"},"limits":{"cpu":"200m","memory":"256Mi"}}}]}}}}'
-
-# Fix 3: If there's a configuration issue in the pod template
-kubectl edit deployment broken-deployment -n troubleshooting
-
-# Fix 4: If a network policy is blocking traffic
-kubectl get networkpolicies -n troubleshooting
-kubectl delete networkpolicy restrictive-policy -n troubleshooting
+# Fix 2: Run the required 3 replicas
+kubectl scale deployment broken-deployment --replicas=3 -n troubleshooting
 
 # Verify the fix
 kubectl rollout status deployment/broken-deployment -n troubleshooting
+kubectl get networkpolicies -n troubleshooting   # none, nothing blocks the pods
 ```
 
 ---

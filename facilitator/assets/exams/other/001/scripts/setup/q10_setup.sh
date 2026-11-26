@@ -4,11 +4,12 @@
 # Remove any existing container with the same name
 docker rm -f limited-resources &> /dev/null
 
-# Pull the stress image
-docker pull progrium/stress:latest &> /dev/null || docker pull polinux/stress:latest &> /dev/null
-
-# If neither of the stress images are available, create a simple stress image
-if [ $? -ne 0 ]; then
+# Provide the `stress` image the task uses (there is no official `stress` image on Docker Hub):
+# progrium/stress (its entrypoint is stress), or a local stress-ng build where it cannot be
+# pulled (it has no arm64 variant)
+if docker pull progrium/stress:latest &> /dev/null; then
+    docker tag progrium/stress:latest stress:latest
+else
     mkdir -p /tmp/exam/q10
     cat > /tmp/exam/q10/Dockerfile << EOF
 FROM alpine:latest

@@ -44,10 +44,10 @@ if ! echo "$repo_list" | grep -q "localrepo"; then
   exit 1
 fi
 
-# Check if the URL is set to the correct path
-local_path="/tmp/exam/q10/charts"
-if ! echo "$repo_list" | grep -q "localrepo.*$local_path"; then
-  echo "❌ Local repository URL is not set to $local_path"
+# Check that the repository is the directory served on port 8879
+# (Helm 3 only adds http(s)/oci repositories, never a plain directory)
+if ! echo "$repo_list" | grep -Eq "^localrepo[[:space:]]+http://(localhost|127\.0\.0\.1):8879/?[[:space:]]*$"; then
+  echo "❌ Local repository URL is not http://localhost:8879"
   echo "Current repositories:"
   echo "$repo_list"
   exit 1

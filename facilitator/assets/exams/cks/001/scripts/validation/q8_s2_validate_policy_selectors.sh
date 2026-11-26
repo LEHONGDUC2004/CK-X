@@ -26,9 +26,10 @@ if [[ "$POLICY_TYPES" != *"Egress"* ]]; then
 fi
 
 # Check if it denies traffic to API server IP
-API_SERVER_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
-if ! kubectl get networkpolicy "$POLICY_NAME" -n "$NAMESPACE" -o json | grep -q "$API_SERVER_IP"; then
-  echo "❌ NetworkPolicy does not target the API server IP ($API_SERVER_IP)"
+# Policies see the API server endpoint (after the Service DNAT), not the ClusterIP
+API_SERVER_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
+if ! kubectl get networkpolicy "$POLICY_NAME" -n "$NAMESPACE" -o json | grep -q "\"$API_SERVER_IP/"; then
+  echo "❌ NetworkPolicy does not target the API server endpoint IP ($API_SERVER_IP, from 'kubectl get endpoints kubernetes')"
   exit 1
 fi
 

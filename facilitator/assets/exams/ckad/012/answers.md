@@ -320,12 +320,13 @@ kubectl get pods -n fortress -l app=secure-app
 > Server: `ssh ckad9999`
 
 ```bash
+# The trailing * makes the path pathType: Prefix (without it kubectl creates Exact)
 kubectl create ingress api-ingress \
-  --rule="api.example.com/app=api-svc:80" \
+  --rule="api.example.com/app*=api-svc:80" \
   -n citadel
 ```
 
-Or YAML:
+Or YAML, saved as `api-ingress.yaml`:
 
 ```yaml
 apiVersion: networking.k8s.io/v1

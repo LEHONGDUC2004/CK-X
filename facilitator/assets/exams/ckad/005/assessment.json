@@ -42,11 +42,11 @@
             "id": "4",
             "namespace": "stripe",
             "machineHostname": "ckad9977",
-            "question": "Create a Job named `cleanup-job` in namespace `stripe` that:\n\n- Image: `busybox:1.36`\n- Command: `[\"sh\", \"-c\", \"echo 'Cleanup complete' && sleep 5\"]`\n- Container name: `cleanup`\n- `ttlSecondsAfterFinished`: `60`\n- `backoffLimit`: `2`\n\nThe Job should automatically delete itself 60 seconds after completion.",
+            "question": "Create a Job named `cleanup-job` in namespace `stripe` that:\n\n- Image: `busybox:1.36`\n- Command: `[\"sh\", \"-c\", \"echo 'Cleanup complete' && sleep 5\"]`\n- Container name: `cleanup`\n- `ttlSecondsAfterFinished`: `86400`\n- `backoffLimit`: `2`\n\nThe Job should automatically delete itself one day (86400 seconds) after completion.",
             "concepts": ["jobs", "ttl"],
             "verification": [
                 { "id": "1", "description": "Job cleanup-job exists", "verificationScriptFile": "q4_s1_validate_job_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Job has ttlSecondsAfterFinished=60", "verificationScriptFile": "q4_s2_validate_ttl.sh", "expectedOutput": "0", "weightage": 1 },
+                { "id": "2", "description": "Job has ttlSecondsAfterFinished=86400", "verificationScriptFile": "q4_s2_validate_ttl.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "3", "description": "Job has backoffLimit=2", "verificationScriptFile": "q4_s3_validate_backofflimit.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "4", "description": "Container named cleanup", "verificationScriptFile": "q4_s4_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "5", "description": "Job uses busybox:1.36", "verificationScriptFile": "q4_s5_validate_image.sh", "expectedOutput": "0", "weightage": 1 }
@@ -127,8 +127,8 @@
                 { "id": "1", "description": "Deployment rolling-app exists", "verificationScriptFile": "q9_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "2", "description": "Deployment uses nginx:1.22", "verificationScriptFile": "q9_s2_validate_image.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "3", "description": "revisionHistoryLimit is 5", "verificationScriptFile": "q9_s3_validate_history.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Deployment is not paused", "verificationScriptFile": "q9_s4_validate_not_paused.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Rollout completed successfully", "verificationScriptFile": "q9_s5_validate_rollout.sh", "expectedOutput": "0", "weightage": 1 }
+                { "id": "4", "description": "Deployment resumed after the update", "verificationScriptFile": "q9_s4_validate_not_paused.sh", "expectedOutput": "0", "weightage": 1 },
+                { "id": "5", "description": "Rollout to nginx:1.22 completed", "verificationScriptFile": "q9_s5_validate_rollout.sh", "expectedOutput": "0", "weightage": 1 }
             ]
         },
         {
@@ -141,7 +141,7 @@
                 { "id": "1", "description": "CronJob data-sync exists", "verificationScriptFile": "q10_s1_validate_cronjob_exists.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "2", "description": "startingDeadlineSeconds is 200", "verificationScriptFile": "q10_s2_validate_deadline.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "3", "description": "concurrencyPolicy is Forbid", "verificationScriptFile": "q10_s3_validate_concurrency.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "CronJob is not suspended", "verificationScriptFile": "q10_s4_validate_suspend.sh", "expectedOutput": "0", "weightage": 1 },
+                { "id": "4", "description": "CronJob resumed after the changes", "verificationScriptFile": "q10_s4_validate_suspend.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "5", "description": "CronJob has valid schedule", "verificationScriptFile": "q10_s5_validate_schedule.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "6", "description": "CronJob has container image", "verificationScriptFile": "q10_s6_validate_image.sh", "expectedOutput": "0", "weightage": 1 }
             ]

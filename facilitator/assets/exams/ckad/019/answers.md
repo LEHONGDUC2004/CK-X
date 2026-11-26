@@ -11,12 +11,24 @@
 > Server: `ssh ckad9999`
 
 ```bash
-kubectl run entry-override -n fortress --image=nginx:alpine \
-  --dry-run=client -o yaml --command -- sleep 3600 > /tmp/exam/course/1/pod.yaml
+mkdir -p /tmp/exam/course/1
+cat > /tmp/exam/course/1/pod.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: entry-override
+  namespace: fortress
+spec:
+  containers:
+  - name: entry-override
+    image: nginx:alpine
+    command: ["sleep"]
+    args: ["3600"]
+EOF
 kubectl apply -f /tmp/exam/course/1/pod.yaml
 ```
 
-`--command` populates the container `command` (entrypoint override); the trailing `3600` lands in `args`. Verify with `kubectl get pod entry-override -n fortress -o yaml`.
+`command` overrides the image ENTRYPOINT and `args` overrides its CMD. Note that `kubectl run ... --command -- sleep 3600` puts both words into `command` and leaves `args` empty, while `kubectl run ... -- 3600` (no `--command`) fills only `args`. Verify with `kubectl get pod entry-override -n fortress -o yaml`.
 
 ---
 

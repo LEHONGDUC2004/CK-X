@@ -255,7 +255,8 @@ kubectl get deploy app-v1 -n brook -o jsonpath='{.spec.template.spec.containers[
 
 # Step 6: Save current revision number
 mkdir -p /tmp/exam/course/8
-kubectl rollout history deploy app-v1 -n brook | tail -1 | awk '{print $1}' > /tmp/exam/course/8/rollback-revision.txt
+# (the last line of `kubectl rollout history` is blank, so read the revision annotation instead)
+kubectl get deploy app-v1 -n brook -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}' > /tmp/exam/course/8/rollback-revision.txt
 ```
 
 ---

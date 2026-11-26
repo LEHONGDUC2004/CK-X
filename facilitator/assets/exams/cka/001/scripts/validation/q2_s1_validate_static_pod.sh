@@ -1,32 +1,19 @@
 #!/bin/bash
-# Validate if static pod manifest exists in the correct location
-
-POD_NAME="static-web"
-EXPECTED_IMAGE="nginx:1.19"
-
-# Check if the static pod manifest file exists
-if [ ! -f "/etc/kubernetes/manifests/static-web.yaml" ]; then
-    echo "❌ Static pod manifest file not found at /etc/kubernetes/manifests/static-web.yaml"
-    exit 1
+# Validate Question 2, Step 1: the manifest is in the k3s kubelet's static pod directory on the worker node
+NODE=k3d-cluster-agent-0
+F=/var/lib/rancher/k3s/agent/pod-manifests/static-web.yaml
+out=$(node-exec "$NODE" "cat $F" 2>/dev/null)
+if [ -z "$out" ]; then
+  echo "❌ $F not found on node $NODE"
+  exit 1
 fi
-
-# Verify the manifest is a valid yaml file
-if ! grep -q "apiVersion: v1" "/etc/kubernetes/manifests/static-web.yaml"; then
-    echo "❌ Static pod manifest is not a valid Kubernetes yaml file"
-    exit 1
+if ! echo "$out" | grep -q "kind: *Pod"; then
+  echo "❌ $F is not a Pod manifest"
+  exit 1
 fi
-
-# Verify it's a Pod resource
-if ! grep -q "kind: Pod" "/etc/kubernetes/manifests/static-web.yaml"; then
-    echo "❌ Static pod manifest is not configured as a Pod resource"
-    exit 1
+if ! echo "$out" | grep -Eq "^ *name: *[\"']?static-web[\"']? *$"; then
+  echo "❌ The Pod in $F is not named static-web"
+  exit 1
 fi
-
-# Verify the pod name
-if ! grep -q "name: ${POD_NAME}" "/etc/kubernetes/manifests/static-web.yaml"; then
-    echo "❌ Static pod manifest does not have the correct pod name: ${POD_NAME}"
-    exit 1
-fi
-
-echo "✅ Static pod manifest exists at the correct location with proper configuration"
-exit 0 
+echo "✅ Static pod manifest $F exists on $NODE"
+exit 0

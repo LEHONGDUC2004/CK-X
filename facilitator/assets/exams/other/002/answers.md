@@ -12,7 +12,7 @@ helm version > /tmp/exam/q1/helm-version.txt
 cat /tmp/exam/q1/helm-version.txt
 ```
 
-This command displays both the client and server version information, confirming that Helm is correctly installed and connected to the Kubernetes cluster.
+Helm 3 has no server-side component (Tiller is gone), so `helm version` prints only the client version.
 
 ## Question 2: Add Bitnami Chart Repository
 
@@ -67,7 +67,8 @@ helm get manifest web-server > /tmp/exam/q6/web-server-manifests.txt
 
 ```bash
 # Upgrade the release to set 3 replicas
-helm upgrade web-server bitnami/nginx --set replicaCount=3
+# --reuse-values keeps the NodePort settings from Question 4
+helm upgrade web-server bitnami/nginx --reuse-values --set replicaCount=3
 
 # Verify the update
 kubectl get pods -l app.kubernetes.io/instance=web-server
@@ -78,14 +79,17 @@ kubectl get pods -l app.kubernetes.io/instance=web-server
 First, create the values file for Redis:
 
 ```bash
+# Keys come from the chart: helm show values bitnami/redis | grep -n -A3 -E "^auth:|^master:|persistence:|resources:"
 cat > /tmp/exam/q8/redis-values.yaml << EOF
-password: "password123"
-persistence:
-  enabled: true
-resources:
-  limits:
-    memory: 256Mi
-    cpu: 100m
+auth:
+  password: "password123"
+master:
+  persistence:
+    enabled: true
+  resources:
+    limits:
+      memory: 256Mi
+      cpu: 100m
 EOF
 ```
 
@@ -127,8 +131,13 @@ mv webapp-*.tgz /tmp/exam/q10/charts/
 # Create an index file
 helm repo index /tmp/exam/q10/charts/
 
+# Helm 3 cannot add a plain directory as a repository: serve it over HTTP first
+cd /tmp/exam/q10/charts && nohup python3 -m http.server 8879 >/dev/null 2>&1 &
+sleep 1
+
 # Add the local repo
-helm repo add localrepo /tmp/exam/q10/charts
+helm repo add localrepo http://localhost:8879
+helm search repo localrepo/webapp
 ```
 
 ## Question 11: Roll Back a Release
@@ -178,10 +187,10 @@ Fix the issue:
 
 ```bash
 # Upgrade the release with a valid image tag
-helm upgrade buggy-app buggy-app --set image.tag=latest
+helm upgrade buggy-app /tmp/exam/q12/buggy-chart --set image.tag=latest
 ```
 
-Alternatively, if you don't have access to the original chart:
+Alternatively, keep the fix in a values file:
 
 ```bash
 # Create a new values file to override the problematic values
@@ -191,5 +200,5 @@ image:
 EOF
 
 # Upgrade using the new values file
-helm upgrade buggy-app buggy-app -f /tmp/fixed-values.yaml
+helm upgrade buggy-app /tmp/exam/q12/buggy-chart -f /tmp/fixed-values.yaml
 ``` 

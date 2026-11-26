@@ -34,19 +34,19 @@
       "id": "2",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a static pod named `static-web` on `ckad9999` using the `nginx:1.19` image.\nThe pod should expose port `80`.\n\nPlace the static pod manifest file at `/etc/kubernetes/manifests/static-web.yaml`.",
+      "question": "Create a static pod named `static-web` on the worker node `k3d-cluster-agent-0` using the `nginx:1.19` image.\nThe pod should expose port `80`.\n\nThis cluster runs k3s: its kubelet reads static pod manifests from `/var/lib/rancher/k3s/agent/pod-manifests/` (on kubeadm clusters this is `/etc/kubernetes/manifests/`). Use `ssh k3d-cluster-agent-0` to reach the node and save the manifest as `/var/lib/rancher/k3s/agent/pod-manifests/static-web.yaml`.\n\nThe kubelet then shows the pod in the API as the mirror pod `static-web-k3d-cluster-agent-0` in namespace `default`.",
       "concepts": ["static pods", "node configuration"],
       "verification": [
         {
           "id": "1",
-          "description": "Static pod manifest exists",
+          "description": "Static pod manifest is in /var/lib/rancher/k3s/agent/pod-manifests on k3d-cluster-agent-0",
           "verificationScriptFile": "q2_s1_validate_static_pod.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "Static pod manifest has correct configuration",
+          "description": "Mirror pod static-web-k3d-cluster-agent-0 runs nginx:1.19 on port 80",
           "verificationScriptFile": "q2_s2_validate_static_pod_config.sh",
           "expectedOutput": "0",
           "weightage": 3
@@ -80,7 +80,7 @@
       "id": "4",
       "namespace": "monitoring",
       "machineHostname": "ckad9999",
-      "question": "Create a pod named `logger` in the `monitoring` namespace with two containers:\n\n1. A `busybox` container that writes logs to `/var/log/app.log`\n2. A `fluentd` container that reads logs from the same location\n\nUse an `emptyDir` volume named `log-volume` to share logs between containers. Mount this volume at `/var/log` in both containers.\n\nEnsure both containers are running.",
+      "question": "Create a pod named `logger` in the `monitoring` namespace with two containers:\n\n1. A container named `busybox` (image `busybox`) that writes logs to `/var/log/app.log`\n2. A container named `fluentd` (image `fluentd`) that reads logs from the same location\n\nUse an `emptyDir` volume named `log-volume` to share logs between containers. Mount this volume at `/var/log` in both containers.\n\nEnsure both containers are running.",
       "concepts": ["multi-container pods", "volumes", "logging"],
       "verification": [
         {
@@ -156,7 +156,7 @@
       "id": "7",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a deployment named `web-app` in the `default` namespace with `3` replicas using the `nginx:1.19` image.\n\nCreate a NodePort service named `web-service` that exposes the deployment on port `80`.\n\nEnsure the pods are distributed across multiple nodes using an appropriate pod anti-affinity rule.",
+      "question": "Create a deployment named `web-app` in the `default` namespace with `3` replicas using the `nginx:1.19` image.\n\nCreate a NodePort service named `web-service` that exposes the deployment on port `80`.\n\nSpread the pods across the nodes with a **preferred** (`preferredDuringSchedulingIgnoredDuringExecution`) pod anti-affinity rule on `kubernetes.io/hostname`. The cluster has only 2 nodes, so a required rule could not place all 3 replicas, and all 3 must be available.",
       "concepts": ["deployments", "services", "pod distribution"],
       "verification": [
         {

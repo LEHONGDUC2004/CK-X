@@ -221,7 +221,7 @@
             "verification": [
                 { "id": "1", "description": "Deployment rollback-deploy exists in cave", "verificationScriptFile": "q18_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
                 { "id": "2", "description": "Deployment image rolled back from nginx:1.91", "verificationScriptFile": "q18_s2_validate_image_rolled_back.sh", "expectedOutput": "0", "weightage": 2 },
-                { "id": "3", "description": "At least one rollback-deploy pod is Running", "verificationScriptFile": "q18_s3_validate_pods_running.sh", "expectedOutput": "0", "weightage": 2 }
+                { "id": "3", "description": "All rollback-deploy replicas are rolled back and available", "verificationScriptFile": "q18_s3_validate_pods_running.sh", "expectedOutput": "0", "weightage": 2 }
             ]
         },
         {

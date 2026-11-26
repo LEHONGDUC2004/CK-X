@@ -89,7 +89,7 @@ metadata:
   name: cleanup-job
   namespace: stripe
 spec:
-  ttlSecondsAfterFinished: 60
+  ttlSecondsAfterFinished: 86400
   backoffLimit: 2
   template:
     spec:
@@ -101,7 +101,7 @@ spec:
 EOF
 ```
 
-`ttlSecondsAfterFinished: 60` deletes the Job (and its pods) 60s after completion. Validate soon after applying, before the TTL removes it.
+`ttlSecondsAfterFinished: 86400` makes the TTL controller delete the Job (and its pods) one day after it completes.
 
 ---
 

@@ -7,13 +7,7 @@ if [ ! -f /tmp/exam/q11/docker-compose.yml ]; then
   exit 1
 fi
 
-# Check basic structure of the compose file
-grep -q "^version:" /tmp/exam/q11/docker-compose.yml
-if [ $? -ne 0 ]; then
-  echo "❌ Docker Compose file is missing version field"
-  exit 1
-fi
-
+# Check basic structure of the compose file (the top-level version field is obsolete in Compose v2)
 grep -q "^services:" /tmp/exam/q11/docker-compose.yml
 if [ $? -ne 0 ]; then
   echo "❌ Docker Compose file is missing services section"

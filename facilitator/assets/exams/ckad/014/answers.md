@@ -41,8 +41,9 @@ Explanation: Multi-stage builds use `AS builder` to name the first stage, compil
 
 > Server: `ssh ckad9988`
 
+`/tmp/exam/course/3/patch.json`:
+
 ```json
-// /tmp/exam/course/3/patch.json
 [
   {
     "op": "add",

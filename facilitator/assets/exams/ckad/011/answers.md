@@ -70,11 +70,9 @@ kubectl rollout undo deployment/web-deploy -n tide --to-revision=2
 # Create a Pod that echoes and exits (stays around as Succeeded)
 kubectl run echo-pod -n current --image=busybox:1.36 --restart=Never -- /bin/sh -c 'echo "hello world"'
 
-# Alternatively with --rm (auto-delete after completion)
-# kubectl run echo-pod -n current --image=busybox:1.36 --restart=Never --rm -it -- /bin/sh -c 'echo "hello world"'
 ```
 
-Using `--restart=Never` (without `--rm`) leaves the Pod in phase `Succeeded`, which satisfies both checks.
+Using `--restart=Never` (without `--rm`) leaves the Pod in phase `Succeeded` with its log; `--rm` would delete it as soon as it finishes.
 
 ---
 

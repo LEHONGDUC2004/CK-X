@@ -191,7 +191,7 @@
             "id": "15",
             "namespace": "custom-columns-demo",
             "machineHostname": "ckad9977",
-            "question": "Use kubectl custom columns to extract and display pod information:\n\n1. There are several pods and deployments running in the `custom-columns-demo` namespace\n2. Create a custom column output showing all pods from all namespaces, including their names, namespaces, and container images\n3. Save this output to `/tmp/pod-images.txt`\n4. Create another output showing multi-container pod details with pod name, namespace, and all container images as comma-separated values\n5. Save this second output to `/tmp/all-container-images.txt`\n\nEnsure the namespace exists before starting your work.",
+            "question": "Use kubectl custom columns to extract and display pod information:\n\n1. There are several pods and deployments running in the `custom-columns-demo` namespace\n2. Create a custom column output showing all pods from all namespaces, with the columns `POD` (pod name), `NAMESPACE` and `IMAGE` (container image)\n3. Save this output to `/tmp/pod-images.txt`\n4. Create another output showing multi-container pod details with the columns `POD`, `NAMESPACE` and `IMAGES` (all container images as comma-separated values)\n5. Save this second output to `/tmp/all-container-images.txt`\n\nEnsure the namespace exists before starting your work.",
             "concepts": ["kubectl", "custom-columns", "jsonpath", "output-formatting"],
             "verification": [
                 { "id": "2", "description": "pod-images.txt file exists and has correct format", "verificationScriptFile": "q15_s2_validate_basic_output.sh", "expectedOutput": "0", "weightage": 2 },
@@ -243,7 +243,7 @@
             "id": "19",
             "namespace": "pod-configuration",
             "machineHostname": "ckad9977",
-            "question": "Create a Pod named `config-pod` in the `pod-configuration` namespace with the following specifications:\n\n1. Use image `nginx`\n2. Add environment variables:\n   - `APP_ENV=production`\n   - `DEBUG=false`\n3. Add environment variables from ConfigMap `app-config` with keys:\n   - `DB_HOST`\n   - `DB_PORT`\n4. Mount ConfigMap `app-config` as a volume at `/etc/app-config`\n5. Add environment variables from Secret `app-secret` with keys:\n   - `API_KEY`\n   - `API_SECRET`\n\nFirst create the ConfigMap and Secret with the specified data.\n\nEnsure the namespace exists before creating the resources.",
+            "question": "Create a Pod named `config-pod` in the `pod-configuration` namespace with the following specifications:\n\n1. Use image `nginx`\n2. Add environment variables:\n   - `APP_ENV=production`\n   - `DEBUG=false`\n3. Add environment variables from ConfigMap `app-config` with keys:\n   - `DB_HOST`\n   - `DB_PORT`\n4. Mount ConfigMap `app-config` as a volume at `/etc/app-config`\n5. Add environment variables from Secret `app-secret` with keys:\n   - `API_KEY`\n   - `API_SECRET`\n\nFirst create the ConfigMap `app-config` with the keys `DB_HOST` and `DB_PORT`, and the Secret `app-secret` with the keys `API_KEY` and `API_SECRET` (any non-empty values).\n\nEnsure the namespace exists before creating the resources.",
             "concepts": ["environment-variables", "configmaps", "secrets", "volumes"],
             "verification": [
                 { "id": "1", "description": "Namespace is created", "verificationScriptFile": "q19_s1_validate_namespace.sh", "expectedOutput": "0", "weightage": 1 },

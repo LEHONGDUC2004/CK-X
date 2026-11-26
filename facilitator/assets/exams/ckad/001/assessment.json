@@ -208,7 +208,7 @@
             "id": "18",
             "namespace": "networking",
             "machineHostname": "ckad9977",
-            "question": "Create a simple batch processing task to demonstrate the Job resource type. \n\nCreate a Kubernetes Job named `hello-job` in the `networking` namespace that runs a pod with the `busybox` image. \n\nThe job should execute a single command that prints 'Hello from Kubernetes job!' to standard output, and then completes successfully. \n\nConfigure the job to: \n\n1. Run only once and not be restarted after completion \n2. Have a deadline of 30 seconds (the job will be terminated if it doesn't complete within this time) \n3. Use `Never` as the restart policy for the pod \n\nThis job demonstrates the basic pattern for one-time task execution in Kubernetes.",
+            "question": "Create a simple batch processing task to demonstrate the Job resource type. \n\nCreate a Kubernetes Job named `hello-job` in the `networking` namespace that runs a pod with the `busybox` image. \n\nThe job should execute a single command that prints 'Hello from Kubernetes job!' to standard output, and then completes successfully. \n\nConfigure the job to: \n\n1. Run only once: if the pod fails, the Job must not retry it (`backoffLimit: 0`) \n2. Have a deadline of 30 seconds (the job will be terminated if it doesn't complete within this time) \n3. Use `Never` as the restart policy for the pod \n\nThis job demonstrates the basic pattern for one-time task execution in Kubernetes.",
             "concepts": ["jobs", "batch-processing", "pods", "containers"],
             "verification": [
                 { "id": "1", "description": "Job is created with correct name", "verificationScriptFile": "q18_s1_validate_job_created.sh", "expectedOutput": "0", "weightage": 2 },
@@ -218,7 +218,7 @@
         },
         {
             "id": "19",
-            "namespace": "cluster-admin",
+            "namespace": "web",
             "machineHostname": "ckad9988",
             "question": "Deploy the Bitnami Nginx chart in the `web` namespace using Helm. \n\nFirst, add the Bitnami repository (`https://charts.bitnami.com/bitnami`) if not already present. \n\nThen, deploy the `Bitnami` `nginx` chart with exactly `2` replicas to ensure high availability. \n\nVerify the deployment is successful by checking that pods are running and the service is correctly configured.",
             "concepts": ["helm", "package-management", "nginx", "services"],

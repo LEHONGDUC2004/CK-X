@@ -10,7 +10,8 @@ metadata:
 spec:
   containers:
   - name: hog
-    image: polynya/stress
+    image: polinux/stress
+    command: ["stress"]
     args: ["--vm", "1", "--vm-bytes", "150M", "--vm-hang", "1"]
     resources:
       requests:

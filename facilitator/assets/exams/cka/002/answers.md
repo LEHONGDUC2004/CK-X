@@ -495,8 +495,8 @@ mkdir -p /tmp/exam/kustomize/overlays/production
 
 Create base files:
 
+`/tmp/exam/kustomize/base/deployment.yaml`:
 ```yaml
-# /tmp/exam/kustomize/base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -522,17 +522,23 @@ spec:
         configMap:
           name: nginx-config
 
-# /tmp/exam/kustomize/base/kustomization.yaml
+```
+
+`/tmp/exam/kustomize/base/kustomization.yaml`:
+```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - deployment.yaml
 
-# /tmp/exam/kustomize/overlays/production/kustomization.yaml
+```
+
+`/tmp/exam/kustomize/overlays/production/kustomization.yaml`:
+```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: kustomize
-bases:
+resources:
 - ../../base
 patches:
 - patch: |

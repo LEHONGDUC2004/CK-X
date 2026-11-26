@@ -247,7 +247,7 @@ EOF
 
 ---
 
-## Question 11 | Parallel Job Execution
+## Question 11 | Job TTL After Finished
 
 > Server: `ssh ckad9999`
 
@@ -259,7 +259,7 @@ metadata:
   name: data-cleanup
   namespace: rhythm
 spec:
-  ttlSecondsAfterFinished: 10
+  ttlSecondsAfterFinished: 86400
   template:
     spec:
       containers:
@@ -272,7 +272,7 @@ EOF
 
 ---
 
-## Question 12 | Secret from Binary File
+## Question 12 | ConfigMap from Binary File
 
 > Server: `ssh ckad9988`
 

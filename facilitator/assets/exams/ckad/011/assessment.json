@@ -33,17 +33,17 @@
             "concepts": ["deployments", "rollout"],
             "verification": [
                 { "id": "1", "description": "Deployment `web-deploy` exists in namespace `tide`", "verificationScriptFile": "q3_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 2 },
-                { "id": "2", "description": "A rollout undo was performed (current revision >= 4)", "verificationScriptFile": "q3_s2_validate_revision.sh", "expectedOutput": "0", "weightage": 3 }
+                { "id": "2", "description": "Rolled back to revision 2 (image `nginx:1.19`)", "verificationScriptFile": "q3_s2_validate_revision.sh", "expectedOutput": "0", "weightage": 3 }
             ]
         },
         {
             "id": "4",
             "namespace": "current",
             "machineHostname": "ckad9988",
-            "question": "Create a Pod named `echo-pod` in namespace `current` with image `busybox:1.36` that:\n\n- Echoes \"hello world\"\n- Then exits\n\nThe Pod should complete (not restart). You may use `--rm` with `kubectl run` interactively, or create it normally with `--restart=Never`.\n\nHint: use `kubectl run` with the echo command.",
+            "question": "Create a Pod named `echo-pod` in namespace `current` with image `busybox:1.36` that:\n\n- Echoes \"hello world\"\n- Then exits\n\nThe Pod should complete (not restart). Create it with `--restart=Never` and without `--rm`, so the completed Pod stays and can be graded.\n\nHint: use `kubectl run` with the echo command.",
             "concepts": ["pods", "lifecycle"],
             "verification": [
-                { "id": "1", "description": "Pod `echo-pod` was created in namespace `current` (or completed and auto-removed)", "verificationScriptFile": "q4_s1_validate_pod_created.sh", "expectedOutput": "0", "weightage": 2 },
+                { "id": "1", "description": "Pod `echo-pod` exists in namespace `current` and printed `hello world`", "verificationScriptFile": "q4_s1_validate_pod_created.sh", "expectedOutput": "0", "weightage": 2 },
                 { "id": "2", "description": "Pod `echo-pod` completed successfully (phase Succeeded/Completed)", "verificationScriptFile": "q4_s2_validate_completed.sh", "expectedOutput": "0", "weightage": 2 }
             ]
         },
@@ -114,7 +114,7 @@
             "concepts": ["helm", "deployments"],
             "verification": [
                 { "id": "1", "description": "Helm release `my-release` exists in namespace `tide`", "verificationScriptFile": "q10_s1_validate_release_exists.sh", "expectedOutput": "0", "weightage": 3 },
-                { "id": "2", "description": "The release deployment has `replicaCount` = 2", "verificationScriptFile": "q10_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 3 }
+                { "id": "2", "description": "The release was installed with `replicaCount=2`", "verificationScriptFile": "q10_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 3 }
             ]
         },
         {

@@ -13,8 +13,11 @@ if [ ! -s /tmp/exam/q8/redis-values.yaml ]; then
   exit 1
 fi
 
+# YAML nests keys on separate lines: compare on one flattened line
+FLAT=$(tr -s ' \t\r\n' ' ' < /tmp/exam/q8/redis-values.yaml)
+
 # Check for password configuration
-if ! grep -q "password.*password123" /tmp/exam/q8/redis-values.yaml; then
+if ! echo "$FLAT" | grep -Eq "password: *[\"']?password123"; then
   echo "❌ Values file does not set the password to 'password123'"
   echo "File content:"
   cat /tmp/exam/q8/redis-values.yaml
@@ -22,7 +25,7 @@ if ! grep -q "password.*password123" /tmp/exam/q8/redis-values.yaml; then
 fi
 
 # Check for persistence enabled
-if ! grep -q "persistence.*enabled.*true" /tmp/exam/q8/redis-values.yaml; then
+if ! echo "$FLAT" | grep -Eq "persistence: .{0,80}enabled: *true"; then
   echo "❌ Values file does not enable persistence"
   echo "File content:"
   cat /tmp/exam/q8/redis-values.yaml
@@ -30,7 +33,7 @@ if ! grep -q "persistence.*enabled.*true" /tmp/exam/q8/redis-values.yaml; then
 fi
 
 # Check for resource limits
-if ! grep -q "memory.*256Mi" /tmp/exam/q8/redis-values.yaml || ! grep -q "cpu.*100m" /tmp/exam/q8/redis-values.yaml; then
+if ! echo "$FLAT" | grep -Eq "memory: *[\"']?256Mi" || ! echo "$FLAT" | grep -Eq "cpu: *[\"']?100m"; then
   echo "❌ Values file does not set correct resource limits"
   echo "Expected memory: 256Mi and cpu: 100m"
   echo "File content:"

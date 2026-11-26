@@ -1,10 +1,11 @@
 #!/bin/bash
 export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-rev=$(kubectl rollout history deployment/web-deploy -n tide 2>/dev/null | tail -1 | awk '{print $1}')
-if [ -n "$rev" ] && [ "$rev" -ge 4 ] 2>/dev/null; then
-  echo "Success: rollout undo performed (current revision $rev)"
+# Setup made revisions 1 (nginx:1.18), 2 (nginx:1.19), 3 (nginx:1.20): undo to revision 2 brings nginx:1.19 back as revision 4
+rev=$(kubectl get deployment web-deploy -n tide -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}' 2>/dev/null)
+img=$(kubectl get deployment web-deploy -n tide -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null)
+if [ "${rev:-0}" -ge 4 ] 2>/dev/null && [ "$img" = "nginx:1.19" ]; then
+  echo "Success: rolled back to revision 2 (nginx:1.19, now revision $rev)"
   exit 0
-else
-  echo "Error: no rollout undo detected (revision '$rev', expected >= 4)"
-  exit 1
 fi
+echo "Error: not rolled back to revision 2 (revision '$rev', image '$img'; expected nginx:1.19 at revision >= 4)"
+exit 1

@@ -117,7 +117,7 @@
             "question": "A Pod named `data-processor` in the `flash` namespace is stuck in a `CrashLoopBackOff`.\nFind the cause and fix it. The pod should be running successfully.\n(Hint: The application container exits with an error — inspect the command/args or probe configuration and correct it so the pod stays Running.)",
             "concepts": ["troubleshooting", "pods", "observability"],
             "verification": [
-                { "id": "1", "description": "Pod data-processor is Running in flash namespace", "verificationScriptFile": "q10_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 5 }
+                { "id": "1", "description": "Pod data-processor is Running and Ready (no longer crash-looping)", "verificationScriptFile": "q10_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 5 }
             ]
         },
         {

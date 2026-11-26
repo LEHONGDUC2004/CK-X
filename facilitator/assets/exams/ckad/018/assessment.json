@@ -110,11 +110,11 @@
             "id": "11",
             "namespace": "rhythm",
             "machineHostname": "ckad9999",
-            "question": "Create a Job named `data-cleanup` in the `rhythm` namespace.\n\nThe Job should run a single container using the `busybox` image and execute the command `echo \"Cleaning up old records\"; sleep 5`.\n\nConfigure the Job to automatically delete itself 10 seconds after it finishes successfully.",
+            "question": "Create a Job named `data-cleanup` in the `rhythm` namespace.\n\nThe Job should run a single container using the `busybox` image and execute the command `echo \"Cleaning up old records\"; sleep 5`.\n\nConfigure the Job to automatically delete itself one day (86400 seconds) after it finishes successfully.",
             "concepts": ["jobs", "ttl"],
             "verification": [
                 { "id": "1", "description": "Job data-cleanup exists in rhythm", "verificationScriptFile": "q11_s1_validate_job_exists.sh", "expectedOutput": "0", "weightage": 2 },
-                { "id": "2", "description": "Job has ttlSecondsAfterFinished set to 10", "verificationScriptFile": "q11_s2_validate_ttl.sh", "expectedOutput": "0", "weightage": 3 }
+                { "id": "2", "description": "Job has ttlSecondsAfterFinished set to 86400", "verificationScriptFile": "q11_s2_validate_ttl.sh", "expectedOutput": "0", "weightage": 3 }
             ]
         },
         {
@@ -199,7 +199,7 @@
             "question": "A Deployment named `legacy-app` exists in the `verse` namespace. It was updated multiple times and the latest version is failing.\n\nUndo the rollout and rollback to exactly revision 2.",
             "concepts": ["deployments", "rollback"],
             "verification": [
-                { "id": "1", "description": "Deployment legacy-app rollout undone (deployment present)", "verificationScriptFile": "q19_s1_validate_rollback.sh", "expectedOutput": "0", "weightage": 5 }
+                { "id": "1", "description": "Deployment legacy-app rolled back to revision 2 (nginx:1.15)", "verificationScriptFile": "q19_s1_validate_rollback.sh", "expectedOutput": "0", "weightage": 5 }
             ]
         },
         {

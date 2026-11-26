@@ -104,7 +104,7 @@
             "question": "A Pod named `data-processor` in the `sentinel` namespace is crashing (it is being OOMKilled).\nModify the Pod (you may need to delete and recreate it) to increase its memory limit to `256Mi`. Keep the requests at `64Mi`.\nEnsure the Pod reaches the `Running` state.",
             "concepts": ["troubleshooting", "resources", "oomkilled"],
             "verification": [
-                { "id": "1", "description": "Pod `data-processor` is Running in `sentinel`", "verificationScriptFile": "q9_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 2 },
+                { "id": "1", "description": "Pod `data-processor` is Running and Ready in `sentinel` (no longer OOMKilled)", "verificationScriptFile": "q9_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 2 },
                 { "id": "2", "description": "Memory limit is `256Mi`", "verificationScriptFile": "q9_s2_validate_mem_limit.sh", "expectedOutput": "0", "weightage": 3 }
             ]
         },
@@ -115,7 +115,7 @@
             "question": "A Helm release named `battle-web` exists in the `garrison` namespace.\nUpgrade it using the chart located at `/tmp/exam/course/10/battle-chart/`.\n\nThe upgrade must be ATOMIC (roll back automatically on failure) and have a timeout of `1m`.\nSet the chart value `replicaCount` to `3` during the upgrade.\n\nNote: your task is purely to execute the Helm upgrade command with the correct flags.",
             "concepts": ["helm", "upgrade", "atomic"],
             "verification": [
-                { "id": "1", "description": "Helm release `battle-web` is deployed in `garrison`", "verificationScriptFile": "q10_s1_validate_helm_deployed.sh", "expectedOutput": "0", "weightage": 2 },
+                { "id": "1", "description": "Helm release `battle-web` was upgraded and is deployed in `garrison`", "verificationScriptFile": "q10_s1_validate_helm_deployed.sh", "expectedOutput": "0", "weightage": 2 },
                 { "id": "2", "description": "Deployment `battle-web-battle-chart` has 3 replicas", "verificationScriptFile": "q10_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 3 }
             ]
         },

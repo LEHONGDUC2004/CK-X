@@ -1,43 +1,23 @@
 #!/bin/bash
-# Validate static pod manifest configuration
-
-POD_NAME="static-web"
-EXPECTED_IMAGE="nginx:1.19"
-
-# Check if static pod manifest exists
-if [ ! -f "/etc/kubernetes/manifests/static-web.yaml" ]; then
-    echo "❌ Static pod manifest not found at /etc/kubernetes/manifests/static-web.yaml"
-    exit 1
+# Validate Question 2, Step 2: the kubelet runs it, so its mirror pod is in the API with the right spec
+export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
+NODE=k3d-cluster-agent-0
+P=static-web-$NODE
+for i in $(seq 1 12); do
+  read -r mirror node image port ready <<<"$(kubectl get pod "$P" -n default -o json 2>/dev/null | jq -r '[
+      ((.metadata.annotations["kubernetes.io/config.mirror"] // "") | length > 0),
+      .spec.nodeName, .spec.containers[0].image,
+      any(.spec.containers[0].ports[]?; .containerPort == 80),
+      any(.status.containerStatuses[]?; .ready)] | map(tostring) | join(" ")')"
+  if [ "$mirror" = true ] && [ "$node" = "$NODE" ] && [ "$image" = "nginx:1.19" ] && [ "$port" = true ] && [ "$ready" = true ]; then
+    echo "✅ Static pod $P runs nginx:1.19 on port 80 on $NODE"
+    exit 0
+  fi
+  sleep 5
+done
+if [ -z "$node" ]; then
+  echo "❌ Mirror pod $P not found in namespace default (the kubelet creates it from the manifest)"
+else
+  echo "❌ $P: mirror=$mirror node=$node image=$image port80=$port ready=$ready"
 fi
-
-# Check if manifest has correct content structure
-if ! grep -q "apiVersion: v1" /etc/kubernetes/manifests/static-web.yaml; then
-    echo "❌ Static pod manifest missing apiVersion"
-    exit 1
-fi
-
-if ! grep -q "kind: Pod" /etc/kubernetes/manifests/static-web.yaml; then
-    echo "❌ Static pod manifest missing required content: not a Pod resource"
-    exit 1
-fi
-
-# Check if manifest has correct name
-if ! grep -q "name: ${POD_NAME}" /etc/kubernetes/manifests/static-web.yaml; then
-    echo "❌ Static pod manifest has incorrect name"
-    exit 1
-fi
-
-# Check if manifest has correct image
-if ! grep -q "image: ${EXPECTED_IMAGE}" /etc/kubernetes/manifests/static-web.yaml; then
-    echo "❌ Static pod manifest has incorrect image. Expected: ${EXPECTED_IMAGE}"
-    exit 1
-fi
-
-# Check if port 80 is defined
-if ! grep -q "containerPort: 80" /etc/kubernetes/manifests/static-web.yaml; then
-    echo "❌ Static pod manifest missing containerPort: 80"
-    exit 1
-fi
-
-echo "✅ Static pod manifest has correct configuration"
-exit 0 
+exit 1

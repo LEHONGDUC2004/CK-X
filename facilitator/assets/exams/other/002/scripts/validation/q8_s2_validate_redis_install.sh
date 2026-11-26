@@ -24,27 +24,28 @@ if [[ "$chart" != *"redis"* ]]; then
   exit 1
 fi
 
-# Check if the values were applied correctly
+# Check the values with the Bitnami Redis chart's own keys (other keys are ignored by the chart)
+VALUES=$(helm get values cache-db -n default -o json)
 # 1. Check password
-password_set=$(helm get values cache-db -n default -o json | jq -r '.password // empty')
-if [ -z "$password_set" ] || [ "$password_set" != "password123" ]; then
-  echo "❌ Redis password is not set to 'password123'"
+password_set=$(echo "$VALUES" | jq -r '.auth.password // empty')
+if [ "$password_set" != "password123" ]; then
+  echo "❌ Redis password is not set to 'password123' (chart key: auth.password, found: '$password_set')"
   exit 1
 fi
 
 # 2. Check persistence
-persistence_enabled=$(helm get values cache-db -n default -o json | jq -r '.persistence.enabled // empty')
+persistence_enabled=$(echo "$VALUES" | jq -r '.master.persistence.enabled // empty')
 if [ "$persistence_enabled" != "true" ]; then
-  echo "❌ Redis persistence is not enabled"
+  echo "❌ Redis persistence is not enabled (chart key: master.persistence.enabled)"
   exit 1
 fi
 
 # 3. Check resources
-memory_limit=$(helm get values cache-db -n default -o json | jq -r '.resources.limits.memory // empty')
-cpu_limit=$(helm get values cache-db -n default -o json | jq -r '.resources.limits.cpu // empty')
+memory_limit=$(echo "$VALUES" | jq -r '.master.resources.limits.memory // empty')
+cpu_limit=$(echo "$VALUES" | jq -r '.master.resources.limits.cpu // empty')
 
 if [ "$memory_limit" != "256Mi" ] || [ "$cpu_limit" != "100m" ]; then
-  echo "❌ Redis resource limits are not set correctly"
+  echo "❌ Redis resource limits are not set correctly (chart key: master.resources.limits)"
   echo "Expected memory: 256Mi, found: $memory_limit"
   echo "Expected cpu: 100m, found: $cpu_limit"
   exit 1

@@ -1,21 +1,30 @@
 #!/bin/bash
-# Validate script for Question 5, Step 1: Check if Docker daemon configuration has correct settings
+# Validate script for Question 5, Step 1: daemon.json enables live-restore and keeps the existing settings
 
-# Check if daemon.json exists
-if [ ! -f /etc/docker/daemon.json ]; then
-  echo "❌ Docker daemon configuration file does not exist at /etc/docker/daemon.json"
+F=/etc/docker/daemon.json
+if [ ! -f "$F" ]; then
+  echo "❌ $F does not exist"
   exit 1
 fi
 
-# Check for systemd cgroup driver in the configuration
-grep -q "native.cgroupdriver=systemd" /etc/docker/daemon.json
-
-if [ $? -eq 0 ]; then
-  echo "✅ Docker daemon is configured with systemd cgroup driver"
-  exit 0
-else
-  echo "❌ Docker daemon is not configured with systemd cgroup driver"
-  echo "Current configuration:"
-  cat /etc/docker/daemon.json
+if ! jq -e . "$F" > /dev/null 2>&1; then
+  echo "❌ $F is not valid JSON"
+  cat "$F"
   exit 1
-fi 
+fi
+
+if [ "$(jq -r '."live-restore"' "$F")" != "true" ]; then
+  echo "❌ $F does not set \"live-restore\": true"
+  cat "$F"
+  exit 1
+fi
+
+# The settings that were already there must be kept (dockerd cannot run nested without vfs)
+if [ "$(jq -r '."storage-driver"' "$F")" != "vfs" ]; then
+  echo "❌ $F lost the existing \"storage-driver\": \"vfs\" setting"
+  cat "$F"
+  exit 1
+fi
+
+echo "✅ $F enables live-restore and keeps the existing settings"
+exit 0

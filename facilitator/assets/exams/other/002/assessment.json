@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Verify the existing Helm installation in the cluster by checking the Helm version.\n\nRun the version command and save the output to a file at `/tmp/exam/q1/helm-version.txt`.\n\nThe output should show both client and server version information.",
+      "question": "Verify the existing Helm installation in the cluster by checking the Helm version.\n\nRun the version command and save the output to a file at `/tmp/exam/q1/helm-version.txt`.\n\nThe output should show the Helm version information (Helm 3 has no server-side component).",
       "concepts": ["helm", "verification"],
       "verification": [
         {
@@ -126,7 +126,7 @@
         },
         {
           "id": "2",
-          "description": "Replica count is 3",
+          "description": "An upgrade set the replica count to 3",
           "verificationScriptFile": "q7_s2_validate_replicas.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -137,7 +137,7 @@
       "id": "8",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a new values file at `/tmp/exam/q8/redis-values.yaml` for a Redis installation with the following configurations:\n\n- Password: \"password123\"\n- Persistence enabled\n- Resource limits: 256Mi memory and 100m CPU\n\nThen install the Bitnami Redis chart using this values file, with the release name `cache-db` in the `default` namespace.",
+      "question": "Create a new values file at `/tmp/exam/q8/redis-values.yaml` for a Redis installation with the following configurations:\n\n- Password: \"password123\"\n- Persistence enabled\n- Resource limits: 256Mi memory and 100m CPU\n\nUse the value keys of the Bitnami Redis chart (see `helm show values bitnami/redis`); the persistence and resource limits apply to the Redis master.\n\nThen install the Bitnami Redis chart using this values file, with the release name `cache-db` in the `default` namespace.",
       "concepts": ["helm", "values files", "advanced installation"],
       "verification": [
         {
@@ -160,7 +160,7 @@
       "id": "9",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a new Helm chart named `webapp` using the Helm create command.\n\nModify the Chart.yaml to include a description: \"A simple web application\" and set the appVersion to \"1.2.3\".",
+      "question": "Create a new Helm chart named `webapp` in your home directory (`/home/candidate/webapp`) using the Helm create command.\n\nModify the Chart.yaml to include a description: \"A simple web application\" and set the appVersion to \"1.2.3\".",
       "concepts": ["helm", "chart creation"],
       "verification": [
         {
@@ -183,7 +183,7 @@
       "id": "10",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Package the `webapp` chart you created into a `.tgz` file.\n\nThen create a local chart repository by:\n1. Creating a directory at `/tmp/exam/q10/charts`\n2. Moving the packaged chart to this directory\n3. Creating an index file for this repository\n4. Adding this local repository to Helm with the name `localrepo`",
+      "question": "Package the `webapp` chart you created into a `.tgz` file.\n\nThen create a local chart repository by:\n1. Creating a directory at `/tmp/exam/q10/charts`\n2. Moving the packaged chart to this directory\n3. Creating an index file for this repository\n4. Serving this directory over HTTP on port `8879` (for example `python3 -m http.server 8879` run in the background from that directory) and adding it to Helm as a repository named `localrepo` with the URL `http://localhost:8879`",
       "concepts": ["helm", "chart packaging", "repository management"],
       "verification": [
         {
@@ -229,7 +229,7 @@
       "id": "12",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Debug an existing problematic release named `buggy-app` in the `default` namespace.\n\n1. Use Helm's debug capabilities to identify the issue\n2. Create a file at `/tmp/exam/q12/diagnosis.txt` explaining the problem\n3. Fix the release by performing the necessary upgrade or reinstallation",
+      "question": "Debug an existing problematic release named `buggy-app` in the `default` namespace. The chart it was installed from is in `/tmp/exam/q12/buggy-chart`.\n\n1. Use Helm's debug capabilities to identify the issue\n2. Create a file at `/tmp/exam/q12/diagnosis.txt` explaining the problem and the commands you used to find it (for example `helm status`, `helm get`, `kubectl describe`)\n3. Fix the release by performing the necessary upgrade or reinstallation",
       "concepts": ["helm", "debugging", "troubleshooting"],
       "verification": [
         {

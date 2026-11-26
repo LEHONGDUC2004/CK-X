@@ -1,9 +1,13 @@
 #!/bin/bash
 export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-phase=$(kubectl get pod bug-3 -n ascend -o jsonpath='{.status.phase}' 2>/dev/null)
-if [ "$phase" = "Running" ]; then
-  echo "Success: bug-3 is Running"
-  exit 0
+if ! kubectl get pod bug-3 -n ascend >/dev/null 2>&1; then
+  echo "Error: pod bug-3 not found in ascend"; exit 1
 fi
-echo "Error: bug-3 phase is '$phase', expected Running"
-exit 1
+# The phase stays Running during CrashLoopBackOff: require Ready and a container that has stayed up 10s+
+ready=$(kubectl get pod bug-3 -n ascend -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)
+started=$(kubectl get pod bug-3 -n ascend -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}' 2>/dev/null)
+up=0; [ -n "$started" ] && up=$(( $(date +%s) - $(date -d "$started" +%s) ))
+if [ "$ready" = "True" ] && [ "$up" -ge 10 ]; then
+  echo "Success: pod bug-3 is Running and Ready (up ${up}s)"; exit 0
+fi
+echo "Error: pod bug-3 is not running steadily (Ready=${ready:-none}, container up ${up}s)"; exit 1

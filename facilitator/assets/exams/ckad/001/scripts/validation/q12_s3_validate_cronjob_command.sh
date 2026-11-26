@@ -3,21 +3,23 @@
 CRONJOB_NAME="log-cleaner"
 NAMESPACE="workloads"
 
-# Expected values
-EXPECTED_COMMAND='["/bin/sh","-c"]'
-EXPECTED_ARGS='find /var/log -type f -name "*.log" -mtime +7 -delete'
+# The command the task asks for
+EXPECTED='find /var/log -type f -name "*.log" -mtime +7 -delete'
 
-# Fetch actual values from the CronJob
-ACTUAL_COMMAND=$(kubectl get cronjob "$CRONJOB_NAME" -n "$NAMESPACE" -o jsonpath="{.spec.jobTemplate.spec.template.spec.containers[0].command}")
-ACTUAL_ARGS=$(kubectl get cronjob "$CRONJOB_NAME" -n "$NAMESPACE" -o jsonpath="{.spec.jobTemplate.spec.template.spec.containers[0].args[0]}")
+# What the container really runs: command + args together, as a JSON array
+ACTUAL=$(kubectl get cronjob "$CRONJOB_NAME" -n "$NAMESPACE" -o json 2>/dev/null |
+  jq -c '.spec.jobTemplate.spec.template.spec.containers[0] | (.command // []) + (.args // [])')
 
-# Compare
-if [[ "$ACTUAL_COMMAND" == "$EXPECTED_COMMAND" && "$ACTUAL_ARGS" == "$EXPECTED_ARGS" ]]; then
-    echo "✅ Success: CronJob '$CRONJOB_NAME' has the correct command and args"
+# Accept it run through a shell (sh -c "<command>", split over command/args or not)
+# or run directly (find /var/log ... with each word as its own item)
+if jq -e --arg cmd "$EXPECTED" '
+     . == ["/bin/sh", "-c", $cmd] or . == ["sh", "-c", $cmd]
+     or . == ($cmd | split(" ") | map(gsub("\""; "")))' <<< "${ACTUAL:-null}" > /dev/null; then
+    echo "✅ Success: CronJob '$CRONJOB_NAME' runs the correct command"
     exit 0
 else
-    echo "❌ Error: CronJob '$CRONJOB_NAME' does not have the correct command/args"
-    echo "Actual command: $ACTUAL_COMMAND"
-    echo "Actual args: $ACTUAL_ARGS"
+    echo "❌ Error: CronJob '$CRONJOB_NAME' does not run the correct command"
+    echo "Expected: $EXPECTED (directly, or via sh -c)"
+    echo "Actual command + args: ${ACTUAL:-none}"
     exit 1
 fi

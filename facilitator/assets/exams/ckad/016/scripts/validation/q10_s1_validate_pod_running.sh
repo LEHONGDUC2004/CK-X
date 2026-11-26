@@ -3,6 +3,11 @@ export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
 if ! kubectl get pod data-processor -n flash >/dev/null 2>&1; then
   echo "Error: pod data-processor not found in flash"; exit 1
 fi
-phase=$(kubectl get pod data-processor -n flash -o jsonpath='{.status.phase}' 2>/dev/null)
-if [ "$phase" = "Running" ]; then echo "Success: pod is Running"; exit 0; fi
-echo "Error: pod phase is '$phase', expected Running"; exit 1
+# The phase stays Running during CrashLoopBackOff: require Ready and a container that has stayed up 10s+
+ready=$(kubectl get pod data-processor -n flash -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)
+started=$(kubectl get pod data-processor -n flash -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}' 2>/dev/null)
+up=0; [ -n "$started" ] && up=$(( $(date +%s) - $(date -d "$started" +%s) ))
+if [ "$ready" = "True" ] && [ "$up" -ge 10 ]; then
+  echo "Success: pod data-processor is Running and Ready (up ${up}s)"; exit 0
+fi
+echo "Error: pod data-processor is not running steadily (Ready=${ready:-none}, container up ${up}s)"; exit 1

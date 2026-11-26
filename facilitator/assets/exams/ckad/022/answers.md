@@ -166,16 +166,15 @@ PV `glory-pv` (1Gi hostPath), PVC `glory-pvc` (500Mi), and a pod mounting it at 
 > Server: `ssh ckad9988`
 
 ```bash
-# bug-1: CrashLoopBackOff — command typo "eccho" -> "echo"
-kubectl delete pod bug-1 -n ascend
-kubectl run bug-1 --image=busybox -n ascend --command -- echo hello
-# (or, to keep it Running, use a long-running command)
+# bug-1: CrashLoopBackOff — command typo "eccho" (and `echo hello` would just exit and restart),
+# so recreate it with a long-running command
 kubectl delete pod bug-1 -n ascend
 kubectl run bug-1 --image=busybox -n ascend --command -- sleep 3600
 
 # bug-2: Pending — impossible CPU request "1000" cores
 kubectl delete pod bug-2 -n ascend
-kubectl run bug-2 --image=busybox -n ascend --requests='cpu=100m' --command -- sleep 3600
+# (kubectl run no longer has --requests: recreate it without the impossible request)
+kubectl run bug-2 --image=busybox -n ascend --command -- sleep 3600
 
 # bug-3: ImagePullBackOff — bad image tag nginx:1.999.9
 kubectl delete pod bug-3 -n ascend
@@ -521,14 +520,7 @@ kubectl rollout undo deployment/glory-deploy -n glory
 kubectl scale deployment/glory-deploy --replicas=5 -n glory
 ```
 
-> Note: the automated image check accepts `nginx:1.25` or `nginx`. Because `rollout undo` reverts the image to the setup value `nginx:1.24`, re-apply the target image so the check passes while still demonstrating the rollback:
->
-> ```bash
-> kubectl set image deployment/glory-deploy nginx=nginx:1.25 -n glory
-> kubectl scale deployment/glory-deploy --replicas=5 -n glory
-> ```
-
-Final state: image `nginx:1.25`, 5 replicas.
+Final state: image `nginx:1.24` again (the rollback undid the `nginx:1.25` update, now revision 3 in `kubectl rollout history`), 5 replicas.
 
 ---
 

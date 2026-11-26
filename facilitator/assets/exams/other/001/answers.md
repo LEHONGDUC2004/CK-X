@@ -54,12 +54,14 @@ docker run --rm -v data-volume:/app/data alpine:latest cat /app/data/test.txt
 
 **Task**: Create a multi-stage Dockerfile to build a Go application with a minimal final image.
 
-**Solution**:
-```
+**Solution** (`/tmp/exam/q4/Dockerfile`):
+```dockerfile
 FROM golang:1.17-alpine AS builder
 WORKDIR /app
-COPY /tmp/exam/q4/main.go .
-RUN go build -o app .
+# COPY sources are relative to the build context (/tmp/exam/q4), never absolute host paths
+COPY main.go .
+# there is no go.mod, so build the file itself (`go build .` needs a module)
+RUN go build -o app main.go
 
 FROM alpine:latest
 WORKDIR /root/
@@ -73,29 +75,25 @@ cd /tmp/exam/q4
 docker build -t multi-stage:latest .
 ```
 
-## Question 5: Configure Docker daemon with systemd cgroup driver
+## Question 5: Enable live restore on the Docker daemon
 
-**Task**: Configure the Docker daemon to use the systemd cgroup driver.
+**Task**: Enable `live-restore` in `/etc/docker/daemon.json`, keep the existing settings, and apply it without stopping the running containers.
 
 **Solution**:
 ```bash
-# Create or edit the daemon.json file
-cat > /etc/docker/daemon.json << EOF
-{
-  "exec-opts": ["native.cgroupdriver=systemd"],
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "100m"
-  },
-  "storage-driver": "overlay2"
-}
-EOF
+# See what is already configured: keep it (this nested dockerd needs the vfs storage driver)
+cat /etc/docker/daemon.json
 
-# Restart Docker service
-systemctl restart docker
+# Add the key without losing the others
+jq '. + {"live-restore": true}' /etc/docker/daemon.json > /tmp/daemon.json
+cp /tmp/daemon.json /etc/docker/daemon.json
+
+# No systemd on this server: SIGHUP makes dockerd reload daemon.json (live-restore is reloadable),
+# so the running containers are not stopped
+kill -HUP $(pidof dockerd)
 
 # Verify the configuration
-docker info | grep -i cgroup
+docker info --format '{{.LiveRestoreEnabled}}'   # true
 ```
 
 ## Question 6: Configure container logging
@@ -137,8 +135,8 @@ docker network inspect app-network
 
 **Task**: Create a Dockerfile with healthcheck for a web application.
 
-**Solution**:
-```
+**Solution** (`/tmp/exam/q8/Dockerfile`):
+```dockerfile
 FROM nginx:alpine
 
 # Install curl for the healthcheck
@@ -200,15 +198,13 @@ docker inspect limited-resources --format '{{.HostConfig.Memory}}'
 
 **Task**: Create a Docker Compose file for a web and database application.
 
-**Solution**:
+**Solution** (`/tmp/exam/q11/docker-compose.yml`):
 ```yaml
-version: '3'
-
 services:
   web:
     image: nginx:alpine
     ports:
-      - "8080:80"
+      - "8081:80"
     networks:
       - app-network
     depends_on:
@@ -236,7 +232,8 @@ volumes:
 Start services:
 ```bash
 cd /tmp/exam/q11
-docker-compose up -d
+docker compose up -d      # docker-compose up -d works too
+docker compose ps
 ```
 
 ## Question 12: Analyze a Docker image
@@ -271,11 +268,11 @@ mkdir -p /tmp/exam/q13
 # Check container logs
 docker logs broken-container > /tmp/exam/q13/container-logs.txt
 
-# Examine the container
-docker exec -it broken-container ls -la /app
-
-# Fix the issue by creating the missing file
-docker exec -it broken-container sh -c 'echo "{\"config\": \"fixed\"}" > /app/config.json'
+# The container exits at start-up, so `docker exec` cannot reach it:
+# copy the missing file into the stopped container and start it again
+echo '{"config": "fixed"}' > /tmp/exam/q13/config.json
+docker cp /tmp/exam/q13/config.json broken-container:/app/config.json
+docker start broken-container
 
 # Document the diagnosis
 cat > /tmp/exam/q13/diagnosis.txt << EOF
@@ -289,8 +286,8 @@ EOF
 
 **Task**: Create a Dockerfile that runs as a non-root user for improved security.
 
-**Solution**:
-```
+**Solution** (`/tmp/exam/q14/Dockerfile`):
+```dockerfile
 FROM python:3.9-slim
 
 # Create a non-root user
@@ -300,7 +297,7 @@ RUN useradd -u 1001 -m appuser
 WORKDIR /app
 
 # Copy the application code
-COPY /tmp/exam/q14/app.py .
+COPY app.py .
 
 # Change ownership to the non-root user
 RUN chown -R appuser:appuser /app
@@ -328,7 +325,7 @@ docker exec secure-app whoami
 
 **Solution**:
 
-Creating a .dockerignore file:
+Create `/tmp/exam/q15/.dockerignore`:
 ```
 .git
 node_modules
@@ -339,8 +336,8 @@ Dockerfile
 *.log
 ```
 
-Optimized Dockerfile:
-```
+Optimized `/tmp/exam/q15/Dockerfile`:
+```dockerfile
 FROM node:14-alpine
 
 WORKDIR /app

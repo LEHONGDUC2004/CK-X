@@ -192,7 +192,7 @@ spec:
     args:
     - |
       sha256sum /host-bin/kubectl >> /tmp/verified-hashes.txt
-      sha256sum /host-bin/kubelet >> /tmp/verified-hashes.txt
+      sha256sum /host-bin/k3s >> /tmp/verified-hashes.txt
       sleep 3600
     volumeMounts:
     - name: host-bin
@@ -201,7 +201,7 @@ spec:
   volumes:
   - name: host-bin
     hostPath:
-      path: /usr/bin
+      path: /bin
       type: Directory
 ```
 
@@ -277,10 +277,12 @@ spec:
 Create NetworkPolicy and test pods:
 
 ```bash
-API_SERVER_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
+# NetworkPolicy matches traffic after the Service DNAT, so use the API server endpoint, not the ClusterIP
+API_SERVER_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
+API_SERVER_PORT=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].ports[0].port}')   # 6443
 ```
 
-```yaml
+```bash
 cat <<EOF > api-server-policy.yaml
 # 1. Deny access to API server for all pods
 apiVersion: networking.k8s.io/v1
@@ -318,7 +320,7 @@ spec:
         cidr: ${API_SERVER_IP}/32
     ports:
     - protocol: TCP
-      port: 443
+      port: ${API_SERVER_PORT}
 
 ---
 # admin-pod (can access API server)
@@ -441,7 +443,7 @@ Apply Pod Security Standards:
 kubectl label namespace pod-security pod-security.kubernetes.io/enforce=baseline
 ```
 
-Create a compliant pod:
+Create a compliant pod that runs as a non-root user (`compliant-pod.yaml`; the nginx image cannot start as a non-root user, busybox can):
 
 ```yaml
 apiVersion: v1
@@ -454,13 +456,18 @@ spec:
     runAsNonRoot: true
     runAsUser: 1000
   containers:
-  - name: nginx
-    image: nginx
+  - name: app
+    image: busybox
+    command: ["sleep", "3600"]
     securityContext:
       allowPrivilegeEscalation: false
 ```
 
-Try to create a non-compliant pod and document the error:
+```bash
+kubectl apply -f compliant-pod.yaml
+```
+
+Try to create a non-compliant pod (`non-compliant-pod.yaml`) and document the error:
 
 ```yaml
 apiVersion: v1
@@ -474,6 +481,11 @@ spec:
     image: nginx
     securityContext:
       privileged: true
+```
+
+```bash
+kubectl apply -f non-compliant-pod.yaml 2> /tmp/violation.txt
+cat /tmp/violation.txt   # pods "non-compliant-pod" is forbidden: violates PodSecurity "baseline:latest": privileged ...
 ```
 
 ## Question 12: Secrets Management
