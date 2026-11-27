@@ -1,0 +1,81 @@
+# Thiết kế họ CKAD: ckad-001, 003, 004, 005, 006
+
+Ngày: 2026-11-27 · Theo `2026-11-27-six-labs-per-exam-design.md`.
+
+Sen dặn tự làm hết ("tự làm mọi thứ, đảm bảo mai có đề để luyện"), nên bản này được triển khai luôn, không chờ duyệt. Sen sửa sau nếu cần.
+
+## Khuôn chung (giống ckad-002)
+
+- 3 server (k3d): `ckad9999`→cluster1 (1 worker), `ckad9988`→cluster2, `ckad9977`→cluster3.
+- Mỗi câu ghi `Task weight` và `Use: ssh`; file nằm ở `/opt/course/<n>/`; namespace do setup tạo.
+- Check dùng `_lib.sh` (fail, probe, rollout_ok, pod_ready, live_pods).
+- Vòng test mỗi câu:
+  - chưa làm gì = 0;
+  - đáp án = đủ điểm;
+  - lỗi điển hình mất đúng phần ghi sẵn;
+  - dạng làm khác (nếu có) vẫn đủ điểm.
+- Image chỉ dùng `nginx:1.25-alpine`, `nginx:1.26-alpine`, `busybox:1.36`, `postgres:16-alpine`, `curlimages/curl:8.11.0`.
+- Tỷ trọng mỗi đề: Build 20, Deploy 20, Observ. 15, Env 25, Net 20.
+
+## Ma trận phủ (mỗi kỹ năng ≥2 lần trong 6 đề)
+
+| Kỹ năng | 001 | 002 | 003 | 004 | 005 | 006 |
+|---|---|---|---|---|---|---|
+| Image build/save/run | ✓ | ✓ | ✓ | | ✓ | |
+| Job / CronJob | ✓ | ✓ | | ✓ | | ✓ |
+| DaemonSet / StatefulSet | ✓ | | ✓ | | ✓ | |
+| Multi-container (sidecar, init, adapter) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PV/PVC, emptyDir | | ✓ | ✓ | ✓ | | ✓ |
+| Blue/green, canary | ✓ | ✓ | | ✓ | ✓ | |
+| Rolling update, rollback | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| Helm | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Kustomize | ✓ | ✓ | | ✓ | | ✓ |
+| Probes | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Logs, top, events, debug | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| API deprecations | | ✓ | ✓ | | | ✓ |
+| ConfigMap / Secret | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SA / RBAC | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Requests, limits, quota, LimitRange | ✓ | ✓ | | ✓ | ✓ | ✓ |
+| securityContext, capabilities | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| CRD / custom resources | ✓ | ✓ | | ✓ | | ✓ |
+| NetworkPolicy | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Services (ClusterIP, NodePort, headless) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ingress (paths, TLS) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## ckad-001 · ngang đề thật · 19 câu
+
+| # | Host | Mảng | % | Trạng thái ban đầu | Thí sinh phải | Chấm |
+|---|---|---|---|---|---|---|
+| 1 | ckad9988 | Build | 5 | `/opt/course/1/` có Dockerfile dùng `ARG VERSION` | build `report-gen:2.1` với `--build-arg VERSION=2.1`, gắn thêm tag `report-gen:latest`, `docker save` cả hai tag ra một tar, chạy container `report-gen` | label/ENV trong image; tar có 2 tag; container chạy |
+| 2 | ckad9999 | Build | 5 | ns trống | DaemonSet `node-agent` (busybox) chạy trên **mọi** node, kể cả control-plane (đã bị taint) | 1 Pod mỗi node, Ready |
+| 3 | ckad9977 | Build | 5 | ns trống | Job `crunch`: `completions: 6`, `parallelism: 2`, `backoffLimit: 1`, `ttlSecondsAfterFinished: 600` | field; Job Complete 6/6 |
+| 4 | ckad9999 | Build | 5 | Pod `legacy` ghi log dạng `key=value` vào file | thêm container adapter `formatter` chuyển log sang JSON ra stdout, chung emptyDir | adapter có; log ra JSON |
+| 5 | ckad9988 | Deploy | 6 | `pay-blue` (v1) sau Service `pay` | tạo `pay-green` (v2), chờ Ready, chuyển Service sang green, scale blue về 0 | endpoints chỉ green; blue 0 |
+| 6 | ckad9977 | Deploy | 5 | Deployment `cart` | update image, ghi change-cause annotation, rollout xong; ghi `rollout history` vào file | image; annotation; file |
+| 7 | ckad9999 | Deploy | 5 | repo Helm local `course`, release `metrics` rev 1→2 (rev 2 hỏng) | rollback `metrics` về rev 1; cài `cache` với values file `/opt/course/7/values.yaml`; lưu `helm get values cache` ra file | revision; values; file |
+| 8 | ckad9988 | Deploy | 4 | `/opt/course/8/base` | tạo overlay `staging`: `namePrefix: stg-`, namespace, `configMapGenerator` từ file; apply | object tên `stg-…`; CM có hash suffix và được mount |
+| 9 | ckad9977 | Observ. | 5 | Deployment app khởi động chậm (tạo `/tmp/ready` sau 20s) bị liveness kill liên tục | thêm `startupProbe` exec, giữ liveness | không restart; Ready |
+| 10 | ckad9999 | Observ. | 5 | Deployment `report` Pending (nodeSelector sai) | ghi lý do (event) vào file; sửa cho chạy | file; Ready |
+| 11 | ckad9988 | Observ. | 5 | ns có 4 Deployment, một cái dùng nhiều CPU | ghi tên Pod tốn CPU nhất vào file (`kubectl top`); ghi log container `worker` của Pod đó (`--previous` không cần) | file |
+| 12 | ckad9977 | Env | 6 | Deployment `portal` | projected volume gộp ConfigMap + Secret vào `/etc/portal`, đổi tên key bằng `items` | file trong Pod đúng đường dẫn |
+| 13 | ckad9999 | Env | 5 | ns `ci` | SA `builder` với `automountServiceAccountToken: false`; Secret token kiểu `kubernetes.io/service-account-token` cho SA; ghi token đã giải mã ra file | SA field; token hợp lệ (`auth can-i --token`) |
+| 14 | ckad9988 | Env | 5 | ns trống | tạo LimitRange `defaults` (default/defaultRequest) + ResourceQuota `team-quota`; tạo Pod `probe` không khai resources | Pod nhận giá trị mặc định; quota đúng |
+| 15 | ckad9977 | Env | 5 | Deployment `uploader` crash vì không ghi được volume | `runAsUser: 2000`, `runAsGroup: 3000`, `fsGroup: 3000` | id trong Pod; ghi file được; Ready |
+| 16 | ckad9999 | Env | 4 | CRD `databases.stable.example.com` + 3 CR ở 2 ns | ghi danh sách mọi CR (ns/name) vào file; đổi `spec.size` của `orders-db`; xoá CR `tmp-db` | file; spec; không còn tmp-db |
+| 17 | ckad9988 | Net | 7 | ns `team-a`, `team-b`, `monitoring` có Pod | NetworkPolicy `allow-monitoring`: chỉ Pod `role=scraper` **trong** ns `monitoring` được vào `team-a` cổng 9090 (bẫy AND/OR) | kết nối thật |
+| 18 | ckad9977 | Net | 6 | Service `ledger` dùng `targetPort` tên sai; cần headless `ledger-headless` | sửa targetPort tên; tạo headless Service | endpoints; DNS trả IP Pod |
+| 19 | ckad9999 | Net | 7 | Secret TLS có sẵn trong `/opt/course/19/` | Ingress `secure` (traefik) với TLS cho `secure.local`, hai path | spec; curl HTTPS qua Traefik (`-k`, Host/SNI) |
+
+## ckad-003, ckad-004 · ngang đề thật · 17–19 câu
+
+Cùng khuôn với ckad-001. Kịch bản khác hẳn hai đề kia, dựa trên các ô của ma trận phủ.
+
+Đề cũ dojo (ckad-003…022) và upstream (ckad-001) chỉ dùng để lấy ý tưởng. Viết lại theo chuẩn, không chép.
+
+## ckad-005, ckad-006 · khó hơn đề thật · 20–22 câu
+
+- ≥40% trọng số là câu sửa lỗi nhiều bước: một ứng dụng hai, ba tầng bị hỏng ở nhiều chỗ (selector, port, probe, quota, policy…), phải tự tìm.
+- Không gợi ý lệnh.
+- Mỗi chỗ hỏng chấm riêng, để sửa được một phần thì có điểm một phần.
+
+Bảng câu chi tiết của 003–006 được viết vào file này trước khi bắt đầu đề tương ứng.
