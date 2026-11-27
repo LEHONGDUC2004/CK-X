@@ -23,3 +23,11 @@ rollout_ok() {
 }
 
 pod_ready() { kubectl wait --for=condition=Ready "pod/$1" -n "$2" --timeout=60s >/dev/null 2>&1; }
+
+# Names of the Deployment's pods that are not being deleted (selector taken from the Deployment).
+live_pods() {
+    local sel
+    sel=$(kubectl get deploy "$1" -n "$2" -o json 2>/dev/null | jq -r '.spec.selector.matchLabels | to_entries | map("\(.key)=\(.value)") | join(",")') || return 1
+    [[ -n $sel ]] || return 1
+    kubectl get pods -n "$2" -l "$sel" -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name'
+}

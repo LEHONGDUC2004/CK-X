@@ -1,1045 +1,155 @@
-# CKAD-002 Lab Answers
+# CKAD-002 Real-Exam Simulation — Answers
 
-This document contains solutions for all questions in the CKAD-002 lab
+19 tasks, 100%, weighted like the CKAD curriculum: Design & Build 20, Deployment 20, Observability & Maintenance 15, Environment/Configuration/Security 25, Services & Networking 20. Pass mark of the real exam: 66%.
 
----
-
-## Question 1: Core Concepts
-
-> Server: `ssh ckad9999`
-
-Create a namespace and a pod with labels:
-
-```bash
-# Create namespace
-kubectl create namespace core-concepts
-
-# Create pod with labels
-kubectl run nginx-pod --image=nginx -n core-concepts --labels="app=web,env=prod"
-
-# Or using YAML:
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: core-concepts
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: nginx-pod
-  namespace: core-concepts
-  labels:
-    app: web
-    env: prod
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-EOF
-```
+Every task names its server. Run `ssh <server>` first: each server has its own cluster.
 
 ---
 
-## Question 2 - Helm Basics
-
-> Server: `ssh ckad9977`
-
-The task is to perform basic Helm operations including creating a namespace, adding a repository, installing a chart, and saving release notes.
-
-```bash
-# Step 1: Create the namespace
-kubectl create namespace helm-basics
-
-# Step 2: Add the Bitnami repository
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-
-# Step 3: Install the nginx chart
-helm install nginx-release bitnami/nginx --namespace helm-basics
-
-# Step 4: Save the release notes to a file
-helm get notes nginx-release --namespace helm-basics > /tmp/release-notes.txt
-```
-
-These commands:
-1. Create a namespace called `helm-basics`
-2. Add the Bitnami Helm chart repository and update it to get the latest charts
-3. Install the nginx chart from Bitnami in the helm-basics namespace with the release name "nginx-release"
-4. Save the release notes to /tmp/release-notes.txt using the `helm get notes` command
-
----
-
-## Question 3: Multi-container Pods
-
-> Server: `ssh ckad9999`
-
-Create a multi-container pod with a shared volume:
-
-```bash
-# Create namespace
-kubectl create namespace multi-container
-
-# Create multi-container pod with shared volume
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: multi-container
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: multi-container-pod
-  namespace: multi-container
-spec:
-  initContainers:
-  - name: sidecar-container
-    image: busybox
-    restartPolicy: Always
-    command: ['sh', '-c', 'while true; do echo $(date) >> /var/log/app.log; sleep 5; done']
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
-  containers:
-  - name: main-container
-    image: nginx
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
-    - name: log-volume
-      mountPath: /var/log/nginx
-      subPath: nginx
-  volumes:
-  - name: log-volume
-    emptyDir: {}
-EOF
-```
-
-`sidecar-container` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it. Listing it under `containers` (the older pattern) also works and is graded the same.
-
----
-
-## Question 4: Health Checks
-
-> Server: `ssh ckad9977`
-
-Create a Pod with multiple health probes:
-
-```bash
-# Create namespace
-kubectl create namespace health-checks
-
-# Create Pod with startup, liveness, and readiness probes
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: health-checks
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: health-check-pod
-  namespace: health-checks
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    startupProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 10
-      periodSeconds: 3
-      failureThreshold: 3
-    livenessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 15
-      periodSeconds: 5
-      failureThreshold: 3
-    readinessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 5
-      periodSeconds: 3
-      failureThreshold: 3
-EOF
-```
-
----
-
-## Question 5: Pod Design - CronJob
+## Question 1: Build, save and run an image (6%)
 
 > Server: `ssh ckad9988`
 
-Create a CronJob:
+```bash
+cd /opt/course/1/image
+sed -i 's/^ENV SUN_CIPHER_ID=.*/ENV SUN_CIPHER_ID=5b9c1065-e39d-4a43-a04a-e59bcea3e03f/' Dockerfile
+docker build -t sun-cipher:v1 .
+docker save sun-cipher:v1 -o /opt/course/1/sun-cipher.tar
+docker run -d --name sun-cipher sun-cipher:v1
+docker logs sun-cipher > /opt/course/1/logs
+```
+
+**Common trap:** editing the Dockerfile after building. Rebuild after every change, then check with `docker image inspect sun-cipher:v1 | grep SUN_CIPHER_ID`.
+
+---
+
+## Question 2: Job to CronJob (5%)
+
+> Server: `ssh ckad9999`
 
 ```bash
-# Ensure namespace exists
-kubectl get namespace pod-design || kubectl create namespace pod-design
+kubectl create cronjob report -n cron --image=busybox:1.36 --schedule='*/30 * * * *' \
+  --dry-run=client -o yaml -- sh -c 'echo report generated at $(date)' > /opt/course/2/cronjob.yaml
+vi /opt/course/2/cronjob.yaml
+```
 
-# Create CronJob
-cat <<EOF | kubectl apply -f -
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: backup-job
-  namespace: pod-design
+Add the fields (container name must stay `report`):
+
+```yaml
 spec:
-  schedule: "*/5 * * * *"
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 100
+      activeDeadlineSeconds: 30
+      backoffLimit: 2
       template:
         spec:
+          restartPolicy: Never
           containers:
-          - name: backup
-            image: busybox
-            command: ['sh', '-c', 'echo Backup started: $(date); sleep 30; echo Backup completed: $(date)']
-          restartPolicy: OnFailure
-EOF
+          - name: report
+            image: busybox:1.36
+            command: ["sh", "-c", "echo report generated at $(date)"]
 ```
 
+```bash
+kubectl apply -f /opt/course/2/cronjob.yaml
+kubectl create job report-manual --from=cronjob/report -n cron
+kubectl get job report-manual -n cron     # COMPLETIONS 1/1
+```
+
+**Common trap:** putting `activeDeadlineSeconds`/`backoffLimit` under `spec` of the CronJob or of the Pod. They belong to `spec.jobTemplate.spec`; `kubectl explain cronjob.spec.jobTemplate.spec` shows them.
+
 ---
 
-## Question 6: Pod Design - Deployment & Service
+## Question 3: Log sidecar (5%)
 
-> Server: `ssh ckad9999`
-
-Create a deployment and a service:
+> Server: `ssh ckad9977`
 
 ```bash
-# Create namespace
-kubectl create namespace pod-design
+kubectl -n logging edit deploy logger
+```
 
-# Create deployment and service
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: pod-design
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: frontend
-  namespace: pod-design
-  labels:
-    app: frontend
-    tier: frontend
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: frontend
-      tier: frontend
-  template:
-    metadata:
-      labels:
-        app: frontend
-        tier: frontend
+```yaml
     spec:
+      volumes:
+      - name: logs
+        emptyDir: {}
       containers:
-      - name: nginx
-        image: nginx:1.19.0
-        ports:
-        - containerPort: 80
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: frontend-svc
-  namespace: pod-design
-spec:
-  selector:
-    app: frontend
-    tier: frontend
-  ports:
-  - port: 80
-    targetPort: 80
-  type: ClusterIP
-EOF
+      - name: app
+        # ...unchanged...
+        volumeMounts:
+        - name: logs
+          mountPath: /var/log/app
+      - name: log-shipper
+        image: busybox:1.36
+        command: ["tail", "-F", "/var/log/app/app.log"]
+        volumeMounts:
+        - name: logs
+          mountPath: /var/log/app
 ```
-
----
-
-## Question 7: Troubleshooting a Deployment
-
-> Server: `ssh ckad9988`
-
-The deployment has two problems: its image tag `nginx:1.19-invalid-tag` does not exist (pods stay in `ImagePullBackOff`), and it runs 1 replica instead of 3. Its resource requests are small and there is no NetworkPolicy in the namespace.
 
 ```bash
-# First check what's wrong with the deployment
-kubectl describe deployment broken-deployment -n troubleshooting
-kubectl get pods -n troubleshooting
-
-# Fix 1: Correct the image
-kubectl set image deployment/broken-deployment nginx=nginx:1.19 -n troubleshooting
-
-# Fix 2: Run the required 3 replicas
-kubectl scale deployment broken-deployment --replicas=3 -n troubleshooting
-
-# Verify the fix
-kubectl rollout status deployment/broken-deployment -n troubleshooting
-kubectl get networkpolicies -n troubleshooting   # none, nothing blocks the pods
+kubectl -n logging rollout status deploy logger
+kubectl -n logging logs deploy/logger -c log-shipper
 ```
 
----
+A native sidecar (the same container under `initContainers` with `restartPolicy: Always`) is also accepted.
 
-## Question 8: Pod Lifecycle
-
-> Server: `ssh ckad9977`
-
-Create a Pod with lifecycle hooks:
-
-```bash
-# Create namespace
-kubectl create namespace pod-lifecycle
-
-# Create Pod with lifecycle hooks
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: pod-lifecycle
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: lifecycle-pod
-  namespace: pod-lifecycle
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    lifecycle:
-      postStart:
-        exec:
-          command: ["/bin/sh", "-c", "echo 'Welcome to the pod!' > /usr/share/nginx/html/welcome.txt"]
-      preStop:
-        exec:
-          command: ["/bin/sh", "-c", "sleep 10"]
-  terminationGracePeriodSeconds: 30
-EOF
-```
+**Common trap:** mounting the volume only in the sidecar. The app then writes into its own filesystem and the sidecar tails an empty directory.
 
 ---
 
-## Question 9: Configuration - ConfigMaps & Secrets
+## Question 4: PVC and initContainer (4%)
 
 > Server: `ssh ckad9999`
 
-Create ConfigMap, Secret, and Pod using them:
-
-```bash
-# Create namespace
-kubectl create namespace configuration
-
-# Create ConfigMap
-kubectl create configmap app-config -n configuration \
-  --from-literal=DB_HOST=mysql \
-  --from-literal=DB_PORT=3306 \
-  --from-literal=DB_NAME=myapp
-
-# Create Secret
-kubectl create secret generic app-secret -n configuration \
-  --from-literal=DB_USER=admin \
-  --from-literal=DB_PASSWORD=s3cr3t
-
-# Create Pod using ConfigMap and Secret
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app-pod
-  namespace: configuration
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    envFrom:
-    - configMapRef:
-        name: app-config
-    volumeMounts:
-    - name: secret-volume
-      mountPath: /etc/app-secret
-      readOnly: true
-  volumes:
-  - name: secret-volume
-    secret:
-      secretName: app-secret
-EOF
-```
-
----
-
-## Question 10: Networking - NetworkPolicy
-
-> Server: `ssh ckad9988`
-
-Create pods and a NetworkPolicy:
-
-```bash
-# Create namespace
-kubectl create namespace networking
-
-# Create the three pods
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: networking
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-db
-  namespace: networking
-  labels:
-    app: db
-spec:
-  containers:
-  - name: postgres
-    image: postgres:12
-    env:
-    - name: POSTGRES_PASSWORD
-      value: password
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: frontend
-  namespace: networking
-  labels:
-    role: frontend
-spec:
-  containers:
-  - name: nginx
-    image: nginx
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: monitoring
-  namespace: networking
-  labels:
-    role: monitoring
-spec:
-  containers:
-  - name: nginx
-    image: nginx
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: db-network-policy
-  namespace: networking
-spec:
-  podSelector:
-    matchLabels:
-      app: db
-  policyTypes:
-  - Ingress
-  - Egress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          role: frontend
-    ports:
-    - protocol: TCP
-      port: 5432
-  egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          role: monitoring
-    ports:
-    - protocol: TCP
-      port: 8080
-EOF
-```
-
----
-
-## Question 11: Observability - Probes & Resource Limits
-
-> Server: `ssh ckad9999`
-
-Create a pod with liveness/readiness probes and resource limits:
-
-```bash
-# Create namespace
-kubectl create namespace observability
-
-# Create pod with probes and resource limits
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: observability
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: probes-pod
-  namespace: observability
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    resources:
-      requests:
-        cpu: 100m
-        memory: 128Mi
-      limits:
-        cpu: 200m
-        memory: 256Mi
-    livenessProbe:
-      httpGet:
-        path: /healthz
-        port: 80
-      initialDelaySeconds: 10
-      periodSeconds: 5
-    readinessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 5
-      periodSeconds: 3
-EOF
-```
-
----
-
-## Question 12: Custom Resource Definitions
-
-> Server: `ssh ckad9977`
-
-Create a CRD and a custom resource:
-
-```bash
-# Create namespace
-kubectl create namespace crd-demo
-
-# Create the Custom Resource Definition (CRD)
-cat <<EOF | kubectl apply -f -
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
-metadata:
-  name: applications.training.ckad.io
-spec:
-  group: training.ckad.io
-  names:
-    kind: Application
-    plural: applications
-    singular: application
-    shortNames:
-    - app
-  scope: Namespaced
-  versions:
-  - name: v1
-    served: true
-    storage: true
-    schema:
-      openAPIV3Schema:
-        type: object
-        properties:
-          spec:
-            type: object
-            required: ["image", "replicas"]
-            properties:
-              image:
-                type: string
-              replicas:
-                type: integer
-                minimum: 1
-EOF
-
-# Create the Custom Resource
-cat <<EOF | kubectl apply -f -
-apiVersion: training.ckad.io/v1
-kind: Application
-metadata:
-  name: my-app
-  namespace: crd-demo
-spec:
-  image: nginx:1.19.0
-  replicas: 3
-EOF
-
-# Verify the resources
-kubectl get crd applications.training.ckad.io
-kubectl get application -n crd-demo
-```
-
----
-
-## Question 13: Services - Different Service Types
-
-> Server: `ssh ckad9999`
-
-Create deployment with different service types:
-
-```bash
-# Create namespace
-kubectl create namespace services
-
-# Create deployment and three different services
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: services
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web-app
-  namespace: services
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:alpine
-        ports:
-        - containerPort: 80
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc-cluster
-  namespace: services
-spec:
-  selector:
-    app: web
-  ports:
-  - port: 80
-    targetPort: 80
-  type: ClusterIP
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc-nodeport
-  namespace: services
-spec:
-  selector:
-    app: web
-  ports:
-  - port: 80
-    targetPort: 80
-    nodePort: 30080
-  type: NodePort
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc-lb
-  namespace: services
-spec:
-  selector:
-    app: web
-  ports:
-  - port: 80
-    targetPort: 80
-  type: LoadBalancer
-EOF
-```
-
----
-
-## Question 14: Security Context
-
-> Server: `ssh ckad9988`
-
-Create a Pod with security configurations:
-
-```bash
-# Create namespace
-kubectl create namespace security
-
-# Create secure pod
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: security
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-app
-  namespace: security
-spec:
-  securityContext:
-    runAsUser: 1000
-    runAsNonRoot: true
-  containers:
-  - name: nginx
-    image: nginx:alpine
-    securityContext:
-      capabilities:
-        drop: ["ALL"]
-      readOnlyRootFilesystem: true
-      runAsNonRoot: true
-EOF
-```
-
----
-
-## Question 15: Custom Column Output
-
-> Server: `ssh ckad9977`
-
-Use kubectl custom columns to extract pod information:
-
-```bash
-# Create namespace (should already be set up by the test environment)
-kubectl create namespace custom-columns-demo
-
-# First, let's see what pods we have to work with
-kubectl get pods -n custom-columns-demo
-
-# Create the basic custom column output showing pods from all namespaces
-# Format: POD NAME, NAMESPACE, and PRIMARY CONTAINER IMAGE
-kubectl get pods -A -o custom-columns="POD:.metadata.name,NAMESPACE:.metadata.namespace,IMAGE:.spec.containers[0].image" > /tmp/pod-images.txt
-
-# Verify the basic output
-cat /tmp/pod-images.txt
-
-# For the second requirement, we need to handle multi-container pods
-# Option 1: Using jsonpath to get comma-separated list of all container images
-kubectl get pods -A -o jsonpath="{range .items[*]}{.metadata.name},{.metadata.namespace},{range .spec.containers[*]}{.image}{','}{end}{'\n'}{end}" > /tmp/all-container-images.txt
-
-# Option 2: Using a more advanced approach with a script
-cat <<'EOF' > /tmp/get-pod-images.sh
-#!/bin/bash
-echo "POD,NAMESPACE,IMAGES"
-kubectl get pods -A -o json | jq -r '.items[] | .metadata.name + "," + .metadata.namespace + "," + (.spec.containers | map(.image) | join(","))'
-EOF
-
-chmod +x /tmp/get-pod-images.sh
-/tmp/get-pod-images.sh > /tmp/all-container-images.txt
-
-# Verify the multi-container output
-cat /tmp/all-container-images.txt
-
-# Check that our outputs contain the expected data
-grep "multi-container-pod" /tmp/all-container-images.txt
-```
-
-This solution creates two output files:
-1. `/tmp/pod-images.txt` - Shows all pods with their names, namespaces, and primary container images
-2. `/tmp/all-container-images.txt` - Shows all pods with all container images, properly handling multi-container pods
-
----
-
-## Question 16: Docker Basics
-
-> Server: `ssh ckad9988`
-
-Create a simple Docker image and run it:
-
-```bash
-# Create the Dockerfile
-cat > /tmp/Dockerfile << 'EOF'
-FROM nginx:alpine
-COPY index.html /usr/share/nginx/html/
-EXPOSE 80
-EOF
-
-# Create the HTML file
-cat > /tmp/index.html << 'EOF'
-<!DOCTYPE html>
-<html>
-<body>
-<h1>Hello from CKAD Docker Question!</h1>
-</body>
-</html>
-EOF
-
-# Build the Docker image
-docker build -t my-nginx:v1 -f /tmp/Dockerfile /tmp
-
-# Run the container
-docker run -d --name my-web -p 8080:80 my-nginx:v1
-
-# Verify the container is running
-docker ps | grep my-web
-```
-
----
-
-## Question 17: State - PV, PVC, and StatefulApp
-
-> Server: `ssh ckad9999`
-
-Set up persistent storage for MySQL:
-
-```bash
-# Create namespace
-kubectl create namespace state
-
-# Create PV, PVC, and MySQL pod
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: state
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: db-pv
-spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  hostPath:
-    path: /mnt/data
----
+```yaml
+# pvc.yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: db-pvc
-  namespace: state
+  name: catalog-data
+  namespace: catalog
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
   resources:
     requests:
-      storage: 500Mi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: db-pod
-  namespace: state
-spec:
-  containers:
-  - name: mysql
-    image: mysql:5.7
-    env:
-    - name: MYSQL_ROOT_PASSWORD
-      value: rootpassword
-    - name: MYSQL_DATABASE
-      value: mydb
-    - name: MYSQL_USER
-      value: myuser
-    - name: MYSQL_PASSWORD
-      value: mypassword
-    volumeMounts:
-    - name: mysql-storage
-      mountPath: /var/lib/mysql
-  volumes:
-  - name: mysql-storage
-    persistentVolumeClaim:
-      claimName: db-pvc
-EOF
+      storage: 1Gi
 ```
 
----
-
-## Question 18: Jobs
-
-> Server: `ssh ckad9988`
-
-Create a Job with specific configurations:
-
 ```bash
-# Create namespace
-kubectl create namespace jobs
+kubectl apply -f pvc.yaml
+kubectl -n catalog edit deploy catalog
+```
 
-# Create Job
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: jobs
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: data-processor
-  namespace: jobs
-spec:
-  backoffLimit: 4
-  activeDeadlineSeconds: 30
-  template:
+```yaml
     spec:
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: catalog-data
+      initContainers:
+      - name: seed
+        image: busybox:1.36
+        command: ["sh", "-c", "echo \"catalog ready\" > /data/index.html"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
       containers:
-      - name: processor
-        image: busybox
-        command: ['sh', '-c', 'for i in $(seq 1 5); do echo Processing item $i; sleep 2; done']
-      restartPolicy: Never
-EOF
+      - name: web
+        image: nginx:1.25-alpine
+        volumeMounts:
+        - name: data
+          mountPath: /usr/share/nginx/html
 ```
-
----
-
-## Question 19: Pod Configuration
-
-> Server: `ssh ckad9977`
-
-Create a Pod that uses ConfigMaps and Secrets for configuration:
 
 ```bash
-# Create namespace
-kubectl create namespace pod-configuration
-
-# Create ConfigMap with database connection settings
-kubectl create configmap app-config -n pod-configuration \
-  --from-literal=DB_HOST=db.example.com \
-  --from-literal=DB_PORT=5432
-
-# Verify the ConfigMap was created correctly
-kubectl get configmap app-config -n pod-configuration -o yaml
-
-# Create Secret with API credentials
-kubectl create secret generic app-secret -n pod-configuration \
-  --from-literal=API_KEY=my-api-key \
-  --from-literal=API_SECRET=my-api-secret
-
-# Verify the Secret was created (note values will be base64 encoded)
-kubectl get secret app-secret -n pod-configuration -o yaml
-
-# Create Pod with environment variables and volume mounts
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-pod
-  namespace: pod-configuration
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    # Direct environment variables
-    env:
-    - name: APP_ENV
-      value: production
-    - name: DEBUG
-      value: "false"
-    # Environment variables from ConfigMap
-    - name: DB_HOST
-      valueFrom:
-        configMapKeyRef:
-          name: app-config
-          key: DB_HOST
-    - name: DB_PORT
-      valueFrom:
-        configMapKeyRef:
-          name: app-config
-          key: DB_PORT
-    # Environment variables from Secret
-    - name: API_KEY
-      valueFrom:
-        secretKeyRef:
-          name: app-secret
-          key: API_KEY
-    - name: API_SECRET
-      valueFrom:
-        secretKeyRef:
-          name: app-secret
-          key: API_SECRET
-    # Mount ConfigMap as a volume
-    volumeMounts:
-    - name: config-volume
-      mountPath: /etc/app-config
-  volumes:
-  - name: config-volume
-    configMap:
-      name: app-config
-EOF
-
-# Verify the Pod has been created
-kubectl get pod config-pod -n pod-configuration
-
-# Verify environment variables within the Pod
-kubectl exec config-pod -n pod-configuration -- env | grep -E 'APP_ENV|DEBUG|DB_|API_'
-
-# Verify the ConfigMap is mounted as a volume
-kubectl exec config-pod -n pod-configuration -- ls -la /etc/app-config
-kubectl exec config-pod -n pod-configuration -- cat /etc/app-config/DB_HOST
+kubectl -n catalog rollout status deploy catalog
+kubectl -n catalog exec deploy/catalog -c web -- wget -qO- http://localhost   # catalog ready
 ```
 
-This solution demonstrates:
-1. Creating a ConfigMap with database connection settings
-2. Creating a Secret with API credentials
-3. Configuring a Pod with:
-   - Direct environment variables (APP_ENV, DEBUG)
-   - Environment variables from ConfigMap (DB_HOST, DB_PORT)
-   - Environment variables from Secret (API_KEY, API_SECRET)
-   - Mounting the ConfigMap as a volume at /etc/app-config
-4. Verification commands to ensure everything is working correctly 
-
----
-
-## Question 20: Init Containers
-
-> Server: `ssh ckad9988`
-
-Create a Pod with init container and service:
-
-```bash
-# Create namespace
-kubectl create namespace init-containers
-
-# Create Pod with init container and Service
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: init-containers
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: myservice
-  namespace: init-containers
-spec:
-  selector:
-    app: myservice
-  ports:
-  - port: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app-with-init
-  namespace: init-containers
-spec:
-  containers:
-  - name: main-container
-    image: nginx
-    volumeMounts:
-    - name: log-volume
-      mountPath: /shared
-  initContainers:
-  - name: sidecar-container
-    image: busybox
-    command: ['sh', '-c', 'until nslookup myservice; do echo waiting for myservice; sleep 2; done']
-    volumeMounts:
-    - name: log-volume
-      mountPath: /shared
-  volumes:
-  - name: log-volume
-    emptyDir: {}
-EOF
-```
+**Common trap:** a PVC with `local-path` stays `Pending` until a Pod uses it (`WaitForFirstConsumer`). That is normal; it turns `Bound` once the Deployment mounts it.
