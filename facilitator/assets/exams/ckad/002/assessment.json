@@ -645,6 +645,131 @@
           "weightage": 1
         }
       ]
+    },
+    {
+      "id": "17",
+      "namespace": "netpol",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nNamespace `netpol` denies all traffic by default (NetworkPolicy `default-deny`). It runs the Pods `frontend`, `api` and `db`. Existing policies already let `frontend` send traffic and let `db` accept traffic from `api`.\n\nCreate a NetworkPolicy named `api-policy` in namespace `netpol` that applies only to the `api` Pod and:\n\n1. allows incoming traffic to `api` only from the `frontend` Pod, on TCP port `8080`\n2. allows outgoing traffic from `api` only to the `db` Pod on TCP port `5432`, and to DNS on port `53` (UDP and TCP)\n\nUse the Pods' existing labels.",
+      "concepts": [
+        "network-policies",
+        "ingress",
+        "egress",
+        "dns"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "api-policy applies only to the api Pod",
+          "verificationScriptFile": "q17_s1_selects_api.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Only frontend reaches api on port 8080",
+          "verificationScriptFile": "q17_s2_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "api reaches db on 5432 and nothing else",
+          "verificationScriptFile": "q17_s3_egress.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "api can resolve DNS names",
+          "verificationScriptFile": "q17_s4_dns.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "namespace": "store",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 6%\n\nUse: `ssh ckad9977`\n\nIn namespace `store` the Deployment `store` runs 2 nginx Pods listening on port `80`, but Service `store` does not reach them.\n\n1. Fix Service `store` so that it routes to the Pods of Deployment `store` on their port `80`. Keep the Service's own port `80`.\n2. Create a Service named `store-np` of type `NodePort` that exposes the same Pods on port `80` with node port `30080`.",
+      "concepts": [
+        "services",
+        "selectors",
+        "nodeport",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service store has 2 ready endpoints on port 80",
+          "verificationScriptFile": "q18_s1_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Service store answers inside the cluster",
+          "verificationScriptFile": "q18_s2_clusterip.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Service store-np is NodePort 30080 on port 80",
+          "verificationScriptFile": "q18_s3_nodeport.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The nginx page answers on node port 30080",
+          "verificationScriptFile": "q18_s4_nodeport_curl.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nNamespace `shop` runs the Services `web` (port `80`) and `api` (port `8080`).\n\nCreate an Ingress named `shop` in namespace `shop` with IngressClass `traefik` for the host `shop.local`:\n\n1. requests to path `/api` and everything below it go to Service `api` on port `8080`\n2. all other requests (path `/`) go to Service `web` on port `80`\n\nUse path type `Prefix` for both paths.",
+      "concepts": [
+        "ingress",
+        "services",
+        "networking"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ingress shop uses class traefik and host shop.local",
+          "verificationScriptFile": "q19_s1_class_host.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Paths /api and / route to the right Services",
+          "verificationScriptFile": "q19_s2_paths.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "shop.local/api/... reaches Service api",
+          "verificationScriptFile": "q19_s3_curl_api.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "shop.local/ reaches Service web",
+          "verificationScriptFile": "q19_s4_curl_web.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
     }
   ]
 }

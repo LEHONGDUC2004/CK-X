@@ -473,3 +473,92 @@ echo bkp > /opt/course/16/shortname.txt
 ```
 
 **Common trap:** `retentionDays: "7"` (a string). The schema says integer and the API rejects it.
+
+---
+
+## Question 17: NetworkPolicy (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n netpol get pods --show-labels
+kubectl -n netpol get networkpolicy
+```
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-policy
+  namespace: netpol
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: frontend
+    ports:
+    - protocol: TCP
+      port: 8080
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: db
+    ports:
+    - protocol: TCP
+      port: 5432
+  - ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+```
+
+```bash
+kubectl apply -f api-policy.yaml
+kubectl -n netpol exec frontend -- wget -qO- -T 3 http://api:8080      # api-ok
+kubectl -n netpol exec api -- nc -z -w 3 db 5432 && echo db-ok
+```
+
+**Common trap:** forgetting the DNS rule. With egress restricted, `api` can no longer resolve `db` by name even though port 5432 is allowed.
+
+---
+
+## Question 18: Fix a Service and add a NodePort (6%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n store get pods --show-labels                 # app=store,tier=web
+kubectl -n store get endpointslices                     # store has no endpoints
+kubectl -n store edit svc store                         # selector app: store, targetPort: 80
+kubectl -n store expose deploy store --name=store-np --type=NodePort --port=80
+kubectl -n store edit svc store-np                      # nodePort: 30080
+kubectl -n store get endpointslices                     # 2 endpoints on port 80
+kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- http://store.store
+```
+
+**Common trap:** fixing only the selector. The endpoints then appear, but on port 8080 where nothing listens; check the `PORTS` column of the EndpointSlice.
+
+---
+
+## Question 19: Ingress (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n shop create ingress shop --class=traefik \
+  --rule='shop.local/api*=api:8080' --rule='shop.local/*=web:80'
+kubectl -n shop describe ingress shop
+kubectl run tmp --rm -it --restart=Never --image=curlimages/curl:8.11.0 -- \
+  curl -s -H 'Host: shop.local' http://traefik.kube-system/api/orders      # api-ok
+```
+
+A trailing `*` in `--rule` creates `pathType: Prefix`; without it the path type is `Exact`.
+
+**Common trap:** `--rule='shop.local/api=api:8080'` (no `*`) makes `/api` Exact, so `/api/orders` falls through to `web`.

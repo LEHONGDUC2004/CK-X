@@ -1,0 +1,9 @@
+#!/bin/bash
+. "$(dirname "$0")/_lib.sh"
+kubectl get ingress shop -n shop >/dev/null 2>&1 || fail "Ingress shop not found in namespace shop"
+for _ in $(seq 1 6); do
+    r=$(probe curl -s -m 5 -H 'Host: shop.local' http://traefik.kube-system.svc.cluster.local/)
+    [[ $r == web-ok ]] && exit 0
+    sleep 3
+done
+fail "http://shop.local/ through the Ingress returns '$r' (expected: web-ok)"
