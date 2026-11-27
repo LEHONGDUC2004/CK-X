@@ -170,6 +170,157 @@
           "weightage": 1
         }
       ]
+    },
+    {
+      "id": "5",
+      "namespace": "api",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nThe latest rollout of Deployment `api` in namespace `api` is broken: its new Pods never start.\n\n1. Roll the Deployment back to the revision that uses image `nginx:1.25-alpine`.\n2. Change the update strategy to `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`, so that a future bad rollout never takes running Pods away.\n3. Make sure the rollout is complete and all `3` replicas are available.",
+      "concepts": [
+        "deployments",
+        "rollback",
+        "rolling-update"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment api is back on nginx:1.25-alpine",
+          "verificationScriptFile": "q5_s1_image.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Deployment api rollout complete with 3 replicas",
+          "verificationScriptFile": "q5_s2_rollout.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Strategy is RollingUpdate maxSurge 1 maxUnavailable 0",
+          "verificationScriptFile": "q5_s3_strategy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "canary",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nIn namespace `canary` the Service `web` routes traffic to the 4 Pods of Deployment `web-v1`.\n\nStart a canary release of the new version:\n\n1. Create a Deployment named `web-v2` with image `nginx:1.26-alpine` and `1` replica.\n2. Service `web` must route to the `web-v2` Pod as well, so that about 20% of requests (1 of 5 Pods) reach the new version.\n3. Do not change Service `web` or Deployment `web-v1`.",
+      "concepts": [
+        "deployments",
+        "canary",
+        "labels",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment web-v2 runs 1 replica of nginx:1.26-alpine",
+          "verificationScriptFile": "q6_s1_v2.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Service web has 5 endpoints including the web-v2 Pod",
+          "verificationScriptFile": "q6_s2_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "web-v1 and Service web are unchanged",
+          "verificationScriptFile": "q6_s3_unchanged.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "helm-apps",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe team manages its apps with Helm in namespace `helm-apps`. The Helm repository `course` is already added on this server.\n\n1. Delete the release `internal-v1`.\n2. Upgrade the release `shop` to version `0.2.0` of chart `course/shop`.\n3. Install a new release named `blog` from chart `course/blog` with the value `replicaCount=2`. Both Pods must be running.\n4. One release in namespace `helm-apps` is stuck in state `pending-install`. Find it and delete it.",
+      "concepts": [
+        "helm",
+        "releases",
+        "upgrade"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Release internal-v1 is deleted",
+          "verificationScriptFile": "q7_s1_internal_gone.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Release shop runs chart shop-0.2.0",
+          "verificationScriptFile": "q7_s2_shop.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Release blog installed with 2 running replicas",
+          "verificationScriptFile": "q7_s3_blog.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The pending-install release is deleted",
+          "verificationScriptFile": "q7_s4_stuck_gone.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "inv-prod",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe directory `/opt/course/8/` contains a Kustomize `base` and an overlay `overlays/prod` for the app `inventory`.\n\nChange **only** the `prod` overlay so that, for production:\n\n1. The image is `nginx:1.26-alpine`.\n2. Every resource has the label `env: prod`.\n3. Deployment `inventory` runs `3` replicas.\n\nThen deploy the overlay with `kubectl apply -k /opt/course/8/overlays/prod`. Do not modify any file in `/opt/course/8/base`.",
+      "concepts": [
+        "kustomize",
+        "deployments",
+        "labels"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment inventory uses nginx:1.26-alpine",
+          "verificationScriptFile": "q8_s1_image.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Deployment and Service carry label env=prod",
+          "verificationScriptFile": "q8_s2_label.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Deployment inventory runs 3 ready replicas",
+          "verificationScriptFile": "q8_s3_replicas.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "Changes live in the prod overlay, base unchanged",
+          "verificationScriptFile": "q8_s4_overlay_only.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
     }
   ]
 }

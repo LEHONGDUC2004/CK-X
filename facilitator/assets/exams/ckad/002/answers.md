@@ -153,3 +153,90 @@ kubectl -n catalog exec deploy/catalog -c web -- wget -qO- http://localhost   # 
 ```
 
 **Common trap:** a PVC with `local-path` stays `Pending` until a Pod uses it (`WaitForFirstConsumer`). That is normal; it turns `Bound` once the Deployment mounts it.
+
+---
+
+## Question 5: Rollback and rollout strategy (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n api rollout history deploy api
+kubectl -n api rollout history deploy api --revision=1 | grep Image   # nginx:1.25-alpine
+kubectl -n api rollout undo deploy api --to-revision=1
+kubectl -n api patch deploy api -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
+kubectl -n api rollout status deploy api
+```
+
+**Common trap:** `kubectl rollout undo` without `--to-revision` goes back one revision only, to `nginx:1.26-alpine`. Check the image of each revision first.
+
+---
+
+## Question 6: Canary Deployment (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n canary get svc web -o jsonpath='{.spec.selector}'   # {"app":"web"}
+kubectl -n canary get deploy web-v1 -o yaml > web-v2.yaml
+vi web-v2.yaml   # name web-v2, replicas 1, labels app=web + version=v2 (selector and template), image nginx:1.26-alpine
+kubectl apply -f web-v2.yaml
+kubectl -n canary get endpointslices -l kubernetes.io/service-name=web   # 5 endpoints
+```
+
+Remove `resourceVersion`, `uid` and `status` from the copied YAML before applying.
+
+**Common trap:** giving the new Pods the label `app: web-v2`. They must carry the label the Service selects (`app: web`), plus something that keeps the two Deployments' selectors apart (`version: v2`).
+
+---
+
+## Question 7: Helm operations (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+helm ls -n helm-apps -a              # -a also shows pending/failed releases
+helm uninstall internal-v1 -n helm-apps
+helm repo update
+helm search repo course/shop --versions
+helm upgrade shop course/shop --version 0.2.0 -n helm-apps
+helm install blog course/blog --set replicaCount=2 -n helm-apps
+helm uninstall legacy-api -n helm-apps
+kubectl -n helm-apps get deploy blog
+```
+
+**Common trap:** plain `helm ls` hides releases in `pending-install`. Use `helm ls -a` (or `--pending`) to find them.
+
+---
+
+## Question 8: Kustomize overlay (4%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+# /opt/course/8/overlays/prod/kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: inv-prod
+resources:
+- ../../base
+images:
+- name: nginx
+  newTag: 1.26-alpine
+labels:
+- pairs:
+    env: prod
+replicas:
+- name: inventory
+  count: 3
+```
+
+```bash
+kubectl kustomize /opt/course/8/overlays/prod     # review the output first
+kubectl apply -k /opt/course/8/overlays/prod
+kubectl -n inv-prod get deploy,svc --show-labels
+```
+
+`commonLabels` or a replicas patch are accepted as well.
+
+**Common trap:** editing the files in `base`. The base is shared by every environment; production changes belong in the overlay.
