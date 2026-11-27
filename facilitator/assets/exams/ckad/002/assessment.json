@@ -321,6 +321,117 @@
           "weightage": 1
         }
       ]
+    },
+    {
+      "id": "9",
+      "namespace": "checkout",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe Pods of Deployment `checkout` in namespace `checkout` never become Ready.\n\n1. Fix the readiness probe of container `web`: it must send an HTTP GET to path `/` on port `80`, every `5` seconds.\n2. Add a liveness probe to container `web` that opens a TCP connection to port `80`, starts after `10` seconds and runs every `15` seconds.\n3. Make sure both replicas are Ready.",
+      "concepts": [
+        "probes",
+        "readiness",
+        "liveness",
+        "observability"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Readiness probe is HTTP GET / on port 80 every 5s",
+          "verificationScriptFile": "q9_s1_readiness.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Liveness probe is TCP 80, delay 10s, period 15s",
+          "verificationScriptFile": "q9_s2_liveness.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Both checkout replicas are Ready",
+          "verificationScriptFile": "q9_s3_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "kitchen",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nNamespace `kitchen` runs five Pods. One of them keeps failing.\n\n1. Write the name of the Pod that is not running into `/opt/course/10/pod.txt`.\n2. Write the error line that this Pod's container logs when it fails into `/opt/course/10/error.txt`.\n3. Write the output of `kubectl top pod -n kitchen --sort-by=memory` into `/opt/course/10/top.txt`.\n4. Fix the configuration so that the failing Pod runs. Do not change the Pod's container command. The application expects the value `180` in the file `/etc/oven/temperature`.",
+      "concepts": [
+        "debugging",
+        "logs",
+        "kubectl-top",
+        "configmaps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "/opt/course/10/pod.txt names the failing Pod",
+          "verificationScriptFile": "q10_s1_pod_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "/opt/course/10/error.txt has the logged error line",
+          "verificationScriptFile": "q10_s2_error_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "/opt/course/10/top.txt has kubectl top output for the Pods",
+          "verificationScriptFile": "q10_s3_top_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "Pod oven runs with its original command",
+          "verificationScriptFile": "q10_s4_fixed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "namespace": "ledger",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 3%\n\nUse: `ssh ckad9988`\n\nThe manifests `/opt/course/11/deploy.yaml` and `/opt/course/11/hpa.yaml` were written for an old Kubernetes version and use API versions that no longer exist.\n\n1. Update both files in place so they use the current API versions. Keep all names and values; add anything the current API version requires.\n2. Create both objects in namespace `ledger` from the updated files.\n3. Make sure Deployment `ledger` is running.",
+      "concepts": [
+        "api-deprecations",
+        "deployments",
+        "hpa"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment ledger runs in namespace ledger",
+          "verificationScriptFile": "q11_s1_deploy.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "HPA ledger targets Deployment ledger, min 1, max 3, cpu 70%",
+          "verificationScriptFile": "q11_s2_hpa.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Both files use current API versions and are valid",
+          "verificationScriptFile": "q11_s3_files.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
     }
   ]
 }

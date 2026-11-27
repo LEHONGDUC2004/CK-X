@@ -240,3 +240,90 @@ kubectl -n inv-prod get deploy,svc --show-labels
 `commonLabels` or a replicas patch are accepted as well.
 
 **Common trap:** editing the files in `base`. The base is shared by every environment; production changes belong in the overlay.
+
+---
+
+## Question 9: Readiness and liveness probes (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n checkout describe pod -l app=checkout | grep -A3 Readiness   # probe hits :8080/healthz
+kubectl -n checkout edit deploy checkout
+```
+
+```yaml
+      containers:
+      - name: web
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 15
+```
+
+```bash
+kubectl -n checkout rollout status deploy checkout
+```
+
+The named port `http` works too.
+
+**Common trap:** writing the liveness probe as `httpGet`. The task asks for a TCP check: `tcpSocket`.
+
+---
+
+## Question 10: Debug a failing Pod (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n kitchen get pods                       # oven: CrashLoopBackOff
+echo oven > /opt/course/10/pod.txt
+kubectl -n kitchen logs oven --previous           # ERROR: /etc/oven/temperature not found
+kubectl -n kitchen logs oven --previous > /opt/course/10/error.txt
+kubectl top pod -n kitchen --sort-by=memory > /opt/course/10/top.txt
+kubectl -n kitchen get cm oven-config -o yaml     # key is misspelled: temprature
+kubectl -n kitchen edit cm oven-config            # rename the key to temperature
+kubectl -n kitchen get pod oven -o yaml > oven.yaml
+kubectl replace --force -f oven.yaml              # restart now instead of waiting for the back-off
+kubectl -n kitchen get pod oven                   # Running
+```
+
+Mapping the key in the Pod's volume (`items: [{key: temprature, path: temperature}]`) is accepted too.
+
+**Common trap:** "fixing" the Pod by changing its command. The task forbids it, and it hides the real fault (the ConfigMap).
+
+---
+
+## Question 11: Removed API versions (3%)
+
+> Server: `ssh ckad9988`
+
+```bash
+cd /opt/course/11
+kubectl explain deployment | head -3     # apps/v1
+kubectl explain hpa | head -3            # autoscaling/v2
+sed -i 's#apps/v1beta1#apps/v1#' deploy.yaml hpa.yaml
+sed -i 's#autoscaling/v2beta2#autoscaling/v2#' hpa.yaml
+vi deploy.yaml                           # apps/v1 requires spec.selector
+```
+
+```yaml
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ledger
+```
+
+```bash
+kubectl apply -f deploy.yaml -f hpa.yaml
+kubectl -n ledger get deploy,hpa
+```
+
+**Common trap:** changing only `apiVersion`. `apps/v1` rejects a Deployment without `spec.selector`; read the error and add it.
