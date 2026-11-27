@@ -1,5 +1,7 @@
 # Thiết kế: sửa 35 bộ đề CK-X theo checklist đề thật
 
+> **Cách làm (mục 2, 5, 7) đã được thay bằng `2026-11-27-six-labs-per-exam-design.md`.** Checklist C1–C11 (mục 3) vẫn là chuẩn chất lượng tối thiểu cho mọi đề.
+
 Ngày: 2026-11-27 · Phạm vi: mọi lab trong `facilitator/assets/exams/labs.json` (35 lab, 631 câu)
 
 ## 1. Mục đích
