@@ -1,32 +1,7 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace flare --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-mkdir -p /tmp/exam/course/15
-cat > /tmp/exam/course/15/values.yaml <<'EOF'
-# Q13 - Helm Values Override File
-# Task: Use this file to override default nginx chart values
----
-replicaCount: 3
-
-image:
-  tag: "latest"
-
-service:
-  type: ClusterIP
-  ports:
-    http: 8080
-
-resources:
-  requests:
-    memory: "64Mi"
-    cpu: "100m"
-  limits:
-    memory: "128Mi"
-    cpu: "200m"
-EOF
-helm repo add bitnami https://charts.bitnami.com/bitnami 2>/dev/null || true
-helm repo update 2>/dev/null || true
-
-echo "Setup complete for Question 15"
+# Q15: Deployment vault-client needs a Vault-audience token.
+kubectl delete namespace vault-demo --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace vault-demo >/dev/null
+kubectl -n vault-demo create sa vault-client >/dev/null
+kubectl -n vault-demo create deployment vault-client --image=busybox:1.36 -- sleep 1d >/dev/null
 exit 0

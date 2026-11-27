@@ -1,8 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace magma --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-mkdir -p /tmp/exam/course/18
-
-echo "Setup complete for Question 18"
+# Q18: Deployment chat without Services.
+kubectl delete namespace chat --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace chat >/dev/null
+kubectl -n chat create deployment chat --image=nginx:1.25-alpine --replicas=3 >/dev/null
 exit 0

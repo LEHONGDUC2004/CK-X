@@ -1,622 +1,427 @@
-# CKAD Simulation 1 — Answers
+# CKAD-003 Real-Exam Simulation 3 — Answers
 
-**Dojo Suzaku 🔥 — Phénix Vermillon du Sud**
+19 tasks, 100%, weighted like the CKAD curriculum: Design & Build 20, Deployment 20, Observability & Maintenance 15, Environment/Configuration/Security 25, Services & Networking 20. Pass mark of the real exam: 66%.
 
-> *「朱雀は灰から蘇る」 - The phoenix rises from the ashes. Every mistake forges your mastery.*
-
-Total Score: 112 points | Passing Score: ~66% (74 points)
-
-> Environment notes: each question names its instance — `ssh` to it and work there; that server's cluster is its only (default) context, so there is nothing to switch. The scratch/course workspace `/tmp/exam/course/N/...` lives on the question's server. A local registry runs at `localhost:5000` on the server of the image question.
+Every task names its server. Run `ssh <server>` first: each server has its own cluster.
 
 ---
 
-## Question 1 | Headless Service
+## Question 1: Fix a Dockerfile (5%)
 
-> Server: `ssh ckad9988`
+> Server: `ssh ckad9977`
 
 ```bash
-kubectl apply -f - <<EOF
+cd /opt/course/1/inventory
+docker build -t inventory-api:1.0 .            # COPY failed: site/index.html not found
+sed -i 's#^COPY site/index.html#COPY html/index.html#' Dockerfile
+docker build -t inventory-api:1.0 .
+docker run -d --name inventory -p 8080:80 inventory-api:1.0
+curl -s http://localhost:8080 > /opt/course/1/response.txt
+```
+
+**Common trap:** `-p 80:8080` (host:container reversed). The first number is the host port.
+
+---
+
+## Question 2: StatefulSet with headless Service (5%)
+
+> Server: `ssh ckad9999`
+
+```yaml
 apiVersion: v1
 kind: Service
-metadata:
-  name: backend-headless
-  namespace: corona
+metadata: {name: kv, namespace: kvstore}
 spec:
   clusterIP: None
-  selector:
-    app: backend
-  ports:
-  - port: 80
-    protocol: TCP
-    targetPort: 80
-EOF
-```
-
-A headless service (`clusterIP: None`) returns pod IPs directly via DNS instead of a single cluster IP.
-
+  selector: {app: kv}
+  ports: [{port: 80}]
 ---
-
-## Question 2 | Deployment Recreate Strategy
-
-> Server: `ssh ckad9999`
-
-```bash
-cat <<EOF > /tmp/exam/course/2/fire-app.yaml
 apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: fire-app
-  namespace: blaze
+kind: StatefulSet
+metadata: {name: kv, namespace: kvstore}
 spec:
+  serviceName: kv
   replicas: 3
-  strategy:
-    type: Recreate
   selector:
-    matchLabels:
-      app: fire-app
+    matchLabels: {app: kv}
   template:
     metadata:
-      labels:
-        app: fire-app
+      labels: {app: kv}
     spec:
       containers:
-      - name: fire-container
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-EOF
-
-kubectl apply -f /tmp/exam/course/2/fire-app.yaml
+      - name: kv
+        image: nginx:1.25-alpine
+        volumeMounts: [{name: data, mountPath: /usr/share/nginx/html}]
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: local-path
+      resources: {requests: {storage: 100Mi}}
 ```
 
-The `Recreate` strategy terminates all existing pods before creating new ones.
+```bash
+kubectl -n kvstore get pods,pvc
+kubectl -n kvstore exec kv-1 -- nslookup kv-0.kv.kvstore.svc.cluster.local
+```
+
+**Common trap:** a normal ClusterIP Service. Per-Pod DNS names (`kv-0.kv`) only exist with a headless Service.
 
 ---
 
-## Question 3 | API Resources
+## Question 3: Wait for a dependency (5%)
 
-> Server: `ssh ckad9977`
+> Server: `ssh ckad9988`
 
 ```bash
-kubectl api-resources > /tmp/exam/course/3/api-resources
+kubectl -n orders logs deploy/api            # cannot reach db:5432
+kubectl -n orders expose deploy db --name=db --port=5432
+kubectl -n orders edit deploy api
 ```
 
-`kubectl api-resources` lists all available API resources in the cluster including shortnames, API group, and whether they are namespaced.
-
----
-
-## Question 4 | Job with Timeout
-
-> Server: `ssh ckad9999`
-
-```bash
-cat <<EOF > /tmp/exam/course/4/job.yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: data-processor
-  namespace: spark
-spec:
-  activeDeadlineSeconds: 60
-  backoffLimit: 2
-  template:
+```yaml
     spec:
-      containers:
-      - name: processor
+      initContainers:
+      - name: wait-for-db
         image: busybox:1.36
-        command: ["sh", "-c", "echo 'Processing data...' && sleep 30 && echo 'Done'"]
-      restartPolicy: Never
-EOF
-
-kubectl apply -f /tmp/exam/course/4/job.yaml
+        command: ["sh", "-c", "until nslookup db.orders.svc.cluster.local; do sleep 2; done"]
 ```
 
-`activeDeadlineSeconds` sets the maximum duration for a Job; it is terminated if it runs longer.
+**Common trap:** adding only the initContainer. Without Service `db` the Pod waits in `Init:0/1` forever.
 
 ---
 
-## Question 5 | Canary Deployment
+## Question 4: Static PV and PVC (5%)
+
+> Server: `ssh ckad9977`
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: archive-pv}
+spec:
+  capacity: {storage: 200Mi}
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  persistentVolumeReclaimPolicy: Retain
+  hostPath: {path: /mnt/archive}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: archive-pvc, namespace: archive}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  resources: {requests: {storage: 200Mi}}
+```
+
+Then a Pod `archiver` with the claim mounted at `/archive`.
+
+**Common trap:** leaving out `storageClassName: manual` in the PVC. The default StorageClass then provisions a new volume instead of binding `archive-pv`.
+
+---
+
+## Question 5: Pause and resume a rollout (6%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-# Canary deployment (starter at /tmp/exam/course/5/canary.yaml)
-kubectl apply -f - <<EOF
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: canary-v2
-  namespace: blaze
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: web-frontend
-      version: v2
-  template:
-    metadata:
-      labels:
-        app: web-frontend
-        version: v2
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.22
-        ports:
-        - containerPort: 80
-EOF
-
-# Service routing to BOTH stable and canary (selector has no version)
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Service
-metadata:
-  name: frontend-svc
-  namespace: blaze
-spec:
-  type: ClusterIP
-  selector:
-    app: web-frontend
-  ports:
-  - port: 80
-    targetPort: 80
-EOF
+kubectl -n shopfront rollout pause deploy catalog
+kubectl -n shopfront set image deploy/catalog nginx=nginx:1.26-alpine
+kubectl -n shopfront set resources deploy/catalog --requests=cpu=50m,memory=32Mi
+kubectl -n shopfront rollout resume deploy catalog
+kubectl -n shopfront rollout history deploy catalog      # revisions 1 and 2 only
 ```
 
-The service selector (`app: web-frontend` only) matches both `stable-v1` (3 pods) and `canary-v2` (1 pod), giving an approximate 75%/25% split.
+**Common trap:** making the two changes without pausing: each one starts its own rollout and revision.
 
 ---
 
-## Question 6 | Helm Template Debug
+## Question 6: Helm chart from a directory (5%)
 
 > Server: `ssh ckad9999`
 
 ```bash
-# Render the manifests from the installed release
-helm get manifest phoenix-web -n flare > /tmp/exam/course/6/rendered.yaml
-
-# Alternative using helm template with the installed values:
-# helm get values phoenix-web -n flare -o yaml > /tmp/phoenix-values.yaml
-# helm template phoenix-web bitnami/nginx -n flare -f /tmp/phoenix-values.yaml > /tmp/exam/course/6/rendered.yaml
+helm template webapp /opt/course/6/chart --set replicaCount=3 > /opt/course/6/rendered.yaml
+helm install webapp /opt/course/6/chart -n web --set replicaCount=2
+helm upgrade webapp /opt/course/6/chart -n web --reuse-values --set image.tag=1.26-alpine
+helm get values webapp -n web
 ```
 
-`helm get manifest` retrieves the rendered manifests from an already installed release; `helm template` renders chart templates locally.
+**Common trap:** `helm upgrade` without `--reuse-values` resets `replicaCount` to the chart default.
 
 ---
 
-## Question 7 | Sidecar Data Processing
-
-> Server: `ssh ckad9988`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: data-transform
-  namespace: phoenix
-spec:
-  initContainers:
-  - name: transformer
-    image: busybox:1.36
-    restartPolicy: Always
-    command: ["sh", "-c", "tail -F /data/input.log | while read line; do echo \"PROCESSED: \$line\" >> /data/output.log; done"]
-    volumeMounts:
-    - name: shared-data
-      mountPath: /data
-  containers:
-  - name: producer
-    image: busybox:1.36
-    command: ["sh", "-c", "while true; do echo \$(date) >> /data/input.log; sleep 5; done"]
-    volumeMounts:
-    - name: shared-data
-      mountPath: /data
-  volumes:
-  - name: shared-data
-    emptyDir: {}
-EOF
-```
-
-The sidecar pattern uses two containers sharing an `emptyDir` volume: the producer writes, the transformer processes.
-`transformer` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it (`tail -F` waits for `/data/input.log` to appear). Listing it under `containers` (the older pattern) also works and is graded the same.
-
----
-
-## Question 8 | Guaranteed QoS Class
+## Question 7: Recreate strategy (5%)
 
 > Server: `ssh ckad9977`
 
 ```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: qos-guaranteed
-  namespace: spark
-spec:
-  containers:
-  - name: web
-    image: nginx:1.21
-    resources:
-      requests:
-        memory: "128Mi"
-        cpu: "100m"
-      limits:
-        memory: "128Mi"
-        cpu: "100m"
-EOF
+kubectl -n reports-db logs deploy/reports          # lock held by <old pod>
+kubectl -n reports-db patch deploy reports -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+kubectl -n reports-db rollout status deploy reports
 ```
 
-Guaranteed QoS requires every container to set both CPU and memory requests AND limits, with requests equal to limits.
+**Common trap:** `type: Recreate` while keeping the `rollingUpdate` block; the API rejects it. Set `rollingUpdate` to null.
 
 ---
 
-## Question 9 | Fix CrashLoopBackOff
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl describe pod crash-app -n ember
-kubectl logs crash-app -n ember
-
-# The command "sleepx" is invalid — it should be "sleep".
-kubectl delete pod crash-app -n ember
-
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: crash-app
-  namespace: ember
-  labels:
-    app: crash-app
-spec:
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-    resources:
-      requests:
-        memory: "32Mi"
-        cpu: "50m"
-      limits:
-        memory: "64Mi"
-        cpu: "100m"
-EOF
-
-kubectl get pod crash-app -n ember
-```
-
-CrashLoopBackOff here is caused by the non-existent command `sleepx`; fixing it to `sleep` lets the pod run.
-
----
-
-## Question 10 | Cross-Namespace NetworkPolicy
+## Question 8: Chart versions (4%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-# The flame namespace is labelled name=flame (done in setup); if needed:
-kubectl label namespace flame name=flame --overwrite
+helm repo update
+helm search repo course/ingress-lite --versions > /opt/course/8/versions.txt
+helm install edge course/ingress-lite --version 1.1.0 -n edge
+```
 
-kubectl apply -f - <<EOF
+**Common trap:** `helm search repo` without `--versions` shows only the latest version.
+
+---
+
+## Question 9: Readiness probe with a header (5%)
+
+> Server: `ssh ckad9999`
+
+```yaml
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+            httpHeaders:
+            - name: X-Probe
+              value: k8s
+          periodSeconds: 5
+```
+
+**Common trap:** pointing the probe at `/` instead. The Pods become Ready, but the probe no longer checks readiness.
+
+---
+
+## Question 10: CrashLoopBackOff (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n jobs-api logs deploy/worker --previous | grep FATAL > /opt/course/10/error.txt
+kubectl -n jobs-api get events --field-selector type=Warning > /opt/course/10/warnings.txt
+kubectl -n jobs-api set env deploy/worker MODE=queue
+kubectl -n jobs-api rollout status deploy worker
+```
+
+**Common trap:** `kubectl get events | grep Warning` also keeps the header; prefer the field selector.
+
+---
+
+## Question 11: Removed beta APIs (5%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+# ingress.yaml: v1 needs pathType and the new backend structure
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: legacy, namespace: legacy-apps}
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: legacy.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: legacy
+            port: {number: 80}
+```
+
+```bash
+sed -i 's#policy/v1beta1#policy/v1#' /opt/course/11/pdb.yaml
+kubectl apply -f /opt/course/11/ingress.yaml -f /opt/course/11/pdb.yaml
+```
+
+**Common trap:** changing only the `apiVersion` of the Ingress; `serviceName`/`servicePort` no longer exist in v1.
+
+---
+
+## Question 12: envFrom with prefix (6%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n settings set env deploy/portal-ui --from=configmap/app-settings --prefix=APP_
+kubectl -n settings edit deploy portal-ui      # add env API_KEY from secretKeyRef api-key/KEY
+kubectl -n settings patch cm app-settings -p '{"data":{"PAGE_SIZE":"50"}}'
+kubectl -n settings rollout restart deploy portal-ui
+kubectl -n settings exec deploy/portal-ui -- printenv | grep -E 'APP_|API_KEY'
+```
+
+**Common trap:** expecting running Pods to pick up a changed ConfigMap in their environment. Environment variables are read at start; restart the rollout.
+
+---
+
+## Question 13: ClusterRole and Role (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl create clusterrole ns-reader --verb=get,list,watch --resource=namespaces
+kubectl create clusterrolebinding auditor-ns-reader --clusterrole=ns-reader --serviceaccount=audit:auditor
+kubectl -n audit create role cm-editor --verb=get,list,update,patch --resource=configmaps
+kubectl -n audit create rolebinding auditor-cm-editor --role=cm-editor --serviceaccount=audit:auditor
+kubectl auth can-i list namespaces --as=system:serviceaccount:audit:auditor
+```
+
+**Common trap:** a RoleBinding to the ClusterRole. Namespaces are cluster-scoped, so only a ClusterRoleBinding grants listing them.
+
+---
+
+## Question 14: Read-only root filesystem (5%)
+
+> Server: `ssh ckad9977`
+
+```yaml
+    spec:
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      containers:
+      - name: heartbeat
+        securityContext:
+          readOnlyRootFilesystem: true
+          runAsUser: 1000
+          runAsNonRoot: true
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+```
+
+**Common trap:** forgetting the `/tmp` volume; the app then exits with "Read-only file system".
+
+---
+
+## Question 15: Projected ServiceAccount token (5%)
+
+> Server: `ssh ckad9999`
+
+```yaml
+    spec:
+      serviceAccountName: vault-client
+      volumes:
+      - name: vault-token
+        projected:
+          sources:
+          - serviceAccountToken:
+              audience: vault
+              expirationSeconds: 3600
+              path: token
+      containers:
+      - name: busybox
+        volumeMounts:
+        - name: vault-token
+          mountPath: /var/run/vault
+```
+
+**Common trap:** no `audience`. The token is then issued for the API server, and Vault rejects it.
+
+---
+
+## Question 16: Immutable ConfigMaps (4%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: rates-v2, namespace: pricing}
+immutable: true
+data: {RATE: "1.2"}
+```
+
+```bash
+kubectl apply -f rates-v2.yaml
+kubectl -n pricing edit deploy pricer            # envFrom configMapRef: rates-v2
+kubectl -n pricing patch cm rates-v1 -p '{"immutable":true}'
+kubectl -n pricing exec deploy/pricer -- printenv RATE
+```
+
+**Common trap:** editing `rates-v1` to 1.2. The task wants a new, immutable ConfigMap and the old one kept.
+
+---
+
+## Question 17: Egress to another namespace (7%)
+
+> Server: `ssh ckad9977`
+
+```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: allow-from-flame
-  namespace: corona
+metadata: {name: client-egress, namespace: frontend}
 spec:
   podSelector:
-    matchLabels:
-      app: backend
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
+    matchLabels: {app: client}
+  policyTypes: [Egress]
+  egress:
+  - to:
     - namespaceSelector:
-        matchLabels:
-          name: flame
+        matchLabels: {kubernetes.io/metadata.name: backend}
+      podSelector:
+        matchLabels: {app: api}
     ports:
-    - protocol: TCP
-      port: 80
-EOF
+    - {protocol: TCP, port: 8080}
+  - ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
 ```
 
-`namespaceSelector` restricts ingress to pods from the `flame` namespace (matched by its `name=flame` label) on port 80.
+**Common trap:** a `podSelector` alone. Without a `namespaceSelector` it only matches Pods in the policy's own namespace.
 
 ---
 
-## Question 11 | ServiceAccount Projected Token
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: token-pod
-  namespace: magma
-spec:
-  serviceAccountName: fire-sa
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: fire-token
-      mountPath: /var/run/secrets/fire-token
-      readOnly: true
-  volumes:
-  - name: fire-token
-    projected:
-      sources:
-      - serviceAccountToken:
-          path: token
-          expirationSeconds: 3600
-          audience: api
-EOF
-```
-
-Projected volumes mount ServiceAccount tokens with a configurable expiration and audience at a custom path.
-
----
-
-## Question 12 | Docker Build with ARG
-
-> Server: `ssh ckad9988`
-
-```bash
-# The template already exists at /tmp/exam/course/12/image/ (Dockerfile + index.html)
-cat <<EOF > /tmp/exam/course/12/image/Dockerfile
-FROM nginx:1.21
-
-ARG APP_VERSION=1.0.0
-LABEL version=\${APP_VERSION}
-
-COPY index.html /usr/share/nginx/html/index.html
-
-EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
-EOF
-
-cd /tmp/exam/course/12/image
-docker build --build-arg APP_VERSION=2.0.0 -t localhost:5000/phoenix-app:2.0.0 .
-
-# Push to the local registry (started at localhost:5000 in setup)
-docker push localhost:5000/phoenix-app:2.0.0
-```
-
-`ARG` defines a build-time variable; `LABEL version=${APP_VERSION}` stamps the image with the value passed via `--build-arg`.
-
----
-
-## Question 13 | ConfigMap Items Mount
+## Question 18: Session affinity and NodePort (6%)
 
 > Server: `ssh ckad9999`
 
 ```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-reader
-  namespace: flame
-spec:
-  containers:
-  - name: reader
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: config-volume
-      mountPath: /config
-  volumes:
-  - name: config-volume
-    configMap:
-      name: app-settings
-      items:
-      - key: database.host
-        path: database.host
-      - key: database.port
-        path: database.port
-EOF
+kubectl -n chat expose deploy chat --name=chat --port=80 --session-affinity=ClientIP
+kubectl -n chat expose deploy chat --name=chat-np --type=NodePort --port=80
+kubectl -n chat edit svc chat-np                  # nodePort: 30180
 ```
 
-Using `items` in a ConfigMap volume selectively mounts specific keys as files.
+**Common trap:** looking for session affinity on the Deployment. It is a field of the Service.
 
 ---
 
-## Question 14 | TCP Liveness Probe
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: tcp-health
-  namespace: ember
-spec:
-  containers:
-  - name: web
-    image: nginx:1.21
-    ports:
-    - containerPort: 80
-    livenessProbe:
-      tcpSocket:
-        port: 80
-      initialDelaySeconds: 10
-      periodSeconds: 5
-EOF
-```
-
-A `tcpSocket` probe succeeds when a TCP connection to the port can be established.
-
----
-
-## Question 15 | Helm Values File
+## Question 19: Hosts, Exact paths and a catch-all (7%)
 
 > Server: `ssh ckad9988`
 
-```bash
-# values.yaml already exists at /tmp/exam/course/15/values.yaml
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-
-helm install phoenix-api bitnami/nginx \
-  -n flare \
-  -f /tmp/exam/course/15/values.yaml
-```
-
-The values file overrides the chart defaults (3 replicas, service port 8080).
-
----
-
-## Question 16 | Service with Named Ports
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc
-  namespace: flame
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: multi, namespace: multi}
 spec:
-  type: ClusterIP
-  selector:
-    app: web-app
-  ports:
-  - name: http
-    port: 80
-    targetPort: http-web
-    protocol: TCP
-  - name: https
-    port: 443
-    targetPort: https-web
-    protocol: TCP
-EOF
+  ingressClassName: traefik
+  rules:
+  - host: api.local
+    http:
+      paths:
+      - {path: /, pathType: Prefix, backend: {service: {name: api, port: {number: 80}}}}
+  - host: admin.local
+    http:
+      paths:
+      - {path: /dashboard, pathType: Exact, backend: {service: {name: admin, port: {number: 80}}}}
+  - http:                      # no host: matches every other request
+      paths:
+      - {path: /, pathType: Prefix, backend: {service: {name: fallback, port: {number: 80}}}}
 ```
 
-`targetPort` can reference a container's named port (`http-web`, `https-web`) instead of a number.
+Also accepted: keep `multi` with the two host rules and add an Ingress `multi-default` that has only `spec.defaultBackend` (Service `fallback`, port 80).
 
----
+Verify: `curl -H 'Host: admin.local' http://<node>/dashboard/settings` must answer `fallback-ok`.
 
-## Question 17 | PostStart Lifecycle Hook
-
-> Server: `ssh ckad9988`
-
-```bash
-# Starter at /tmp/exam/course/17/lifecycle.yaml
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: lifecycle-pod
-  namespace: phoenix
-spec:
-  containers:
-  - name: main
-    image: nginx:1.21
-    ports:
-    - containerPort: 80
-    lifecycle:
-      postStart:
-        exec:
-          command: ["/bin/sh", "-c", "echo 'Started at \$(date)' > /usr/share/nginx/html/started.txt"]
-EOF
-```
-
-The `postStart` hook runs right after the container is created, writing `started.txt`.
-
----
-
-## Question 18 | Secret from File
-
-> Server: `ssh ckad9999`
-
-```bash
-mkdir -p /tmp/exam/course/18
-echo -n 'FirePhoenix2024!' > /tmp/exam/course/18/password.txt
-
-kubectl create secret generic db-credentials \
-  --from-file=password.txt=/tmp/exam/course/18/password.txt \
-  -n magma
-```
-
-`--from-file` creates an Opaque secret whose key is the filename (`password.txt`). `echo -n` avoids a trailing newline.
-
----
-
-## Question 19 | Field Selectors
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl get pods --all-namespaces --field-selector=status.phase=Running \
-  -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' > /tmp/exam/course/19/running-pods.txt
-```
-
-`--field-selector=status.phase=Running` filters on resource fields rather than labels.
-
----
-
-## Question 20 | Topology Spread Constraints
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: spread-deploy
-  namespace: blaze
-spec:
-  replicas: 4
-  selector:
-    matchLabels:
-      app: spread-app
-  template:
-    metadata:
-      labels:
-        app: spread-app
-    spec:
-      topologySpreadConstraints:
-      - maxSkew: 1
-        topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
-        labelSelector:
-          matchLabels:
-            app: spread-app
-      containers:
-      - name: web
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-EOF
-```
-
-`topologySpreadConstraints` distribute pods across nodes; `maxSkew: 1` keeps counts balanced, `ScheduleAnyway` still schedules if it can't be satisfied.
-
----
-
-## Question 21 | Node Drain
-
-> Server: `ssh ckad9977`
-
-```bash
-mkdir -p /tmp/exam/course/21
-cat <<'EOF' > /tmp/exam/course/21/drain-command.sh
-kubectl drain worker-node-1 \
-  --ignore-daemonsets \
-  --delete-emptydir-data \
-  --force \
-  --timeout=60s
-EOF
-```
-
-`kubectl drain` safely evicts pods: `--ignore-daemonsets` skips DaemonSet pods, `--delete-emptydir-data` allows evicting pods with emptyDir volumes, `--force` handles unmanaged pods, `--timeout=60s` bounds the wait. (Write only; do not execute.)
+**Common trap:** `Prefix` for `/dashboard`: then `/dashboard/settings` also reaches `admin`. Second trap: `spec.defaultBackend` on the Ingress that has rules. Kubernetes accepts it, but Traefik ignores it, so unknown hosts get a 404.

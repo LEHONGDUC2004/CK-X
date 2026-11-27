@@ -88,7 +88,7 @@ Sen dặn tự làm hết ("tự làm mọi thứ, đảm bảo mai có đề đ
 | 16 | ckad9988 | Env | 4 | ConfigMap đang dùng | tạo ConfigMap `immutable` mới, chuyển Deployment sang | immutable; Pod dùng giá trị mới |
 | 17 | ckad9977 | Net | 7 | ns `frontend`, `backend` | egress policy: `client` chỉ tới `api.backend:8080` + DNS | kết nối thật |
 | 18 | ckad9999 | Net | 6 | Deployment `chat` | Service NodePort cổng cố định + ClusterIP `sessionAffinity: ClientIP` | spec; endpoints; curl |
-| 19 | ckad9988 | Net | 7 | 3 backend | Ingress 2 host + `defaultBackend` `fallback`, pathType Exact và Prefix | curl theo host/path |
+| 19 | ckad9988 | Net | 7 | 3 backend | Ingress 2 host + catch-all `fallback` (rule không host, hoặc Ingress `multi-default` chỉ có `defaultBackend`, vì Traefik bỏ qua `defaultBackend` khi Ingress có rules), pathType Exact và Prefix | curl theo host/path |
 
 ## ckad-004 · ngang đề thật · 17–19 câu
 

@@ -1,42 +1,24 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace flame --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-kubectl apply -f - <<'EOF' || true
+# Q16: Deployment pricer reads its rates from a mutable ConfigMap.
+kubectl delete namespace pricing --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace pricing >/dev/null
+kubectl -n pricing create configmap rates-v1 --from-literal=RATE=1.0 >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: web-deploy
-  namespace: flame
-  labels:
-    app: web-app
-    exam: ckad-simulation1
+metadata: {name: pricer, namespace: pricing}
 spec:
-  replicas: 2
+  replicas: 1
   selector:
-    matchLabels:
-      app: web-app
+    matchLabels: {app: pricer}
   template:
     metadata:
-      labels:
-        app: web-app
+      labels: {app: pricer}
     spec:
       containers:
-      - name: web
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-          name: http-web
-        - containerPort: 443
-          name: https-web
-        resources:
-          requests:
-            memory: "64Mi"
-            cpu: "100m"
-          limits:
-            memory: "128Mi"
-            cpu: "200m"
-EOF
-
-echo "Setup complete for Question 16"
+      - name: pricer
+        image: busybox:1.36
+        command: ["sleep", "1d"]
+        envFrom: [{configMapRef: {name: rates-v1}}]
+YAML
 exit 0

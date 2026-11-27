@@ -3,10 +3,10 @@
   "workerNodes": 1,
   "answers": "assets/exams/ckad/003/answers.md",
   "questions": "assessment.json",
-  "totalMarks": 112,
-  "lowScore": 45,
-  "mediumScore": 67,
-  "highScore": 101,
+  "totalMarks": 100,
+  "lowScore": 66,
+  "mediumScore": 80,
+  "highScore": 90,
   "clusters": [
     {
       "name": "cluster1",

@@ -1,34 +1,24 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace corona --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-kubectl create namespace flame --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-kubectl label namespace flame name=flame --overwrite 2>/dev/null || true
-kubectl apply -f - <<'EOF' || true
-apiVersion: v1
-kind: Pod
-metadata:
-  name: backend-pod
-  namespace: corona
-  labels:
-    app: backend
-    tier: api
-    exam: ckad-simulation1
+# Q10: worker crashes because of a typo in its MODE variable.
+kubectl delete namespace jobs-api --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace jobs-api >/dev/null
+rm -rf /opt/course/10 && mkdir -p /opt/course/10
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker, namespace: jobs-api}
 spec:
-  containers:
-  - name: backend
-    image: nginx:1.21
-    ports:
-    - containerPort: 80
-      name: http
-    resources:
-      requests:
-        memory: "64Mi"
-        cpu: "100m"
-      limits:
-        memory: "128Mi"
-        cpu: "200m"
-EOF
-
-echo "Setup complete for Question 10"
+  replicas: 1
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      containers:
+      - name: worker
+        image: busybox:1.36
+        env: [{name: MODE, value: qeue}]
+        command: ["sh", "-c", "case \"$MODE\" in queue|batch) echo \"worker started in $MODE mode\"; sleep 1d;; *) echo \"FATAL: unknown MODE '$MODE'\"; exit 2;; esac"]
+YAML
 exit 0

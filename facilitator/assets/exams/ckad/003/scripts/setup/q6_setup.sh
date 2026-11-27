@@ -1,11 +1,9 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace flare --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-mkdir -p /tmp/exam/course/6
-helm repo add bitnami https://charts.bitnami.com/bitnami 2>/dev/null || true
-helm repo update 2>/dev/null || true
-helm status phoenix-web -n flare >/dev/null 2>&1 || helm install phoenix-web bitnami/nginx -n flare --set service.type=ClusterIP --set replicaCount=1 --wait --timeout 120s 2>/dev/null || true
-
-echo "Setup complete for Question 6"
+# Q6: a Helm chart in a local directory.
+kubectl delete namespace web --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace web >/dev/null
+rm -rf /opt/course/6 && mkdir -p /opt/course/6 && cd /opt/course/6 || exit 1
+helm create webapp >/dev/null && mv webapp chart
+sed -i 's/^appVersion: .*/appVersion: "1.25-alpine"/' chart/Chart.yaml
+sed -i 's/^  tag: .*/  tag: "1.25-alpine"/' chart/values.yaml
 exit 0

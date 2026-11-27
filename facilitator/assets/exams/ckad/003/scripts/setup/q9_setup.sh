@@ -1,30 +1,40 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-
-kubectl create namespace ember --dry-run=client -o yaml | kubectl apply -f - 2>/dev/null || true
-kubectl delete pod crash-app -n ember --ignore-not-found=true >/dev/null 2>&1 || true
-kubectl apply -f - <<'EOF' || true
+# Q9: /ready only answers 200 when the probe sends header X-Probe: k8s.
+kubectl delete namespace gw --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace gw >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: v1
-kind: Pod
-metadata:
-  name: crash-app
-  namespace: ember
-  labels:
-    app: crash-app
-    exam: ckad-simulation1
+kind: ConfigMap
+metadata: {name: gateway-conf, namespace: gw}
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location = /ready { if ($http_x_probe != "k8s") { return 503; } return 200 "ready\n"; }
+      location / { return 200 "gateway-ok\n"; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gateway, namespace: gw}
 spec:
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ["sleepx", "3600"]
-    resources:
-      requests:
-        memory: "32Mi"
-        cpu: "50m"
-      limits:
-        memory: "64Mi"
-        cpu: "100m"
-EOF
-
-echo "Setup complete for Question 9"
+  replicas: 2
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      containers:
+      - name: gateway
+        image: nginx:1.25-alpine
+        ports: [{containerPort: 8080}]
+        readinessProbe:
+          httpGet: {path: /ready, port: 8080}
+          periodSeconds: 5
+        volumeMounts: [{name: conf, mountPath: /etc/nginx/conf.d}]
+      volumes:
+      - name: conf
+        configMap: {name: gateway-conf}
+YAML
 exit 0

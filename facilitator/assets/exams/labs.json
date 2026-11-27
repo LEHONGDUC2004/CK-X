@@ -23,9 +23,9 @@
     {
       "id": "ckad-003",
       "assetPath": "assets/exams/ckad/003",
-      "name": "03 · CKAD Simulation 1 - Dojo Suzaku · [Hard]",
+      "name": "03 · CKAD Real-Exam Simulation 3 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
-      "description": "Full CKAD exam simulation (Phénix Vermillon du Sud) with 21 exam-style tasks covering pods, deployments, services, kubectl, helm, volumes, networking. Worth 112 points; passing tasks are graded on the live cluster.",
+      "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
       "warmUpTimeInSeconds": 260,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
