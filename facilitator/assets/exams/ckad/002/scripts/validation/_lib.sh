@@ -1,0 +1,25 @@
+#!/bin/bash
+# Shared helpers for ckad-002 checks. Source with: . "$(dirname "$0")/_lib.sh"
+
+fail() { echo "$*"; exit 1; }
+
+# Run a command in a throwaway curl pod in namespace ckx-check; prints its stdout.
+probe() {
+    kubectl get ns ckx-check >/dev/null 2>&1 || kubectl create ns ckx-check >/dev/null 2>&1
+    timeout 90 kubectl run "ckx-probe-$$-$RANDOM" -n ckx-check --image=curlimages/curl:8.11.0 \
+        --restart=Never --rm -i --quiet --command -- "$@" 2>/dev/null
+}
+
+# True once the Deployment's rollout is complete (retries up to 60s).
+rollout_ok() {
+    local d=$1 ns=$2 s
+    for _ in $(seq 1 20); do
+        s=$(kubectl get deploy "$d" -n "$ns" -o jsonpath='{.metadata.generation} {.status.observedGeneration} {.spec.replicas} {.status.updatedReplicas} {.status.availableReplicas} {.status.replicas}' 2>/dev/null)
+        set -- $s
+        [[ $# -eq 6 && $2 -ge $1 && $3 -eq $4 && $3 -eq $5 && $3 -eq $6 ]] && return 0
+        sleep 3
+    done
+    return 1
+}
+
+pod_ready() { kubectl wait --for=condition=Ready "pod/$1" -n "$2" --timeout=60s >/dev/null 2>&1; }

@@ -13,9 +13,9 @@
     {
       "id": "ckad-002",
       "assetPath": "assets/exams/ckad/002",
-      "name": "02 · CKAD Comprehensive Lab - 2 · [Hard]",
+      "name": "02 · CKAD Real-Exam Simulation · [Hard] · ✦ Claude gen",
       "category": "CKAD",
-      "description": "Series of practical tasks on multi-container pods, pod design patterns, configuration, services, and networking in Kubernetes environments.",
+      "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
       "warmUpTimeInSeconds": 260,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
