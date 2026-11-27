@@ -22,7 +22,17 @@ if [[ "$POD" == "lifecycle-pod" ]]; then
             exit 1
         fi
     else
-        # No exec pre-stop hook, check http pre-stop hook
+        # Native sleep action (Kubernetes 1.30+): preStop: {sleep: {seconds: 10}}
+        PRE_STOP_SLEEP=$(kubectl get pod lifecycle-pod -n pod-lifecycle -o jsonpath='{.spec.containers[0].lifecycle.preStop.sleep.seconds}' 2>/dev/null)
+
+        if [[ "$PRE_STOP_SLEEP" == "10" ]]; then
+            exit 0
+        elif [[ "$PRE_STOP_SLEEP" != "" ]]; then
+            echo "Pre-stop sleep hook waits $PRE_STOP_SLEEP seconds (expected: 10)"
+            exit 1
+        fi
+
+        # No exec or sleep pre-stop hook, check http pre-stop hook
         PRE_STOP_HTTP=$(kubectl get pod lifecycle-pod -n pod-lifecycle -o jsonpath='{.spec.containers[0].lifecycle.preStop.httpGet}' 2>/dev/null)
         
         if [[ "$PRE_STOP_HTTP" != "" ]]; then
