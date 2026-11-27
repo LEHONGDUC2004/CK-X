@@ -66,7 +66,31 @@ Sen dặn tự làm hết ("tự làm mọi thứ, đảm bảo mai có đề đ
 | 18 | ckad9977 | Net | 6 | Service `ledger` dùng `targetPort` tên sai; cần headless `ledger-headless` | sửa targetPort tên; tạo headless Service | endpoints; DNS trả IP Pod |
 | 19 | ckad9999 | Net | 7 | Secret TLS có sẵn trong `/opt/course/19/` | Ingress `secure` (traefik) với TLS cho `secure.local`, hai path | spec; curl HTTPS qua Traefik (`-k`, Host/SNI) |
 
-## ckad-003, ckad-004 · ngang đề thật · 17–19 câu
+## ckad-003 · ngang đề thật · 19 câu
+
+| # | Host | Mảng | % | Trạng thái ban đầu | Thí sinh phải | Chấm |
+|---|---|---|---|---|---|---|
+| 1 | ckad9977 | Build | 5 | Dockerfile build lỗi (COPY sai đường dẫn) | sửa, build `inventory-api:1.0`, chạy với `-p 8080:80`, ghi `curl localhost:8080` ra file | image; container; file |
+| 2 | ckad9999 | Build | 5 | ns trống | StatefulSet `kv` 3 replica + headless Service `kv` + volumeClaimTemplates 100Mi | 3 Ready; 3 PVC Bound; `kv-0.kv` resolve |
+| 3 | ckad9988 | Build | 5 | Deployment `api` khởi động trước khi `db` sẵn sàng | thêm initContainer `wait-for-db` chờ DNS `db` | spec; Pod Ready |
+| 4 | ckad9977 | Build | 5 | ns trống | PV tĩnh `archive-pv` (hostPath, `manual`), PVC `archive-pvc` bind đúng PV, Pod ghi file | bind đúng PV; file trong Pod |
+| 5 | ckad9988 | Deploy | 6 | Deployment `catalog` | pause rollout → đổi image và resources → resume; đúng 1 revision mới | template; số revision |
+| 6 | ckad9999 | Deploy | 5 | chart ở thư mục local `/opt/course/6/chart` | `helm template` ra file với values; install từ thư mục; upgrade `--reuse-values` đổi một giá trị | file; values; revision |
+| 7 | ckad9977 | Deploy | 5 | Deployment dùng PVC RWO kẹt rollout | đổi strategy `Recreate`, rollout image mới | strategy; rollout xong |
+| 8 | ckad9988 | Deploy | 4 | repo Helm local | ghi danh sách version của chart ra file; cài version cũ chỉ định | file; chart version |
+| 9 | ckad9999 | Observ. | 5 | app chỉ trả 200 khi có header | readiness httpGet `/ready` 8080 với `httpHeaders` | spec; Ready |
+| 10 | ckad9977 | Observ. | 5 | Deployment CrashLoop vì sai tham số | ghi dòng log lỗi (`--previous`) ra file; sửa; ghi các event Warning ra file | file; Ready |
+| 11 | ckad9988 | Observ. | 5 | manifest Ingress `networking.k8s.io/v1beta1` + PDB `policy/v1beta1` | chuyển sang v1 (đổi cả cấu trúc backend), apply | object v1; file hợp lệ |
+| 12 | ckad9999 | Env | 6 | Deployment + ConfigMap + Secret | `envFrom` ConfigMap với prefix `APP_`, một key Secret làm env; đổi ConfigMap rồi `rollout restart` | env trong Pod |
+| 13 | ckad9988 | Env | 5 | SA có sẵn | ClusterRole `ns-reader` + ClusterRoleBinding; Role sửa ConfigMap trong một ns | `auth can-i` |
+| 14 | ckad9977 | Env | 5 | app ghi `/tmp` | readOnlyRootFilesystem + emptyDir cho `/tmp`, `seccompProfile: RuntimeDefault`, non-root | spec; Ready; ghi được /tmp |
+| 15 | ckad9999 | Env | 5 | Deployment `vault-client` | projected SA token audience `vault`, 3600s, mount `/var/run/vault` | file token; `aud` = vault |
+| 16 | ckad9988 | Env | 4 | ConfigMap đang dùng | tạo ConfigMap `immutable` mới, chuyển Deployment sang | immutable; Pod dùng giá trị mới |
+| 17 | ckad9977 | Net | 7 | ns `frontend`, `backend` | egress policy: `client` chỉ tới `api.backend:8080` + DNS | kết nối thật |
+| 18 | ckad9999 | Net | 6 | Deployment `chat` | Service NodePort cổng cố định + ClusterIP `sessionAffinity: ClientIP` | spec; endpoints; curl |
+| 19 | ckad9988 | Net | 7 | 3 backend | Ingress 2 host + `defaultBackend` `fallback`, pathType Exact và Prefix | curl theo host/path |
+
+## ckad-004 · ngang đề thật · 17–19 câu
 
 Cùng khuôn với ckad-001. Kịch bản khác hẳn hai đề kia, dựa trên các ô của ma trận phủ.
 

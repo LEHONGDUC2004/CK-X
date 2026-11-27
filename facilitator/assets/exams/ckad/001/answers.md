@@ -1,726 +1,464 @@
-# CKAD Practice Exam - Answers
+# CKAD-001 Real-Exam Simulation 1 — Answers
+
+19 tasks, 100%, weighted like the CKAD curriculum: Design & Build 20, Deployment 20, Observability & Maintenance 15, Environment/Configuration/Security 25, Services & Networking 20. Pass mark of the real exam: 66%.
+
+Every task names its server. Run `ssh <server>` first: each server has its own cluster.
 
 ---
 
-## Question 1: Create a CRD (CustomResourceDefinition) for a new resource type 'Backup' in API group 'data.example.com' with version 'v1alpha1' that includes fields 'spec.source' and 'spec.destination'
-
-> Server: `ssh ckad9977`
-
-```yaml
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
-metadata:
-  name: backups.data.example.com
-spec:
-  group: data.example.com
-  names:
-    kind: Backup
-    listKind: BackupList
-    plural: backups
-    singular: backup
-  scope: Namespaced
-  versions:
-  - name: v1alpha1
-    served: true
-    storage: true
-    schema:
-      openAPIV3Schema:
-        type: object
-        properties:
-          spec:
-            type: object
-            properties:
-              source:
-                type: string
-              destination:
-                type: string
-            required: ["source", "destination"]
-```
-
-Save as `backup-crd.yaml` and apply:
-```bash
-kubectl apply -f backup-crd.yaml
-```
-
----
-
-## Question 2: Pod 'logging-pod' in namespace 'troubleshooting' is consuming excessive CPU resources. Set appropriate CPU and memory limits
+## Question 1: Build arguments, tags and docker save (5%)
 
 > Server: `ssh ckad9988`
 
-Solution:
-1. After identifying which container is causing high CPU usage, edit the pod to add resource limits:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: logging-pod
-  namespace: troubleshooting
-spec:
-  containers:
-  - name: <container-name>
-    # ... existing container configuration ...
-    resources:
-      limits:
-        cpu: 100m
-        memory: 50Mi
+```bash
+cd /opt/course/1/image
+docker build --build-arg VERSION=2.1 -t report-gen:2.1 .
+docker tag report-gen:2.1 report-gen:latest
+docker save report-gen:2.1 report-gen:latest -o /opt/course/1/report-gen.tar
+docker run -d --name report-gen --restart unless-stopped report-gen:2.1
 ```
 
-Edit the pod to add resource limits and will be saved to tmp/<file.yaml>
-```
-kubectl replace -f tmp/<file.yaml> --force
-```
+**Common trap:** forgetting `--build-arg`. The image then builds fine with the default `VERSION=dev`; check with `docker image inspect report-gen:2.1 | grep VERSION`.
 
 ---
 
-## Question 3: Create a NetworkPolicy named 'allow-traffic' in namespace 'networking' that allows traffic to pods with label 'app=web' only from pods with label 'tier=frontend' on port 80
+## Question 2: DaemonSet on every node (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl describe node | grep -i taint        # control-plane has NoSchedule
+```
+
+```yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-agent
+  namespace: agents
+spec:
+  selector:
+    matchLabels: {app: node-agent}
+  template:
+    metadata:
+      labels: {app: node-agent}
+    spec:
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: node-agent
+        image: busybox:1.36
+        command: ["sleep", "1d"]
+```
+
+```bash
+kubectl -n agents get pods -o wide            # one Pod per node
+```
+
+**Common trap:** no toleration, so the DaemonSet silently skips the tainted control-plane node (DESIRED shows one less than the node count).
+
+---
+
+## Question 3: Parallel Job (5%)
 
 > Server: `ssh ckad9977`
+
+```bash
+kubectl create job crunch -n batch --image=busybox:1.36 --dry-run=client -o yaml \
+  -- sh -c 'echo crunching $HOSTNAME; sleep 2' > /opt/course/3/job.yaml
+vi /opt/course/3/job.yaml
+```
+
+```yaml
+spec:
+  completions: 6
+  parallelism: 2
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+```
+
+```bash
+kubectl apply -f /opt/course/3/job.yaml
+kubectl -n batch get job crunch -w           # COMPLETIONS 6/6
+```
+
+**Common trap:** a very short `ttlSecondsAfterFinished` deletes the Job (and the evidence) soon after it finishes.
+
+---
+
+## Question 4: Adapter container (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n adapter create configmap formatter-script --from-file=/opt/course/4/formatter.sh
+kubectl -n adapter get pod legacy -o yaml > legacy.yaml
+vi legacy.yaml
+```
+
+```yaml
+spec:
+  volumes:
+  - name: logs
+    emptyDir: {}
+  - name: script
+    configMap:
+      name: formatter-script
+  containers:
+  - name: app
+    # ...unchanged...
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/legacy
+  - name: formatter
+    image: busybox:1.36
+    command: ["sh", "/scripts/formatter.sh"]
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/legacy
+    - name: script
+      mountPath: /scripts
+```
+
+```bash
+kubectl replace --force -f legacy.yaml        # containers of a Pod cannot be added in place
+kubectl -n adapter logs legacy -c formatter
+```
+
+**Common trap:** `kubectl apply` on a running Pod. Containers and volumes of a Pod are immutable; recreate it.
+
+---
+
+## Question 5: Blue/green switch (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n payments get deploy pay-blue -o yaml > green.yaml
+vi green.yaml          # name pay-green, color: green (selector + template), image nginx:1.26-alpine
+kubectl apply -f green.yaml
+kubectl -n payments rollout status deploy pay-green
+kubectl -n payments patch svc pay -p '{"spec":{"selector":{"app":"pay","color":"green"}}}'
+kubectl -n payments scale deploy pay-blue --replicas=0
+kubectl -n payments get endpointslices -l kubernetes.io/service-name=pay
+```
+
+**Common trap:** deleting `pay-blue`. Keeping it at 0 replicas is what makes an instant switch back possible.
+
+---
+
+## Question 6: Rolling update with change cause (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n cart set image deploy/cart nginx=nginx:1.26-alpine
+kubectl -n cart annotate deploy cart kubernetes.io/change-cause="upgrade to 1.26" --overwrite
+kubectl -n cart rollout status deploy cart
+kubectl rollout history deployment cart -n cart > /opt/course/6/history.txt
+```
+
+**Common trap:** looking for `--record`. It is gone; the `kubernetes.io/change-cause` annotation is what fills the CHANGE-CAUSE column.
+
+---
+
+## Question 7: Helm rollback and values file (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+helm -n monitoring history metrics
+helm -n monitoring rollback metrics 1
+helm -n monitoring install cache course/cache -f /opt/course/7/values.yaml
+helm -n monitoring get values cache > /opt/course/7/cache-values.yaml
+kubectl -n monitoring get deploy
+```
+
+**Common trap:** `--set replicaCount=2` instead of `-f values.yaml`. The file also sets `podLabels`; read it before installing.
+
+---
+
+## Question 8: Kustomize overlay with generator (4%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+# /opt/course/8/staging/kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: notes-stg
+namePrefix: stg-
+resources:
+- ../base
+configMapGenerator:
+- name: notes-env
+  envs:
+  - app.env
+```
+
+```bash
+kubectl kustomize /opt/course/8/staging       # the Deployment now references stg-notes-env-<hash>
+kubectl apply -k /opt/course/8/staging
+kubectl -n notes-stg exec deploy/stg-notes -- printenv LOG_LEVEL
+```
+
+**Common trap:** `files:` instead of `envs:`. That creates one key named `app.env` instead of the variable `LOG_LEVEL`.
+
+---
+
+## Question 9: Startup probe (5%)
+
+> Server: `ssh ckad9977`
+
+```yaml
+      containers:
+      - name: app
+        startupProbe:
+          exec:
+            command: ["cat", "/tmp/ready"]
+          periodSeconds: 5
+          failureThreshold: 12
+        # livenessProbe stays as it is
+```
+
+```bash
+kubectl -n startup edit deploy slowstart
+kubectl -n startup get pods -w        # Ready after ~25s, RESTARTS 0
+```
+
+**Common trap:** raising the liveness `initialDelaySeconds` instead. It works by luck and slows down failure detection forever; the startup probe only guards the start.
+
+---
+
+## Question 10: Pending Pods (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n reporting get pods                       # Pending
+kubectl -n reporting describe pod -l app=report | grep -A3 Events
+kubectl -n reporting get events --field-selector reason=FailedScheduling -o jsonpath='{.items[0].message}' > /opt/course/10/reason.txt
+kubectl get nodes --show-labels | grep disktype     # disktype=ssd
+kubectl -n reporting patch deploy report -p '{"spec":{"template":{"spec":{"nodeSelector":{"disktype":"ssd"}}}}}'
+kubectl -n reporting rollout status deploy report
+```
+
+**Common trap:** deleting the nodeSelector. The Pods then run, but not where the task requires.
+
+---
+
+## Question 11: kubectl top and logs (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl top pod -n crunchers --sort-by=cpu
+kubectl top pod -n crunchers --sort-by=cpu --no-headers | head -1 | awk '{print $1}' > /opt/course/11/pod.txt
+kubectl -n crunchers logs $(cat /opt/course/11/pod.txt) -c worker > /opt/course/11/logs.txt
+kubectl top node > /opt/course/11/nodes.txt
+```
+
+**Common trap:** `kubectl logs -l ...` over the whole namespace; the task asks for one Pod's logs only.
+
+---
+
+## Question 12: Projected volume (6%)
+
+> Server: `ssh ckad9977`
+
+```yaml
+    spec:
+      volumes:
+      - name: portal
+        projected:
+          sources:
+          - configMap:
+              name: portal-config
+              items:
+              - key: settings.json
+                path: config/settings.json
+          - secret:
+              name: portal-creds
+              items:
+              - key: token
+                path: secrets/token
+                mode: 0400
+      containers:
+      - name: nginx
+        volumeMounts:
+        - name: portal
+          mountPath: /etc/portal
+```
+
+```bash
+kubectl -n portal edit deploy portal
+kubectl -n portal exec deploy/portal -- ls -lL /etc/portal/secrets    # -r-------- token
+```
+
+**Common trap:** `mode: 400` without the leading zero in YAML is decimal 400, not octal 0400.
+
+---
+
+## Question 13: ServiceAccount token Secret (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n ci create sa builder
+kubectl -n ci patch sa builder -p '{"automountServiceAccountToken":false}'
+```
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: builder-token
+  namespace: ci
+  annotations:
+    kubernetes.io/service-account.name: builder
+type: kubernetes.io/service-account-token
+```
+
+```bash
+kubectl apply -f secret.yaml
+kubectl -n ci get secret builder-token -o jsonpath='{.data.token}' | base64 -d > /opt/course/13/token
+```
+
+**Common trap:** saving the token still base64-encoded (`jsonpath` output without `base64 -d`).
+
+---
+
+## Question 14: LimitRange defaults and quota (5%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+apiVersion: v1
+kind: LimitRange
+metadata: {name: defaults, namespace: team}
+spec:
+  limits:
+  - type: Container
+    defaultRequest: {cpu: 100m, memory: 64Mi}
+    default: {cpu: 200m, memory: 128Mi}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: team-quota, namespace: team}
+spec:
+  hard:
+    pods: "5"
+    requests.cpu: "1"
+    limits.memory: 1Gi
+```
+
+```bash
+kubectl apply -f team.yaml
+kubectl -n team run probe --image=nginx:1.25-alpine
+kubectl -n team get pod probe -o jsonpath='{.spec.containers[0].resources}'
+```
+
+**Common trap:** creating the Pod before the LimitRange. Defaults are applied only at admission time.
+
+---
+
+## Question 15: runAsUser, runAsGroup, fsGroup (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n uploads patch deploy uploader -p '{"spec":{"template":{"spec":{"securityContext":{"runAsUser":2000,"runAsGroup":3000,"fsGroup":3000}}}}}'
+kubectl -n uploads rollout status deploy uploader
+kubectl -n uploads exec deploy/uploader -- sh -c 'id; ls -ln /data'
+```
+
+**Common trap:** putting `fsGroup` on the container. It exists only in the Pod-level `securityContext`.
+
+---
+
+## Question 16: Custom resources (4%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl get databases.stable.example.com -A --no-headers | awk '{print $1"/"$2}' | sort > /opt/course/16/databases.txt
+kubectl -n dbs-a patch databases.stable.example.com orders-db --type=merge -p '{"spec":{"size":20}}'
+kubectl -n dbs-b delete databases.stable.example.com tmp-db
+```
+
+**Common trap:** `"size":"20"`. The schema says integer, so the API rejects the patch.
+
+---
+
+## Question 17: NetworkPolicy across namespaces (7%)
+
+> Server: `ssh ckad9988`
 
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: allow-traffic
-  namespace: networking
+metadata: {name: allow-monitoring, namespace: team-a}
 spec:
   podSelector:
-    matchLabels:
-      app: web
+    matchLabels: {app: metrics-api}
+  policyTypes: [Ingress]
   ingress:
   - from:
-    - podSelector:
-        matchLabels:
-          tier: frontend
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: monitoring}
+      podSelector:                 # same list item = AND
+        matchLabels: {role: scraper}
     ports:
-    - protocol: TCP
-      port: 80
+    - {protocol: TCP, port: 9090}
 ```
 
-Save as `network-policy.yaml` and apply:
 ```bash
-kubectl apply -f network-policy.yaml
+kubectl -n monitoring exec scraper -- wget -qO- -T 3 http://metrics-api.team-a:9090     # metrics-ok
+kubectl -n monitoring exec intruder -- wget -qO- -T 3 http://metrics-api.team-a:9090    # times out
 ```
+
+**Common trap:** a `-` before `podSelector`. Two list items mean OR: every Pod in `monitoring` gets in.
 
 ---
 
-## Question 4: Create a ConfigMap named 'app-config' in namespace 'workloads' containing the following key-value pairs: APP_ENV=production, LOG_LEVEL=info. Then create a Pod named 'config-pod' using 'nginx' image that mounts these configurations as environment variables
-
-> Server: `ssh ckad9988`
-
-```bash
-# Create the ConfigMap
-kubectl create configmap app-config -n workloads --from-literal=APP_ENV=production --from-literal=LOG_LEVEL=info
-```
-
-Create the Pod with ConfigMap environment variables:
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-pod
-  namespace: workloads
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    env:
-    - name: APP_ENV
-      valueFrom:
-        configMapKeyRef:
-          name: app-config
-          key: APP_ENV
-    - name: LOG_LEVEL
-      valueFrom:
-        configMapKeyRef:
-          name: app-config
-          key: LOG_LEVEL
-    resources:
-      requests:
-        cpu: 100m
-        memory: 128Mi
-      limits:
-        cpu: 200m
-        memory: 256Mi
-```
-
-Save as `config-pod.yaml` and apply:
-```bash
-kubectl apply -f config-pod.yaml
-```
-
----
-
-## Question 5: Create a deployment called nginx-deployment in the namespace dev with 3 replicas and image nginx:latest
-
-> Server: `ssh ckad9999`
-
-```bash
-# Create the namespace if it doesn't exist
-kubectl create namespace dev
-
-# Create the deployment with 3 replicas
-kubectl create deployment nginx-deployment -n dev --image=nginx:latest --replicas=3
-```
-
----
-
-## Question 6: Create a ClusterIP service named 'internal-app' in namespace 'networking' that routes traffic to pods with label 'app=backend' on port 8080, exposing the service on port 80
+## Question 18: Named targetPort and headless Service (6%)
 
 > Server: `ssh ckad9977`
 
-`kubectl create service clusterip` would set the selector `app=internal-app`, so write the Service as YAML and save it as `internal-service.yaml`:
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: internal-app
-  namespace: networking
-spec:
-  type: ClusterIP
-  selector:
-    app: backend
-  ports:
-  - port: 80
-    targetPort: 8080
-    protocol: TCP
-```
-
-Apply it:
 ```bash
-kubectl apply -f internal-service.yaml
+kubectl -n ledger get deploy ledger -o jsonpath='{.spec.template.spec.containers[0].ports}'   # name: http
+kubectl -n ledger patch svc ledger -p '{"spec":{"ports":[{"port":80,"targetPort":"http"}]}}'
 ```
-
----
-
-## Question 7: Create a PersistentVolume named 'pv-storage' with 1Gi capacity, access mode ReadWriteOnce, hostPath type at /mnt/data, and reclaim policy Retain
-
-> Server: `ssh ckad9999`
-
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: pv-storage
-spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  hostPath:
-    path: /mnt/data
-```
-
-Save this as `pv-storage.yaml` and apply:
-
-```bash
-kubectl apply -f pv-storage.yaml
-```
-
----
-
-## Question 8: Create a NodePort service named public-web in namespace networking that will expose the web-frontend deployment to external users.
-
-> Server: `ssh ckad9977`
 
 ```yaml
 apiVersion: v1
 kind: Service
-metadata:
-  name: public-web
-  namespace: networking
+metadata: {name: ledger-headless, namespace: ledger}
 spec:
-  type: NodePort
-  selector:
-    app: web-frontend 
-  ports:
-    - name: http
-      protocol: TCP
-      port: 80           
-      targetPort: 8080  
-      nodePort: 30080    
-
+  clusterIP: None
+  selector: {app: ledger}
+  ports: [{port: 80, targetPort: http}]
 ```
 
-Save as `loadbalancer-service.yaml` and apply:
 ```bash
-kubectl apply -f loadbalancer-service.yaml
+kubectl -n ledger exec deploy/ledger -- nslookup ledger-headless    # two Pod IPs
 ```
+
+**Common trap:** `targetPort: 80` works, but the task asks for the port name.
 
 ---
 
-## Question 9: Create a StorageClass named 'fast-storage' with provisioner 'kubernetes.io/no-provisioner' and volumeBindingMode 'WaitForFirstConsumer'
+## Question 19: TLS Ingress (7%)
 
 > Server: `ssh ckad9999`
 
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: fast-storage
-provisioner: kubernetes.io/no-provisioner
-volumeBindingMode: WaitForFirstConsumer
-```
-
-Save this as `storage-class.yaml` and apply:
-
 ```bash
-kubectl apply -f storage-class.yaml
+kubectl -n secure create secret tls secure-tls --cert=/opt/course/19/tls.crt --key=/opt/course/19/tls.key
+kubectl -n secure create ingress secure --class=traefik \
+  --rule='secure.local/app*=app:80,tls=secure-tls' --rule='secure.local/docs*=docs:80,tls=secure-tls'
+kubectl -n secure get ingress secure -o yaml | grep -A4 tls
 ```
 
----
-
-## Question 10: Create a Secret named 'db-credentials' in namespace 'workloads' containing username=admin, random=true and password=securepass. Then create a Pod named 'secure-pod' using 'mysql:9.5.0' image with these credentials set as environment variables DB_USER, MYSQL_RANDOM_ROOT_PASSWORD and DB_PASSWORD
-
-> Server: `ssh ckad9988`
-
-```bash
-# Create the Secret
-kubectl create secret generic db-credentials -n workloads --from-literal=username=admin --from-literal=password=securepass --from-literal=random=true
-```
-
-Create the Pod with Secret environment variables:
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod
-  namespace: workloads
-spec:
-  containers:
-  - name: mysql
-    image: mysql:9.5.0
-    env:
-    - name: DB_USER
-      valueFrom:
-        secretKeyRef:
-          name: db-credentials
-          key: username
-    - name: DB_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: db-credentials
-          key: password
-    - name: MYSQL_RANDOM_ROOT_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: db-credentials
-          key: random
-  restartPolicy: Always
-```
-
-Save as `secure-pod.yaml` and apply:
-```bash
-kubectl apply -f secure-pod.yaml
-```
-
----
-
-## Question 11: Create an Ingress resource named 'api-ingress' in namespace 'networking' that routes traffic from 'api.example.com' to the service 'api-service' on port 80
-
-> Server: `ssh ckad9977`
-
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: api-ingress
-  namespace: networking
-spec:
-  rules:
-  - host: api.example.com
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: api-service
-            port:
-              number: 80
-```
-
-Save as `ingress.yaml` and apply:
-```bash
-kubectl apply -f ingress.yaml
-```
-
----
-
-## Question 12: Create a CronJob named 'log-cleaner' in namespace 'workloads' that runs hourly to clean up log files
-
-> Server: `ssh ckad9988`
-
-```yaml
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: log-cleaner
-  namespace: workloads
-spec:
-  schedule: "0 * * * *"  # Run every hour at minute 0
-  concurrencyPolicy: Forbid  # Skip new job if previous is running
-  successfulJobsHistoryLimit: 3  # Keep 3 successful job completions
-  failedJobsHistoryLimit: 1  # Keep 1 failed job
-  jobTemplate:
-    spec:
-      template:
-        spec:
-          containers:
-          - name: log-cleaner
-            image: busybox
-            command: ["/bin/sh", "-c"]
-            args:
-            - find /var/log -type f -name "*.log" -mtime +7 -delete
-          restartPolicy: OnFailure
-```
-
-Save this as `log-cleaner-cronjob.yaml` and apply:
-
-```bash
-kubectl apply -f log-cleaner-cronjob.yaml
-```
-
-You can check the cron job configuration:
-```bash
-kubectl get cronjob log-cleaner -n workloads -o yaml
-```
-
----
-
-## Question 13: Create a PersistentVolumeClaim named 'pvc-app' that requests 500Mi of storage with ReadWriteOnce access mode and uses the 'fast-storage' StorageClass
-
-> Server: `ssh ckad9999`
-
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: pvc-app
-  namespace: storage-test
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 500Mi
-  storageClassName: fast-storage
-```
-
-Save this as `pvc.yaml` and apply:
-
-```bash
-kubectl apply -f pvc.yaml -n storage-test
-```
-
----
-
-## Question 14: Create a Pod named 'health-pod' in namespace 'workloads' using 'nginx' image with a liveness probe that checks the path /healthz on port 80 every 15 seconds, and a readiness probe that checks port 80 every 10 seconds
-
-> Server: `ssh ckad9988`
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: health-pod
-  namespace: workloads
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    ports:
-    - containerPort: 80
-    livenessProbe:
-      httpGet:
-        path: /healthz
-        port: 80
-      initialDelaySeconds: 30
-      periodSeconds: 15
-    readinessProbe:
-      tcpSocket:
-        port: 80
-      initialDelaySeconds: 5
-      periodSeconds: 10
-```
-
-Save as `health-pod.yaml` and apply:
-```bash
-kubectl apply -f health-pod.yaml
-```
-
----
-
-## Question 15: The deployment 'broken-app' in namespace 'troubleshooting' is failing to start. Identify and fix the issue
-
-> Server: `ssh ckad9999`
-
-Troubleshooting steps:
-```bash
-# Check the pods in the troubleshooting namespace
-kubectl get pods -n troubleshooting
-
-# Check the pod details for errors
-kubectl describe pod -l app=broken-app -n troubleshooting
-
-# Check logs of the failing pod
-kubectl logs <pod-name> -n troubleshooting
-```
-
-Potential fixes:
-1. If the image is incorrect: 
-   ```bash
-   kubectl set image deployments -n troubleshooting broken-app app=nginx:latest
-   ```
-2. If environment variables are missing:
-   ```bash
-   kubectl edit deployment broken-app -n troubleshooting
-   ```
-3. If resource limits are too low:
-   ```bash
-   kubectl patch deployment broken-app -n troubleshooting -p '{"spec":{"template":{"spec":{"containers":[{"name":"container-name","resources":{"limits":{"memory":"512Mi"}}}]}}}}'
-   ```
-
----
-
-## Question 16: Create a ClusterRole named 'pod-reader' that allows getting, watching, and listing pods. Then create a ClusterRoleBinding named 'read-pods' that grants this role to the user 'jane' in the namespace 'cluster-admin'
-
-> Server: `ssh ckad9988`
-
-```bash
-# Create the ClusterRole
-kubectl create clusterrole pod-reader --verb=get,watch,list --resource=pods
-```
-
-Or using YAML:
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: pod-reader
-rules:
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["get", "watch", "list"]
-```
-
-Create the ClusterRoleBinding:
-```bash
-kubectl create clusterrolebinding read-pods --clusterrole=pod-reader --user=jane --namespace=cluster-admin
-```
-
-Or using YAML:
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: read-pods
-subjects:
-- kind: User
-  name: jane
-  apiGroup: rbac.authorization.k8s.io
-roleRef:
-  kind: ClusterRole
-  name: pod-reader
-  apiGroup: rbac.authorization.k8s.io
-```
-
-Save YAML files and apply them:
-```bash
-kubectl apply -f cluster-role.yaml
-kubectl apply -f cluster-role-binding.yaml
-```
-
----
-
-## Question 17: Create a multi-container pod with sidecar logging pattern
-
-> Server: `ssh ckad9999`
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: sidecar-pod
-  namespace: troubleshooting
-spec:
-  initContainers:
-  - name: sidecar
-    image: busybox
-    restartPolicy: Always
-    command: ["sh", "-c", "while true; do date >> /var/my-log/date.log; sleep 10; done"]
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/my-log
-  containers:
-  - name: nginx
-    image: nginx
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/my-log
-  volumes:
-  - name: log-volume
-    emptyDir: {}
-```
-
-`sidecar` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it. Listing it under `containers` (the older pattern) also works and is graded the same.
-
-Save this as `sidecar-pod.yaml` and apply:
-
-```bash
-kubectl apply -f sidecar-pod.yaml
-```
-
-You can verify the pod is working correctly:
-
-```bash
-# Check that both containers are running in the pod
-kubectl get pod sidecar-pod -n troubleshooting
-
-# Verify the shared volume is mounted and the log file is being written
-kubectl exec -it sidecar-pod -n troubleshooting -c nginx -- cat /var/my-log/date.log
-
-# Check events related to the pod
-kubectl describe pod sidecar-pod -n troubleshooting
-```
-
----
-
-## Question 18: Create a simple Kubernetes Job named 'hello-job' that executes a command and completes
-
-> Server: `ssh ckad9977`
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: hello-job
-  namespace: networking
-spec:
-  activeDeadlineSeconds: 30
-  template:
-    spec:
-      containers:
-      - name: hello
-        image: busybox
-        command: ["sh", "-c", "echo 'Hello from Kubernetes job!'"]
-      restartPolicy: Never
-  backoffLimit: 0
-```
-
-Save this as `hello-job.yaml` and apply:
-
-```bash
-kubectl apply -f hello-job.yaml
-```
-
-You can check the job's status and output:
-```bash
-# Check job status
-kubectl get jobs -n networking
-
-# View the pod created by the job
-kubectl get pods -n networking -l job-name=hello-job
-
-# Check the logs to see the output message
-kubectl logs -n networking -l job-name=hello-job
-```
-
----
-
-## Question 19: Deploy the Bitnami Nginx chart in the 'web' namespace using Helm
-
-> Server: `ssh ckad9988`
-
-```bash
-# Create the namespace if it doesn't exist
-kubectl create namespace web
-
-# Add the Bitnami charts repository
-helm repo add bitnami https://charts.bitnami.com/bitnami
-
-# Update Helm repositories
-helm repo update
-
-# Install Bitnami's Nginx chart with 2 replicas
-helm install nginx bitnami/nginx --namespace web --set replicaCount=2
-
-# Verify the deployment
-kubectl get pods -n web
-kubectl get svc -n web
-```
-
-You can inspect the installation and configuration:
-```bash
-helm list -n web
-kubectl get deployment -n web
-```
-
----
-
-## Question 20: Work with the Open Container Initiative (OCI) format
-
-> Server: `ssh ckad9977`
-
-```bash
-# Pull the image
-docker pull nginx:latest
-
-# Save the image to a tarball
-docker save nginx:latest -o /tmp/nginx-image.tar
-
-# Create the OCI directory
-mkdir -p /root/oci-images
-
-# Extract the tarball to the OCI directory
-tar -xf /tmp/nginx-image.tar -C /root/oci-images
-
-# Clean up the tarball
-rm /tmp/nginx-image.tar
-```
-
-Check the result:
-```bash
-ls -la /root/oci-images
-cat /root/oci-images/index.json  # Verify it's in OCI format
-```
-
----
-
-## Question 21: Service 'web-service' in namespace 'troubleshooting' is not routing traffic to pods properly. Identify and fix the issue
-
-> Server: `ssh ckad9999`
-
-Troubleshooting steps:
-```bash
-# Check the service configuration
-kubectl get svc web-service -n troubleshooting
-
-# Examine the service details to identify selector and port configuration issues
-kubectl describe svc web-service -n troubleshooting
-
-```
-
-Solution approach based on typical issues:
-
-1. If the service selector doesn't match any pod labels, fix the service selector:
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-service
-  namespace: troubleshooting
-spec:
-  selector:
-    app: web-app  
-  ports:
-  - port: 80
-    targetPort: 80
-```
-
-2. Save as `fixed-service.yaml` and apply:
-```bash
-kubectl apply -f fixed-service.yaml
-```
+**Common trap:** no `tls:` section. Traefik still answers on HTTPS, but with its own default certificate.

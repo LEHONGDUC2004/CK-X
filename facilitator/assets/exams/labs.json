@@ -3,17 +3,17 @@
     {
       "id": "ckad-001",
       "assetPath": "assets/exams/ckad/001",
-      "name": "01 · CKAD Comprehensive Lab - 1 · [Medium]",
+      "name": "01 · CKAD Real-Exam Simulation 1 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
-      "description": "Hands-on exercises covering core Kubernetes concepts, pod configuration, deployments, and services with practical tasks for application deployment in a cluster.",
+      "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
       "warmUpTimeInSeconds": 260,
-      "difficulty": "Medium",
+      "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
     {
       "id": "ckad-002",
       "assetPath": "assets/exams/ckad/002",
-      "name": "02 · CKAD Real-Exam Simulation · [Hard] · ✦ Claude gen",
+      "name": "02 · CKAD Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
       "warmUpTimeInSeconds": 260,

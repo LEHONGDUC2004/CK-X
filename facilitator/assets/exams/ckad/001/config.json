@@ -4,8 +4,8 @@
   "answers": "assets/exams/ckad/001/answers.md",
   "questions": "assessment.json",
   "totalMarks": 100,
-  "lowScore": 40,
-  "mediumScore": 60,
+  "lowScore": 66,
+  "mediumScore": 80,
   "highScore": 90,
   "clusters": [
     {
