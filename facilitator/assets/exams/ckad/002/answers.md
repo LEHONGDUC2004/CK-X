@@ -28,7 +28,7 @@ docker logs sun-cipher > /opt/course/1/logs
 > Server: `ssh ckad9999`
 
 ```bash
-kubectl create cronjob report -n cron --image=busybox:1.36 --schedule='*/30 * * * *' \
+kubectl create cronjob report -n cron --image=busybox:1.36 --schedule='0 4 * * *' \
   --dry-run=client -o yaml -- sh -c 'echo report generated at $(date)' > /opt/course/2/cronjob.yaml
 vi /opt/course/2/cronjob.yaml
 ```
@@ -37,7 +37,7 @@ Add the fields (container name must stay `report`):
 
 ```yaml
 spec:
-  schedule: "*/30 * * * *"
+  schedule: "0 4 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 1

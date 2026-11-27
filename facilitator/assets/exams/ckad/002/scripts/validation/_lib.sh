@@ -4,10 +4,19 @@
 fail() { echo "$*"; exit 1; }
 
 # Run a command in a throwaway curl pod in namespace ckx-check; prints its stdout.
+# Returns 0 once the pod really ran the command (marker seen), 2 if it never ran (3 tries).
 probe() {
+    local name out i
     kubectl get ns ckx-check >/dev/null 2>&1 || kubectl create ns ckx-check >/dev/null 2>&1
-    timeout 90 kubectl run "ckx-probe-$$-$RANDOM" -n ckx-check --image=curlimages/curl:8.11.0 \
-        --restart=Never --rm -i --quiet --command -- "$@" 2>/dev/null
+    for i in 1 2 3; do
+        name="ckx-probe-$$-$RANDOM"
+        out=$(timeout 90 kubectl run "$name" -n ckx-check --image=curlimages/curl:8.11.0 \
+            --restart=Never --rm -i --quiet --command -- sh -c '"$@"; echo __PROBE_RAN__' sh "$@" 2>/dev/null)
+        kubectl delete pod "$name" -n ckx-check --ignore-not-found --wait=false >/dev/null 2>&1
+        if [[ $out == *__PROBE_RAN__* ]]; then printf '%s\n' "${out%__PROBE_RAN__*}"; return 0; fi
+        sleep 2
+    done
+    return 2
 }
 
 # True once the Deployment's rollout is complete (retries up to 60s).

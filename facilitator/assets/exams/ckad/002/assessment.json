@@ -45,7 +45,7 @@
       "id": "2",
       "namespace": "cron",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nThe file `/opt/course/2/job.yaml` defines a Job named `report`. The team wants it to run on a schedule instead.\n\n1. Convert it into a CronJob named `report` in namespace `cron` and save the manifest to `/opt/course/2/cronjob.yaml`. Keep the container as it is. The CronJob must:\n   - run on the schedule `*/30 * * * *`\n   - never start a new Job while the previous one is still running (`concurrencyPolicy: Forbid`)\n   - keep `2` successful and `1` failed finished Jobs\n   - give each Job an `activeDeadlineSeconds` of `30` and a `backoffLimit` of `2`\n2. Create the CronJob from `/opt/course/2/cronjob.yaml`.\n3. Create a Job named `report-manual` from the CronJob `report` and make sure it completes.",
+      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nThe file `/opt/course/2/job.yaml` defines a Job named `report`. The team wants it to run on a schedule instead.\n\n1. Convert it into a CronJob named `report` in namespace `cron` and save the manifest to `/opt/course/2/cronjob.yaml`. Keep the container as it is. The CronJob must:\n   - run every day at 04:00 (schedule `0 4 * * *`)\n   - never start a new Job while the previous one is still running (`concurrencyPolicy: Forbid`)\n   - keep `2` successful and `1` failed finished Jobs\n   - give each Job an `activeDeadlineSeconds` of `30` and a `backoffLimit` of `2`\n2. Create the CronJob from `/opt/course/2/cronjob.yaml`.\n3. Create a Job named `report-manual` from the CronJob `report` and make sure it completes.",
       "concepts": [
         "cronjobs",
         "jobs",
@@ -461,10 +461,10 @@
         },
         {
           "id": "3",
-          "description": "Secret billing-db mounted at /etc/db",
+          "description": "Secret billing-db mounted at /etc/db and readable in the Pod",
           "verificationScriptFile": "q12_s3_secret_mount.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "4",
@@ -475,15 +475,8 @@
         },
         {
           "id": "5",
-          "description": "ConfigMap billing-config mounted at /etc/app",
+          "description": "ConfigMap billing-config mounted at /etc/app and readable in the Pod",
           "verificationScriptFile": "q12_s5_cm_mount.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "6",
-          "description": "The running Pod sees the config file, the secret file and DB_PASS",
-          "verificationScriptFile": "q12_s6_runtime.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
