@@ -432,6 +432,219 @@
           "weightage": 1
         }
       ]
+    },
+    {
+      "id": "12",
+      "namespace": "billing",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nThe Deployment `billing` in namespace `billing` needs its configuration and database credentials.\n\n1. Create a ConfigMap named `billing-config` from the file `/opt/course/12/app.properties`. The key must be `app.properties`.\n2. Create a Secret named `billing-db` with the keys `DB_USER=billing` and `DB_PASS=b1ll1ng-s3cret`.\n3. In container `app` of Deployment `billing`:\n   - mount Secret `billing-db` at `/etc/db`\n   - provide the Secret's key `DB_PASS` as the environment variable `DB_PASS`\n   - mount ConfigMap `billing-config` at `/etc/app`\n4. Make sure the new Pod is running.",
+      "concepts": [
+        "configmaps",
+        "secrets",
+        "volumes",
+        "environment"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap billing-config holds app.properties",
+          "verificationScriptFile": "q12_s1_configmap.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Secret billing-db holds DB_USER and DB_PASS",
+          "verificationScriptFile": "q12_s2_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Secret billing-db mounted at /etc/db",
+          "verificationScriptFile": "q12_s3_secret_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "Env DB_PASS comes from Secret billing-db",
+          "verificationScriptFile": "q12_s4_env.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "ConfigMap billing-config mounted at /etc/app",
+          "verificationScriptFile": "q12_s5_cm_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "6",
+          "description": "The running Pod sees the config file, the secret file and DB_PASS",
+          "verificationScriptFile": "q12_s6_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "vault",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nHarden the Deployment `vault-agent` in namespace `vault`. Its container `agent` must:\n\n1. run as user ID `1000` and refuse to run as root (`runAsNonRoot: true`)\n2. not allow privilege escalation\n3. drop all Linux capabilities (`ALL`)\n4. use a read-only root filesystem\n\nMake sure the new Pod is running.",
+      "concepts": [
+        "security-context",
+        "pod-security",
+        "capabilities"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Container agent runs as user 1000 with runAsNonRoot",
+          "verificationScriptFile": "q13_s1_user.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Privilege escalation is disabled",
+          "verificationScriptFile": "q13_s2_ape.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "All capabilities are dropped",
+          "verificationScriptFile": "q13_s3_caps.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "Root filesystem is read-only",
+          "verificationScriptFile": "q13_s4_rofs.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "The new Pod runs as uid 1000",
+          "verificationScriptFile": "q13_s5_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "reports",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nThe Deployment `reporter` in namespace `reports` lists the Pods of its namespace through the Kubernetes API, but its log shows that the requests are forbidden.\n\n1. Create a ServiceAccount named `reporter` in namespace `reports`.\n2. Create a Role named `pod-reader` that allows `get`, `list` and `watch` on `pods`, and a RoleBinding named `reporter-pod-reader` that grants this Role to ServiceAccount `reporter`. Grant nothing more.\n3. Make Deployment `reporter` use ServiceAccount `reporter`. Its log must show a `PodList` afterwards.\n4. Write the output of `kubectl auth can-i list pods -n reports --as=system:serviceaccount:reports:reporter` into `/opt/course/14/can-i.txt`.",
+      "concepts": [
+        "rbac",
+        "serviceaccounts",
+        "security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment reporter runs with ServiceAccount reporter",
+          "verificationScriptFile": "q14_s1_sa.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "ServiceAccount reporter can read pods and nothing more",
+          "verificationScriptFile": "q14_s2_rbac_scope.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Role pod-reader and RoleBinding reporter-pod-reader exist",
+          "verificationScriptFile": "q14_s3_objects.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The reporter log shows a PodList",
+          "verificationScriptFile": "q14_s4_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "/opt/course/14/can-i.txt contains yes",
+          "verificationScriptFile": "q14_s5_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "quota",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nThe Deployment `batch` in namespace `quota` should run 2 replicas, but no Pod gets created.\n\n1. Find out why.\n2. Set the resources of container `worker`: requests `cpu: 100m` and `memory: 128Mi`, limits `cpu: 250m` and `memory: 256Mi`.\n3. Make sure both replicas are running.\n\nDo not change or delete the ResourceQuota or the LimitRange in namespace `quota`.",
+      "concepts": [
+        "resource-quotas",
+        "limit-ranges",
+        "resources"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Container worker requests 100m CPU and 128Mi memory",
+          "verificationScriptFile": "q15_s1_requests.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Container worker limits 250m CPU and 256Mi memory",
+          "verificationScriptFile": "q15_s2_limits.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Both replicas run, quota and LimitRange unchanged",
+          "verificationScriptFile": "q15_s3_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "ops",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 3%\n\nUse: `ssh ckad9999`\n\nA CustomResourceDefinition `backups.stable.example.com` is installed in the cluster.\n\n1. Create a `Backup` named `nightly` in namespace `ops` with schedule `0 2 * * *`, `retentionDays` `7` and target `billing-db`. Use the field names the CRD defines.\n2. Write the short name of this CRD into `/opt/course/16/shortname.txt`.",
+      "concepts": [
+        "crds",
+        "custom-resources",
+        "api-resources"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Backup nightly has the requested spec",
+          "verificationScriptFile": "q16_s1_cr.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "/opt/course/16/shortname.txt holds the short name",
+          "verificationScriptFile": "q16_s2_shortname.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
     }
   ]
 }

@@ -327,3 +327,149 @@ kubectl -n ledger get deploy,hpa
 ```
 
 **Common trap:** changing only `apiVersion`. `apps/v1` rejects a Deployment without `spec.selector`; read the error and add it.
+
+---
+
+## Question 12: ConfigMap and Secret (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n billing create configmap billing-config --from-file=/opt/course/12/app.properties
+kubectl -n billing create secret generic billing-db --from-literal=DB_USER=billing --from-literal=DB_PASS=b1ll1ng-s3cret
+kubectl -n billing edit deploy billing
+```
+
+```yaml
+    spec:
+      volumes:
+      - name: db
+        secret:
+          secretName: billing-db
+      - name: config
+        configMap:
+          name: billing-config
+      containers:
+      - name: app
+        image: nginx:1.25-alpine
+        env:
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: billing-db
+              key: DB_PASS
+        volumeMounts:
+        - name: db
+          mountPath: /etc/db
+        - name: config
+          mountPath: /etc/app
+```
+
+```bash
+kubectl -n billing rollout status deploy billing
+kubectl -n billing exec deploy/billing -- sh -c 'cat /etc/app/app.properties; cat /etc/db/DB_USER; echo; printenv DB_PASS'
+```
+
+`envFrom: [{secretRef: {name: billing-db}}]` is accepted for the variable too.
+
+**Common trap:** `--from-env-file` instead of `--from-file`. It creates one key per line (`currency`, `retry.max`…) instead of the single key `app.properties`.
+
+---
+
+## Question 13: securityContext (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n vault edit deploy vault-agent
+```
+
+```yaml
+      containers:
+      - name: agent
+        image: busybox:1.36
+        command: ["sleep", "1d"]
+        securityContext:
+          runAsUser: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+```
+
+```bash
+kubectl -n vault rollout status deploy vault-agent
+kubectl -n vault exec deploy/vault-agent -- id -u    # 1000
+```
+
+`runAsUser` and `runAsNonRoot` may also sit in the Pod-level `securityContext`.
+
+**Common trap:** putting `allowPrivilegeEscalation`, `capabilities` or `readOnlyRootFilesystem` in the Pod-level `securityContext`. They exist only on containers; `kubectl explain pod.spec.securityContext` shows which fields are where.
+
+---
+
+## Question 14: ServiceAccount and RBAC (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n reports logs deploy/reporter --tail=2       # pods is forbidden ... reports:default
+kubectl -n reports create sa reporter
+kubectl -n reports create role pod-reader --verb=get,list,watch --resource=pods
+kubectl -n reports create rolebinding reporter-pod-reader --role=pod-reader --serviceaccount=reports:reporter
+kubectl -n reports set serviceaccount deploy reporter reporter
+kubectl -n reports rollout status deploy reporter
+kubectl -n reports logs deploy/reporter --tail=2       # "kind": "PodList"
+kubectl auth can-i list pods -n reports --as=system:serviceaccount:reports:reporter > /opt/course/14/can-i.txt
+```
+
+**Common trap:** binding a broad ClusterRole such as `edit` to make the error go away. The task asks for exactly `get`, `list`, `watch` on pods; check with `kubectl auth can-i delete pods ... --as=...` (must be `no`).
+
+---
+
+## Question 15: ResourceQuota and LimitRange (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n quota get deploy,rs,pods
+kubectl -n quota describe rs -l app=batch | grep -i forbidden    # maximum cpu usage per Container is 500m
+kubectl -n quota describe limitrange,resourcequota
+kubectl -n quota set resources deploy batch -c worker \
+  --requests=cpu=100m,memory=128Mi --limits=cpu=250m,memory=256Mi
+kubectl -n quota rollout status deploy batch
+```
+
+**Common trap:** looking only at the Pods. When admission rejects them, no Pod exists; the reason is in the ReplicaSet's events.
+
+---
+
+## Question 16: Custom resource (3%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl get crd backups.stable.example.com -o yaml | less    # group, version, kind, schema
+kubectl explain backup.spec
+```
+
+```yaml
+apiVersion: stable.example.com/v1
+kind: Backup
+metadata:
+  name: nightly
+  namespace: ops
+spec:
+  schedule: "0 2 * * *"
+  retentionDays: 7
+  target: billing-db
+```
+
+```bash
+kubectl apply -f backup.yaml
+kubectl api-resources | grep backups      # SHORTNAMES column: bkp
+echo bkp > /opt/course/16/shortname.txt
+```
+
+**Common trap:** `retentionDays: "7"` (a string). The schema says integer and the API rejects it.
