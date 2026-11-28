@@ -1,47 +1,33 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace claw --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-kubectl apply -f - >/dev/null 2>&1 <<'YAML' || true
+# Q11: nginx on 8080, running as root without restrictions.
+kubectl delete namespace hardened --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace hardened >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: nginx-conf, namespace: hardened}
+data:
+  default.conf: |
+    server { listen 8080; location / { return 200 "hardened-ok\n"; } }
+---
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: backend-deploy
-  namespace: claw
-  labels:
-    app: backend
+metadata: {name: secure-web, namespace: hardened}
 spec:
-  replicas: 3
+  replicas: 1
   selector:
-    matchLabels:
-      app: backend
+    matchLabels: {app: secure-web}
   template:
     metadata:
-      labels:
-        app: backend
+      labels: {app: secure-web}
     spec:
+      volumes:
+      - name: conf
+        configMap: {name: nginx-conf}
       containers:
-      - name: backend
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-        env:
-        - name: POD_NAME
-          valueFrom:
-            fieldRef:
-              fieldPath: metadata.name
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: backend-svc
-  namespace: claw
-spec:
-  type: ClusterIP
-  selector:
-    app: backend
-  ports:
-  - port: 80
-    targetPort: 80
+      - name: nginx
+        image: nginx:1.25-alpine
+        ports: [{containerPort: 8080}]
+        volumeMounts: [{name: conf, mountPath: /etc/nginx/conf.d}]
 YAML
-echo "Setup complete for Question 11"
 exit 0

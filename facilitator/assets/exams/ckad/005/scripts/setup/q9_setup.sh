@@ -1,37 +1,24 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace pounce --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-kubectl apply -f - >/dev/null 2>&1 <<'YAML' || true
+# Q9: importer exits with code 3 because SOURCE_URL is missing; the value is in a ConfigMap.
+kubectl delete namespace importer --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace importer >/dev/null
+rm -rf /opt/course/9 && mkdir -p /opt/course/9
+kubectl -n importer create configmap importer-config --from-literal=SOURCE_URL=s3://bucket/data >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: rolling-app
-  namespace: pounce
-  labels:
-    app: rolling-app
-    exam: ckad-simulation3
+metadata: {name: importer, namespace: importer}
 spec:
-  replicas: 3
+  replicas: 1
   selector:
-    matchLabels:
-      app: rolling-app
+    matchLabels: {app: importer}
   template:
     metadata:
-      labels:
-        app: rolling-app
+      labels: {app: importer}
     spec:
       containers:
-      - name: nginx
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-        resources:
-          requests:
-            memory: "64Mi"
-            cpu: "100m"
-          limits:
-            memory: "128Mi"
-            cpu: "200m"
+      - name: importer
+        image: busybox:1.36
+        command: ["sh", "-c", "[ -n \"$SOURCE_URL\" ] || { echo 'SOURCE_URL is not set' >&2; exit 3; }; echo \"import ok from $SOURCE_URL\"; exec sleep 86400"]
 YAML
-echo "Setup complete for Question 9"
 exit 0

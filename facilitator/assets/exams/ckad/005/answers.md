@@ -1,614 +1,416 @@
-# CKAD Simulation 3 — Answers
+# CKAD-005 Real-Exam Simulation 5 — Answers
 
-*Dojo Genbu 🐢 — Tortue Noire du Nord — "The turtle carries the world. Patience is the key to success."*
+20 tasks, 100%, harder than the real exam: 15 tasks of 4% and 5 multi-fault troubleshooting tasks of 8% (40%). Every fault of a troubleshooting task is graded on its own, so a partial fix earns partial points. Pass mark of the real exam: 66%.
 
-All file paths use `/tmp/exam/course/N/...` (the CK-X workspace). Each question runs on the server shown under its heading: `ssh` to that host and use its default context (one cluster per host).
+Every task names its server. Run `ssh <server>` first: each server has its own cluster.
 
 ---
 
-## Question 1 | Service ExternalName
+## Question 1: Multi-stage build and a read-only container (4%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-api
-  namespace: fang
-spec:
-  type: ExternalName
-  externalName: api.external-service.com
-EOF
+cd /opt/course/1/site
+sed -i 's/--from=builder/--from=build/' Dockerfile
+docker build -t site:3.0 .
+docker run -d --name site --read-only --tmpfs /var/cache/nginx --tmpfs /var/run -p 8081:80 site:3.0
+sleep 2; curl -s localhost:8081
 ```
 
-ExternalName services are pure DNS CNAME aliases — no ClusterIP and no proxying.
+**Common trap:** `COPY --from=builder` names a stage that does not exist (the stage is `build`), so Docker tries to pull an image called `builder`. With `--read-only`, nginx needs writable `/var/cache/nginx` and `/var/run`: add `--tmpfs` for both, or the container exits.
 
 ---
 
-## Question 2 | kubectl explain
+## Question 2: Partitioned StatefulSet update (4%)
 
 > Server: `ssh ckad9999`
 
 ```bash
-# Explore the API documentation
-kubectl explain pod.spec.containers.resources
-
-# Save the full recursive output to the required file
-mkdir -p /tmp/exam/course/2
-kubectl explain pod.spec.containers.resources --recursive > /tmp/exam/course/2/pod-spec-fields.txt
+kubectl -n ledger patch sts ledger -p '{"spec":{"updateStrategy":{"type":"RollingUpdate","rollingUpdate":{"partition":2}}}}'
+kubectl -n ledger set image sts/ledger nginx=nginx:1.26-alpine
+kubectl -n ledger rollout status sts/ledger --timeout=120s
 ```
 
-`kubectl explain` provides built-in documentation. Use dot notation to navigate nested fields; `--recursive` shows all sub-fields.
+**Common trap:** the order matters. Set `partition: 2` first, then change the image. Changing the image first rolls all three Pods before the partition exists.
 
 ---
 
-## Question 3 | LimitRange
-
-> Server: `ssh ckad9988`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: LimitRange
-metadata:
-  name: container-limits
-  namespace: pounce
-spec:
-  limits:
-  - type: Container
-    default:
-      cpu: "500m"
-      memory: "256Mi"
-    defaultRequest:
-      cpu: "100m"
-      memory: "64Mi"
-    min:
-      cpu: "50m"
-      memory: "32Mi"
-    max:
-      cpu: "1"
-      memory: "512Mi"
-EOF
-
-kubectl describe limitrange container-limits -n pounce
-```
-
----
-
-## Question 4 | Job TTL
+## Question 3: Native sidecar with a startup probe (4%)
 
 > Server: `ssh ckad9977`
 
 ```bash
-kubectl apply -f - <<EOF
+kubectl apply -f - <<'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: app, namespace: sidecar}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: app}
+  template:
+    metadata:
+      labels: {app: app}
+    spec:
+      volumes:
+      - name: www
+        configMap: {name: proxy-www}
+      initContainers:
+      - name: proxy
+        image: busybox:1.36
+        restartPolicy: Always
+        command: ["sh", "-c", "sleep 3; exec httpd -f -p 8080 -h /www"]
+        volumeMounts: [{name: www, mountPath: /www}]
+        startupProbe:
+          tcpSocket: {port: 8080}
+          periodSeconds: 1
+          failureThreshold: 30
+      containers:
+      - name: main
+        image: busybox:1.36
+        command: ["sh", "-c", "wget -qO /tmp/config -T 2 http://127.0.0.1:8080/config || { echo 'proxy not reachable'; exit 1; }; echo \"loaded $(cat /tmp/config)\"; exec sleep 86400"]
+YAML
+kubectl -n sidecar rollout status deploy/app --timeout=120s
+```
+
+**Common trap:** a native sidecar (`initContainers` with `restartPolicy: Always`) alone is not enough. The next container starts as soon as the sidecar has started, not when it listens. A `startupProbe` on the sidecar makes `main` wait.
+
+---
+
+## Question 4: DaemonSet on a labeled node (4%)
+
+> Server: `ssh ckad9999`
+
+```bash
+W=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
+kubectl label node "$W" disk=ssd
+kubectl apply -f - <<'YAML'
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: node-probe, namespace: probes}
+spec:
+  selector:
+    matchLabels: {app: node-probe}
+  template:
+    metadata:
+      labels: {app: node-probe}
+    spec:
+      nodeSelector: {disk: ssd}
+      containers:
+      - name: probe
+        image: busybox:1.36
+        env:
+        - name: NODE_NAME
+          valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+        command: ["sh", "-c", "echo \"probe on $NODE_NAME\"; exec sleep 86400"]
+YAML
+kubectl -n probes rollout status ds/node-probe --timeout=120s
+```
+
+**Common trap:** `fieldPath: metadata.name` gives the Pod name. The node name is `spec.nodeName`. Find the worker with `kubectl get nodes -l '!node-role.kubernetes.io/control-plane'`.
+
+---
+
+## Question 5: Roll back to the last working revision (4%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n billing rollout history deploy/billing
+kubectl -n billing rollout undo deploy/billing --to-revision=2
+echo 2 > /opt/course/5/revision.txt
+kubectl -n billing rollout status deploy/billing --timeout=120s
+```
+
+**Common trap:** plain `kubectl rollout undo` goes back one revision, to revision 3, whose image tag is broken. Read `kubectl rollout history` (and `--revision=N`) and use `--to-revision=2`.
+
+---
+
+## Question 6: Find a Helm release and upgrade it (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+helm list -A
+helm upgrade payments course/api --version 0.2.0 -n team-b --reuse-values --set podLabels.version=v2
+kubectl -n team-b rollout status deploy/payments-api --timeout=120s
+```
+
+**Common trap:** `helm upgrade` with any `--set` and without `--reuse-values` drops the values from the install (`replicaCount=2`, `podLabels.team`). `helm list -A` shows every namespace.
+
+---
+
+## Question 7: Stuck rollout and progress deadline (4%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n rollout rollout history deploy/catalog
+echo 2 > /opt/course/7/broken.txt
+kubectl -n rollout rollout undo deploy/catalog
+kubectl -n rollout patch deploy catalog -p '{"spec":{"progressDeadlineSeconds":60}}'
+kubectl -n rollout rollout status deploy/catalog --timeout=120s
+```
+
+**Common trap:** the broken revision is the one shown before the undo (2). After `rollout undo` the working template becomes revision 3.
+
+---
+
+## Question 8: Liveness probe timeout (4%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n slowapi describe pod -l app=slowapi | grep -i liveness
+kubectl -n slowapi patch deploy slowapi --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/livenessProbe/timeoutSeconds","value":5}]'
+kubectl -n slowapi rollout status deploy/slowapi --timeout=120s
+```
+
+**Common trap:** the endpoint needs 2s and `timeoutSeconds` defaults to 1. Raising `failureThreshold` or switching the path to `/` hides the symptom but breaks the rules of the task.
+
+---
+
+## Question 9: Exit code of a crashed container (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+for i in $(seq 1 30); do
+  c=$(kubectl -n importer get pods -l app=importer -o jsonpath='{.items[0].status.containerStatuses[0].lastState.terminated.exitCode}')
+  [ -n "$c" ] && break; sleep 2
+done
+echo "$c" > /opt/course/9/exit-code.txt
+kubectl -n importer set env deploy/importer --from=configmap/importer-config
+kubectl -n importer rollout status deploy/importer --timeout=120s
+```
+
+**Common trap:** the exit code is in `.status.containerStatuses[0].lastState.terminated.exitCode` (`kubectl describe pod` shows `Last State: Terminated, Exit Code: 3`). Typing the value into the Deployment instead of referencing the ConfigMap does not count.
+
+---
+
+## Question 10: Top memory consumer in labeled namespaces (4%)
+
+> Server: `ssh ckad9999`
+
+```bash
+for i in $(seq 1 40); do
+  n=$(for ns in $(kubectl get ns -l team=data -o jsonpath='{.items[*].metadata.name}'); do kubectl top pod -n $ns --no-headers 2>/dev/null; done | wc -l)
+  [ "$n" -ge 3 ] && break; sleep 5
+done
+top=$(for ns in $(kubectl get ns -l team=data -o jsonpath='{.items[*].metadata.name}'); do
+  kubectl top pod -n $ns --no-headers | awk -v ns=$ns '{print ns"/"$1, $3}'
+done | sort -k2 -h | tail -1 | cut -d' ' -f1)
+echo "$top" > /opt/course/10/top.txt
+kubectl logs -n ${top%/*} ${top#*/} -c worker > /opt/course/10/worker.log
+cat /opt/course/10/top.txt
+```
+
+**Common trap:** the biggest Pod of the cluster (`ops-x/bigjob`) is in a namespace without `team=data`. `kubectl logs` without `-c` picks the first container (`sidecar`).
+
+---
+
+## Question 11: Harden nginx (4%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n hardened patch deploy secure-web --type=strategic -p '{"spec":{"template":{"spec":{
+  "securityContext":{"runAsUser":101,"runAsGroup":101,"runAsNonRoot":true},
+  "volumes":[{"name":"cache","emptyDir":{}},{"name":"run","emptyDir":{}},{"name":"tmp","emptyDir":{}}],
+  "containers":[{"name":"nginx",
+    "securityContext":{"readOnlyRootFilesystem":true,"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}},
+    "volumeMounts":[{"name":"cache","mountPath":"/var/cache/nginx"},{"name":"run","mountPath":"/var/run"},{"name":"tmp","mountPath":"/tmp"}]}]}}}}'
+kubectl -n hardened rollout status deploy/secure-web --timeout=120s
+```
+
+**Common trap:** with `readOnlyRootFilesystem` nginx cannot write `/var/cache/nginx` and its pid file in `/var/run`. Add `emptyDir` volumes, or the Pods crash.
+
+---
+
+## Question 12: RBAC with resourceNames across namespaces (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n team-x create role reader --verb=get --resource=secrets --resource-name=app-config
+kubectl -n team-x patch role reader --type=json -p '[{"op":"add","path":"/rules/-","value":{"apiGroups":[""],"resources":["configmaps"],"verbs":["create"]}}]'
+kubectl -n team-x create rolebinding reader --role=reader --serviceaccount=team-x:reader
+kubectl -n metrics create role pod-lister --verb=list --resource=pods
+kubectl -n metrics create rolebinding reader-pods --role=pod-lister --serviceaccount=team-x:reader
+```
+
+Also accepted: a ClusterRole bound with a RoleBinding in namespace `metrics` (a RoleBinding limits a ClusterRole to its namespace).
+
+**Common trap:** without `resourceNames: [app-config]` the Role grants every Secret. `list` cannot be limited by `resourceNames`, so do not add it.
+
+---
+
+## Question 13: LimitRange with a limit/request ratio (4%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n batch-limits describe limitrange limits
+sed -i -e 's/cpu: 800m/cpu: 500m/' -e 's/memory: 512Mi/memory: 256Mi/' -e '0,/cpu: 100m/s//cpu: 250m/' /opt/course/13/pod.yaml
+kubectl apply -f /opt/course/13/pod.yaml
+kubectl -n batch-limits wait --for=condition=Ready pod/batch-runner --timeout=90s
+```
+
+**Common trap:** `maxLimitRequestRatio: cpu: 2` means a 500m limit needs at least 250m request. The memory request may stay at the minimum 64Mi.
+
+---
+
+## Question 14: Secret updates and subPath (4%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n notify patch secret smtp -p '{"stringData":{"password":"n3w-pass"}}'
+kubectl -n notify patch deploy notifier --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/volumeMounts","value":[{"name":"smtp","mountPath":"/etc/smtp"}]}]'
+kubectl -n notify rollout status deploy/notifier --timeout=120s
+```
+
+**Common trap:** files mounted with `subPath` never receive updates. Mount the whole Secret as a directory at `/etc/smtp`. Patch the value with `stringData` or a base64 value in `data`.
+
+---
+
+## Question 15: automountServiceAccountToken (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n tokens patch sa restricted -p '{"automountServiceAccountToken":false}'
+kubectl -n tokens patch deploy api -p '{"spec":{"template":{"spec":{"automountServiceAccountToken":true}}}}'
+kubectl -n tokens rollout restart deploy/worker
+kubectl -n tokens rollout status deploy/api --timeout=120s
+kubectl -n tokens rollout status deploy/worker --timeout=120s
+```
+
+**Common trap:** the Pod-level `automountServiceAccountToken: true` overrides the ServiceAccount's `false`. Running Pods keep their token until they are recreated: restart `worker`.
+
+---
+
+## Question 16: Three-tier shop behind an Ingress (8%)
+
+> Server: `ssh ckad9999`
+
+Faults to find: Service `api` selects `app: api-server`; Service `frontend` targets port 8080 (nginx listens on 80); NetworkPolicy `api-allow` allows `role: frontend`, which no Pod has.
+
+```bash
+kubectl -n storefront get svc,ep,netpol,ingress
+kubectl -n storefront set selector svc api app=api
+kubectl -n storefront patch svc frontend --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
+kubectl -n storefront patch networkpolicy api-allow --type=json -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels","value":{"app":"frontend"}}]'
+```
+
+Also accepted: adding the label `role: frontend` to the frontend Pod template instead of changing the policy.
+
+**Common trap:** deleting the NetworkPolicy makes it work but breaks the requirement. Check each hop on its own: `kubectl get ep`, then `wget` from a frontend Pod to the api Pod IP.
+
+---
+
+## Question 17: Deployment that never starts (8%)
+
+> Server: `ssh ckad9988`
+
+Faults to find: the env refers to key `db_host` (the key is `DB_HOST`); the volume refers to Secret `orders-tls` (it is `orders-cert`); `runAsNonRoot: true` with an image that runs as root, which needs a `runAsUser` other than 0.
+
+```bash
+kubectl -n orders describe pod -l app=orders | grep -iE 'warning|error' | head
+kubectl -n orders patch deploy orders --type=json -p '[
+ {"op":"replace","path":"/spec/template/spec/volumes/1/secret/secretName","value":"orders-cert"},
+ {"op":"replace","path":"/spec/template/spec/containers/0/env/0/valueFrom/configMapKeyRef/key","value":"DB_HOST"},
+ {"op":"add","path":"/spec/template/spec/securityContext/runAsUser","value":1000}]'
+kubectl -n orders rollout status deploy/orders --timeout=120s
+```
+
+**Common trap:** the errors show up one after another (`FailedMount`, then `CreateContainerConfigError` twice). Removing `runAsNonRoot` removes a security setting, which the task forbids.
+
+---
+
+## Question 18: Client to API across namespaces (8%)
+
+> Server: `ssh ckad9977`
+
+Faults to find: Service `api` uses `targetPort: http`, but the container port is named `web`; `api-ingress` allows namespaces with `team: edge`, but namespace `edge` has `team: frontdoor`; `client-egress` allows no DNS.
+
+```bash
+kubectl -n core get ep api
+kubectl -n core patch svc api --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":"web"}]'
+kubectl label namespace edge team=edge --overwrite
+kubectl -n edge patch networkpolicy client-egress --type=json -p '[{"op":"add","path":"/spec/egress/-","value":{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}}]'
+sleep 5; kubectl -n edge exec client -- curl -s -m 5 http://api.core
+```
+
+**Common trap:** an Endpoints object without ports or addresses means the targetPort name does not match. Deleting a policy instead of fixing it fails the task.
+
+---
+
+## Question 19: Blue/green switch (8%)
+
+> Server: `ssh ckad9999`
+
+Faults to find: green mounts key `default.conf`, but ConfigMap `green-conf` has `green.conf`; the green readiness probe checks 8080 (nginx listens on 80); Service `checkout` selects only `app: checkout`, which matches both colors.
+
+```bash
+kubectl -n checkout describe pod -l version=green | grep -iE 'warning|failed' | head
+kubectl -n checkout patch deploy checkout-green --type=json -p '[
+ {"op":"replace","path":"/spec/template/spec/volumes/0/configMap/items","value":[{"key":"green.conf","path":"default.conf"}]},
+ {"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/port","value":80}]'
+kubectl -n checkout rollout status deploy/checkout-green --timeout=120s
+kubectl -n checkout patch svc checkout -p '{"spec":{"selector":{"app":"checkout","version":"green"}}}'
+kubectl -n checkout scale deploy checkout-blue --replicas=0
+```
+
+**Common trap:** scaling blue to 0 hides a too-broad selector, but the task asks for a Service that selects only green.
+
+---
+
+## Question 20: Job with a PVC that never binds (8%)
+
+> Server: `ssh ckad9988`
+
+Faults to find: the PVC uses StorageClass `local-pathh`; env `TOKEN` uses key `api-token` (the key is `token`); the command is `/bin/bash`, which busybox does not have.
+
+```bash
+kubectl -n reports get job nightly-report -o yaml > /tmp/job.yaml
+kubectl -n reports get pvc report-data -o yaml > /tmp/pvc.yaml
+kubectl -n reports delete job nightly-report --wait=true
+kubectl -n reports delete pvc report-data --wait=true
+sed -i 's/storageClassName: local-pathh/storageClassName: local-path/' /tmp/pvc.yaml
+sed -i -e 's#/bin/bash#/bin/sh#' -e 's/key: api-token/key: token/' /tmp/job.yaml
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: report-data, namespace: reports}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 50Mi}}
+---
 apiVersion: batch/v1
 kind: Job
-metadata:
-  name: cleanup-job
-  namespace: stripe
+metadata: {name: nightly-report, namespace: reports}
 spec:
-  ttlSecondsAfterFinished: 86400
-  backoffLimit: 2
+  backoffLimit: 1
   template:
     spec:
-      containers:
-      - name: cleanup
-        image: busybox:1.36
-        command: ["sh", "-c", "echo 'Cleanup complete' && sleep 5"]
       restartPolicy: Never
-EOF
-```
-
-`ttlSecondsAfterFinished: 86400` makes the TTL controller delete the Job (and its pods) one day after it completes.
-
----
-
-## Question 5 | Pod Anti-Affinity
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: spread-pods
-  namespace: tiger
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: spread-pods
-  template:
-    metadata:
-      labels:
-        app: spread-pods
-    spec:
-      affinity:
-        podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchExpressions:
-              - key: app
-                operator: In
-                values:
-                - spread-pods
-            topologyKey: kubernetes.io/hostname
+      volumes:
+      - name: out
+        persistentVolumeClaim: {claimName: report-data}
       containers:
-      - name: web
-        image: nginx:1.21
-        ports:
-        - containerPort: 80
-EOF
+      - name: report
+        image: busybox:1.36
+        command: ["/bin/sh", "-c", "echo \"report for $TOKEN\" > /out/report.txt && cat /out/report.txt"]
+        env:
+        - name: TOKEN
+          valueFrom:
+            secretKeyRef: {name: report-creds, key: token}
+        volumeMounts: [{name: out, mountPath: /out}]
+YAML
+kubectl -n reports wait --for=condition=complete job/nightly-report --timeout=120s
 ```
 
-`requiredDuringSchedulingIgnoredDuringExecution` enforces a hard anti-affinity constraint. Topology key `kubernetes.io/hostname` spreads pods across nodes; with fewer nodes than replicas, extra pods stay Pending.
-
----
-
-## Question 6 | Pod Security Context
-
-> Server: `ssh ckad9988`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod
-  namespace: stalker
-spec:
-  securityContext:
-    runAsUser: 1000
-    runAsGroup: 3000
-    fsGroup: 2000
-  containers:
-  - name: secure-nginx
-    image: nginx:1.21
-    securityContext:
-      readOnlyRootFilesystem: true
-      allowPrivilegeEscalation: false
-    volumeMounts:
-    - name: tmp-volume
-      mountPath: /tmp
-    - name: cache-volume
-      mountPath: /var/cache/nginx
-    - name: run-volume
-      mountPath: /var/run
-    - name: conf-volume
-      mountPath: /etc/nginx/conf.d
-  volumes:
-  - name: tmp-volume
-    emptyDir: {}
-  - name: cache-volume
-    emptyDir: {}
-  - name: run-volume
-    emptyDir: {}
-  - name: conf-volume
-    emptyDir: {}
-EOF
-```
-
-A read-only root filesystem needs writable `emptyDir` volumes wherever nginx must write (`/tmp`, `/var/cache/nginx`, `/var/run`, `/etc/nginx/conf.d`).
-
----
-
-## Question 7 | Blue-Green Deployment
-
-> Server: `ssh ckad9999`
-
-```bash
-# Step 1: Create the green deployment
-kubectl apply -f - <<EOF
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: stable-green
-  namespace: stripe
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web-app
-      version: green
-  template:
-    metadata:
-      labels:
-        app: web-app
-        version: green
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.22
-        ports:
-        - containerPort: 80
-EOF
-
-# Step 2: Wait for green pods to be ready
-kubectl rollout status deployment/stable-green -n stripe
-
-# Step 3: Switch the service to green
-kubectl patch service web-service -n stripe -p '{"spec":{"selector":{"version":"green"}}}'
-
-# Verify
-kubectl get endpoints web-service -n stripe
-```
-
-Blue-Green is a complete switch: changing the service selector routes 100% of traffic to the new version instantly.
-
----
-
-## Question 8 | Container Capabilities
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: hardened-pod
-  namespace: predator
-spec:
-  containers:
-  - name: secure-app
-    image: nginx:1.21
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 101
-      capabilities:
-        drop:
-        - ALL
-        add:
-        - NET_BIND_SERVICE
-    volumeMounts:
-    - name: cache-volume
-      mountPath: /var/cache/nginx
-    - name: run-volume
-      mountPath: /var/run
-    - name: conf-volume
-      mountPath: /etc/nginx/conf.d
-  volumes:
-  - name: cache-volume
-    emptyDir: {}
-  - name: run-volume
-    emptyDir: {}
-  - name: conf-volume
-    emptyDir: {}
-EOF
-```
-
-Dropping ALL and adding only `NET_BIND_SERVICE` follows least privilege; running as non-root user 101 requires writable volumes for nginx's runtime paths.
-
----
-
-## Question 9 | Deployment Rollout Control
-
-> Server: `ssh ckad9988`
-
-```bash
-# Step 1: Pause the rollout
-kubectl rollout pause deployment/rolling-app -n pounce
-
-# Step 2: Update the image (container name is nginx)
-kubectl set image deployment/rolling-app nginx=nginx:1.22 -n pounce
-
-# Step 3: Set revisionHistoryLimit
-kubectl patch deployment rolling-app -n pounce -p '{"spec":{"revisionHistoryLimit":5}}'
-
-# Step 4: Resume the rollout
-kubectl rollout resume deployment/rolling-app -n pounce
-
-# Verify
-kubectl rollout status deployment/rolling-app -n pounce
-```
-
-Pausing lets you batch changes; the rollout only starts on resume.
-
----
-
-## Question 10 | CronJob Advanced
-
-> Server: `ssh ckad9999`
-
-```bash
-# Suspend the CronJob first
-kubectl patch cronjob data-sync -n prowl -p '{"spec":{"suspend":true}}'
-
-# Add startingDeadlineSeconds and concurrencyPolicy
-kubectl patch cronjob data-sync -n prowl -p '{"spec":{"startingDeadlineSeconds":200,"concurrencyPolicy":"Forbid"}}'
-
-# Resume the CronJob
-kubectl patch cronjob data-sync -n prowl -p '{"spec":{"suspend":false}}'
-
-# Verify
-kubectl get cronjob data-sync -n prowl -o yaml | grep -E "suspend|startingDeadline|concurrency"
-```
-
-`suspend: false` re-enables scheduling, `startingDeadlineSeconds` bounds late starts, and `concurrencyPolicy: Forbid` prevents overlapping runs.
-
----
-
-## Question 11 | Service Session Affinity
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl patch service backend-svc -n claw -p '{"spec":{"sessionAffinity":"ClientIP","sessionAffinityConfig":{"clientIP":{"timeoutSeconds":3600}}}}'
-
-# Verify
-kubectl get service backend-svc -n claw -o yaml | grep -A5 sessionAffinity
-```
-
-`ClientIP` session affinity pins a client to the same pod for the timeout window (1h).
-
----
-
-## Question 12 | kubectl exec Troubleshooting
-
-> Server: `ssh ckad9988`
-
-```bash
-mkdir -p /tmp/exam/course/12
-
-# Read the nginx custom config and save it
-kubectl exec config-pod -n stalker -- cat /etc/nginx/conf.d/custom.conf > /tmp/exam/course/12/nginx-config.txt
-
-# Verify nginx is listening on port 8080 inside the container
-kubectl exec config-pod -n stalker -- curl -s localhost:8080
-```
-
-The saved file contains the `server { listen 8080; ... }` block, satisfying the content and port-8080 checks.
-
----
-
-## Question 13 | Immutable ConfigMap
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: locked-config
-  namespace: hunt
-data:
-  DB_HOST: postgres.hunt.svc
-  DB_PORT: "5432"
-  LOG_LEVEL: info
-immutable: true
-EOF
-```
-
-Immutable ConfigMaps cannot be modified after creation; to change one you must delete and recreate it.
-
----
-
-## Question 14 | Resource Metrics
-
-> Server: `ssh ckad9988`
-
-```bash
-mkdir -p /tmp/exam/course/14
-
-# Capture pod metrics (stderr included so an error still lands in the file)
-kubectl top pods -n jungle > /tmp/exam/course/14/pod-resources.txt 2>&1
-
-# Top CPU consumer
-kubectl top pods -n jungle --sort-by=cpu 2>/dev/null | head -2 | tail -1 | awk '{print $1}' > /tmp/exam/course/14/top-cpu-pod.txt
-
-# Fallback if metrics-server is not installed
-if ! kubectl top pods -n jungle >/dev/null 2>&1; then
-  echo "Metrics server not available" > /tmp/exam/course/14/pod-resources.txt
-  echo "unknown" > /tmp/exam/course/14/top-cpu-pod.txt
-fi
-```
-
-Scoring only requires the two files to exist and `pod-resources.txt` to be non-empty, so the fallback still earns full marks when metrics-server is absent.
-
----
-
-## Question 15 | Deployment Safe Rollout
-
-> Server: `ssh ckad9977`
-
-```bash
-# Configure safe rollout settings
-kubectl patch deployment safe-deploy -n fang -p '{"spec":{"minReadySeconds":30,"progressDeadlineSeconds":120}}'
-
-# Update the image (container name is nginx)
-kubectl set image deployment/safe-deploy nginx=nginx:1.22 -n fang
-
-# Watch the rollout (each pod waits minReadySeconds before being available)
-kubectl rollout status deployment/safe-deploy -n fang
-```
-
-`minReadySeconds` delays availability; `progressDeadlineSeconds` bounds how long the rollout may take before it's marked failed.
-
----
-
-## Question 16 | Projected Volume
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-aggregator
-  namespace: hunt
-spec:
-  serviceAccountName: hunt-sa
-  containers:
-  - name: aggregator
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: combined-config
-      mountPath: /etc/config
-  volumes:
-  - name: combined-config
-    projected:
-      sources:
-      - serviceAccountToken:
-          path: token
-          expirationSeconds: 3600
-      - configMap:
-          name: app-config
-EOF
-```
-
-A projected volume combines a ServiceAccount token (1h expiry) and the ConfigMap into the single mount at `/etc/config`.
-
----
-
-## Question 17 | Container Lifecycle Hook
-
-> Server: `ssh ckad9977`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: graceful-pod
-  namespace: tiger
-spec:
-  terminationGracePeriodSeconds: 30
-  containers:
-  - name: main
-    image: nginx:1.21
-    ports:
-    - containerPort: 80
-    lifecycle:
-      preStop:
-        exec:
-          command: ["/bin/sh", "-c", "nginx -s quit && sleep 5"]
-EOF
-```
-
-The `preStop` hook runs `nginx -s quit` for a graceful shutdown before SIGTERM; the grace period gives it time to finish.
-
----
-
-## Question 18 | PodDisruptionBudget
-
-> Server: `ssh ckad9999`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: critical-pdb
-  namespace: jungle
-spec:
-  minAvailable: 3
-  selector:
-    matchLabels:
-      app: critical-app
-EOF
-
-kubectl get pdb critical-pdb -n jungle
-```
-
-With `minAvailable: 3` on a 5-replica deployment, at most 2 pods can be voluntarily evicted at once. `status.expectedPods` reports 5.
-
----
-
-## Question 19 | NetworkPolicy Default Deny
-
-> Server: `ssh ckad9977`
-
-```bash
-# Step 1: default deny-all
-kubectl apply -f - <<EOF
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: default-deny-all
-  namespace: predator
-spec:
-  podSelector: {}
-  policyTypes:
-  - Ingress
-  - Egress
-EOF
-
-# Step 2: allow frontend -> backend, plus DNS egress
-kubectl apply -f - <<EOF
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-frontend-to-api
-  namespace: predator
-spec:
-  podSelector:
-    matchLabels:
-      tier: backend
-  policyTypes:
-  - Ingress
-  - Egress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          tier: frontend
-    ports:
-    - protocol: TCP
-      port: 80
-  egress:
-  - to: []
-    ports:
-    - protocol: UDP
-      port: 53
-    - protocol: TCP
-      port: 53
-EOF
-```
-
-Empty `podSelector: {}` selects all pods for the default deny. The allow policy then re-opens only frontend→backend on port 80 and DNS egress on port 53.
-
----
-
-## Question 20 | Downward API
-
-> Server: `ssh ckad9988`
-
-```bash
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: metadata-pod
-  namespace: claw
-spec:
-  containers:
-  - name: info
-    image: busybox:1.36
-    command: ["sh", "-c", "env | grep POD && env | grep NODE && sleep 3600"]
-    env:
-    - name: POD_NAME
-      valueFrom:
-        fieldRef:
-          fieldPath: metadata.name
-    - name: POD_NAMESPACE
-      valueFrom:
-        fieldRef:
-          fieldPath: metadata.namespace
-    - name: POD_IP
-      valueFrom:
-        fieldRef:
-          fieldPath: status.podIP
-    - name: NODE_NAME
-      valueFrom:
-        fieldRef:
-          fieldPath: spec.nodeName
-EOF
-```
-
-The Downward API exposes pod/node metadata via `fieldRef`.
+**Common trap:** a PVC's StorageClass and a Job's Pod template cannot be changed. Delete the Job first (its Pod holds the PVC), then the PVC, and recreate both.

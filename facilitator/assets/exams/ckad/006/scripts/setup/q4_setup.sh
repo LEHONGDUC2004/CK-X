@@ -1,5 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace pond --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-echo "Setup complete for Question 4"
+# Q4: empty namespace shards.
+kubectl delete namespace shards --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace shards >/dev/null
+rm -rf /opt/course/4 && mkdir -p /opt/course/4
 exit 0

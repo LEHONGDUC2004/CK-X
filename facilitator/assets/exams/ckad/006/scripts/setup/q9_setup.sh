@@ -1,24 +1,45 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-mkdir -p /tmp/exam/course/9/image
-cat > /tmp/exam/course/9/image/Dockerfile <<'EOF'
-FROM nginx:alpine
-LABEL maintainer="ckad-dojo"
-COPY index.html /usr/share/nginx/html/
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
-EOF
-cat > /tmp/exam/course/9/image/index.html <<'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>My App</title>
-</head>
-<body>
-    <h1>Welcome to My App v1.0</h1>
-    <p>Built with CKAD Dojo Kappa</p>
-</body>
-</html>
-EOF
-echo "Setup complete for Question 9"
+# Q9: manifests written for batch/v1beta1 and autoscaling/v2beta1.
+kubectl delete namespace legacy9 --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace legacy9 >/dev/null
+kubectl -n legacy9 create deployment api --image=nginx:1.25-alpine >/dev/null
+kubectl -n legacy9 set resources deploy/api --requests=cpu=50m >/dev/null
+rm -rf /opt/course/9 && mkdir -p /opt/course/9
+cat > /opt/course/9/cronjob.yaml <<'YAML'
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: cleaner
+  namespace: legacy9
+spec:
+  schedule: "*/30 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: cleaner
+            image: busybox:1.36
+            command: ["sh", "-c", "echo cleaned"]
+YAML
+cat > /opt/course/9/hpa.yaml <<'YAML'
+apiVersion: autoscaling/v2beta1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  namespace: legacy9
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      targetAverageUtilization: 70
+YAML
 exit 0

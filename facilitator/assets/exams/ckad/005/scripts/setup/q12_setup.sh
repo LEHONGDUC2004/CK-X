@@ -1,56 +1,8 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-mkdir -p /tmp/exam/course/12
-kubectl create namespace stalker --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-kubectl apply -f - >/dev/null 2>&1 <<'YAML' || true
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: nginx-custom-config
-  namespace: stalker
-  labels:
-    exam: ckad-simulation3
-data:
-  custom.conf: |
-    server {
-        listen 8080;
-        server_name localhost;
-
-        location / {
-            root /usr/share/nginx/html;
-            index index.html index.htm;
-        }
-    }
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-pod
-  namespace: stalker
-  labels:
-    app: config-pod
-    exam: ckad-simulation3
-spec:
-  containers:
-  - name: nginx
-    image: nginx:1.21
-    ports:
-    - containerPort: 8080
-    volumeMounts:
-    - name: nginx-config
-      mountPath: /etc/nginx/conf.d/custom.conf
-      subPath: custom.conf
-    resources:
-      requests:
-        memory: "64Mi"
-        cpu: "100m"
-      limits:
-        memory: "128Mi"
-        cpu: "200m"
-  volumes:
-  - name: nginx-config
-    configMap:
-      name: nginx-custom-config
-YAML
-echo "Setup complete for Question 12"
+# Q12: ServiceAccount reader without permissions; two Secrets in team-x.
+kubectl delete clusterrolebinding -l ckx=q12 --ignore-not-found >/dev/null 2>&1
+for ns in team-x metrics; do kubectl delete namespace $ns --ignore-not-found --wait=true >/dev/null 2>&1; kubectl create namespace $ns >/dev/null; done
+kubectl -n team-x create serviceaccount reader >/dev/null
+kubectl -n team-x create secret generic app-config --from-literal=mode=prod >/dev/null
+kubectl -n team-x create secret generic db-root --from-literal=password=r00t >/dev/null
 exit 0

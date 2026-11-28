@@ -1,5 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace stripe --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-echo "Setup complete for Question 4"
+# Q4: no node has label disk; empty namespace probes.
+kubectl label nodes --all disk- >/dev/null 2>&1
+kubectl delete namespace probes --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace probes >/dev/null
 exit 0

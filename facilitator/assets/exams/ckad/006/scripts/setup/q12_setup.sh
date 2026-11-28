@@ -1,39 +1,11 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace eddy --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-kubectl apply -f - <<'EOF' >/dev/null 2>&1 || true
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web-deploy
-  namespace: eddy
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-        - name: web
-          image: nginx:alpine
-          ports:
-            - containerPort: 8080
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc
-  namespace: eddy
-spec:
-  selector:
-    app: web
-  ports:
-    - port: 8080
-      targetPort: 8080
-EOF
-echo "Setup complete for Question 12"
+# Q12: three config files on the server; Deployment app without config.
+kubectl delete namespace appcfg --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace appcfg >/dev/null
+rm -rf /opt/course/12 && mkdir -p /opt/course/12/conf
+printf 'port=8080\nworkers=4\n' > /opt/course/12/conf/app.properties
+printf 'level=info\n' > /opt/course/12/conf/logging.properties
+printf '{"beta": false}\n' > /opt/course/12/conf/features.json
+kubectl -n appcfg create deployment app --image=busybox:1.36 -- sh -c 'exec sleep 86400' >/dev/null
+kubectl -n appcfg patch deploy app --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/name","value":"app"}]' >/dev/null
 exit 0

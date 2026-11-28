@@ -1,291 +1,667 @@
 {
-    "questions": [
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "default",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe directory `/opt/course/1/site` holds a two-stage Dockerfile that does not build.\n\n1. Fix it, keep both stages, and build the image `site:3.0`\n2. Run a container named `site` from that image in the background, with container port `80` published on host port `8081`. The root filesystem of the container must be read-only, and the container must keep running.\n\n`curl localhost:8081` must answer `site 3.0`.",
+      "concepts": [
+        "docker",
+        "multi-stage",
+        "read-only"
+      ],
+      "verification": [
         {
-            "id": "1",
-            "namespace": "fang",
-            "machineHostname": "ckad9988",
-            "question": "Create an ExternalName Service named `external-api` in namespace `fang` that:\n\n1. Type: `ExternalName`\n2. Points to external hostname: `api.external-service.com`\n\nThis allows pods to access the external service using the internal DNS name `external-api.fang.svc.cluster.local`.",
-            "concepts": ["services", "dns", "networking"],
-            "verification": [
-                { "id": "1", "description": "Service external-api exists", "verificationScriptFile": "q1_s1_validate_svc_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Service type is ExternalName", "verificationScriptFile": "q1_s2_validate_type.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "ExternalName is api.external-service.com", "verificationScriptFile": "q1_s3_validate_externalname.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Service has no ClusterIP", "verificationScriptFile": "q1_s4_validate_no_clusterip.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
+          "id": "1",
+          "description": "Image site:3.0 serves index.html with site 3.0",
+          "verificationScriptFile": "q1_s1_image.sh",
+          "expectedOutput": "0",
+          "weightage": 1
         },
         {
-            "id": "2",
-            "namespace": "default",
-            "machineHostname": "ckad9999",
-            "question": "Use `kubectl explain` to explore the Kubernetes API documentation.\n\n1. Find the full path to document the `containers` field under Pod spec.\n2. Save the complete documentation output for `pod.spec.containers.resources` to `/tmp/exam/course/2/pod-spec-fields.txt`.\n\nThe output should show all available sub-fields and their descriptions.",
-            "concepts": ["kubectl", "api-docs"],
-            "verification": [
-                { "id": "1", "description": "File /tmp/exam/course/2/pod-spec-fields.txt exists", "verificationScriptFile": "q2_s1_validate_file_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "File contains resources field documentation", "verificationScriptFile": "q2_s2_validate_file_content.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
+          "id": "2",
+          "description": "Dockerfile still has two stages",
+          "verificationScriptFile": "q1_s2_stages.sh",
+          "expectedOutput": "0",
+          "weightage": 1
         },
         {
-            "id": "3",
-            "namespace": "pounce",
-            "machineHostname": "ckad9988",
-            "question": "Create a LimitRange named `container-limits` in namespace `pounce` that sets:\n\nDefault limits for containers:\n- CPU: default `500m`, default request `100m`\n- Memory: default `256Mi`, default request `64Mi`\n\nMin/Max constraints:\n- CPU: min `50m`, max `1`\n- Memory: min `32Mi`, max `512Mi`",
-            "concepts": ["limitrange", "resources"],
-            "verification": [
-                { "id": "1", "description": "LimitRange container-limits exists", "verificationScriptFile": "q3_s1_validate_lr_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Default CPU limit is 500m", "verificationScriptFile": "q3_s2_validate_default_cpu.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Default CPU request is 100m", "verificationScriptFile": "q3_s3_validate_defaultreq_cpu.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Max memory is 512Mi", "verificationScriptFile": "q3_s4_validate_max_mem.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Min memory is 32Mi", "verificationScriptFile": "q3_s5_validate_min_mem.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "4",
-            "namespace": "stripe",
-            "machineHostname": "ckad9977",
-            "question": "Create a Job named `cleanup-job` in namespace `stripe` that:\n\n- Image: `busybox:1.36`\n- Command: `[\"sh\", \"-c\", \"echo 'Cleanup complete' && sleep 5\"]`\n- Container name: `cleanup`\n- `ttlSecondsAfterFinished`: `86400`\n- `backoffLimit`: `2`\n\nThe Job should automatically delete itself one day (86400 seconds) after completion.",
-            "concepts": ["jobs", "ttl"],
-            "verification": [
-                { "id": "1", "description": "Job cleanup-job exists", "verificationScriptFile": "q4_s1_validate_job_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Job has ttlSecondsAfterFinished=86400", "verificationScriptFile": "q4_s2_validate_ttl.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Job has backoffLimit=2", "verificationScriptFile": "q4_s3_validate_backofflimit.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Container named cleanup", "verificationScriptFile": "q4_s4_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Job uses busybox:1.36", "verificationScriptFile": "q4_s5_validate_image.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "5",
-            "namespace": "tiger",
-            "machineHostname": "ckad9999",
-            "question": "Create a Deployment named `spread-pods` in namespace `tiger` with:\n\n- Image: `nginx:1.21`\n- Replicas: `3`\n- Container name: `web`\n- Labels: `app: spread-pods`\n\nConfigure `requiredDuringSchedulingIgnoredDuringExecution` pod anti-affinity to ensure:\n\n- Pods are scheduled on different nodes (topology key: `kubernetes.io/hostname`)\n- Anti-affinity matches pods with label `app: spread-pods`\n\nNote: If the cluster has fewer nodes than replicas, some pods may remain Pending. This is expected behavior.",
-            "concepts": ["deployments", "affinity", "scheduling"],
-            "verification": [
-                { "id": "1", "description": "Deployment spread-pods exists", "verificationScriptFile": "q5_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Deployment has 3 replicas", "verificationScriptFile": "q5_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Container named web", "verificationScriptFile": "q5_s3_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Pod has label app=spread-pods", "verificationScriptFile": "q5_s4_validate_label.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Pod anti-affinity configured", "verificationScriptFile": "q5_s5_validate_antiaffinity.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Uses requiredDuringSchedulingIgnoredDuringExecution", "verificationScriptFile": "q5_s6_validate_required.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "7", "description": "Topology key is kubernetes.io/hostname", "verificationScriptFile": "q5_s7_validate_topologykey.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "6",
-            "namespace": "stalker",
-            "machineHostname": "ckad9988",
-            "question": "Create a Pod named `secure-pod` in namespace `stalker` with comprehensive security settings:\n\n- Image: `nginx:1.21`\n- Container name: `secure-nginx`\n\nPod-level security context:\n- `runAsUser`: `1000`\n- `runAsGroup`: `3000`\n- `fsGroup`: `2000`\n\nContainer-level security context:\n- `readOnlyRootFilesystem`: `true`\n- `allowPrivilegeEscalation`: `false`\n\nAdd `emptyDir` volumes to allow nginx to run with a read-only root filesystem. Mount writable volumes at `/tmp`, `/var/cache/nginx`, `/var/run`, and `/etc/nginx/conf.d`.",
-            "concepts": ["securitycontext", "pods", "volumes"],
-            "verification": [
-                { "id": "1", "description": "Pod secure-pod exists", "verificationScriptFile": "q6_s1_validate_pod_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Pod runAsUser is 1000", "verificationScriptFile": "q6_s2_validate_runasuser.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Pod runAsGroup is 3000", "verificationScriptFile": "q6_s3_validate_runasgroup.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Pod fsGroup is 2000", "verificationScriptFile": "q6_s4_validate_fsgroup.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Container has readOnlyRootFilesystem", "verificationScriptFile": "q6_s5_validate_readonlyfs.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Container has allowPrivilegeEscalation=false", "verificationScriptFile": "q6_s6_validate_privesc.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "7", "description": "EmptyDir volume mounted at /tmp", "verificationScriptFile": "q6_s7_validate_tmp_mount.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "8", "description": "Writable volumes for nginx (cache, run, conf.d)", "verificationScriptFile": "q6_s8_validate_writable_volumes.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "7",
-            "namespace": "stripe",
-            "machineHostname": "ckad9999",
-            "question": "A Deployment named `stable-blue` already exists in namespace `stripe` with its corresponding Service `web-service`.\n\nImplement a Blue-Green deployment switch:\n\n1. Create a new Deployment named `stable-green`:\n- Image: `nginx:1.22`\n- Replicas: `3`\n- Labels: `app: web-app`, `version: green`\n\n2. Update the Service `web-service` to route all traffic to the green deployment by changing the selector to match `version: green`.\n\n3. Verify the switch is complete by ensuring green pods receive traffic.\n\nNote: Blue-Green differs from Canary - it's a complete switch, not gradual.",
-            "concepts": ["deployments", "services", "blue-green"],
-            "verification": [
-                { "id": "1", "description": "Deployment stable-green exists", "verificationScriptFile": "q7_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Green deployment uses nginx:1.22", "verificationScriptFile": "q7_s2_validate_image.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Green deployment has 3 replicas", "verificationScriptFile": "q7_s3_validate_replicas.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Green pods have version=green label", "verificationScriptFile": "q7_s4_validate_version_label.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Service web-service exists", "verificationScriptFile": "q7_s5_validate_svc_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Service selector targets version=green", "verificationScriptFile": "q7_s6_validate_svc_selector.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "7", "description": "Service has green pod endpoints", "verificationScriptFile": "q7_s7_validate_endpoints.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "8",
-            "namespace": "predator",
-            "machineHostname": "ckad9977",
-            "question": "Create a Pod named `hardened-pod` in namespace `predator` with security hardening:\n\n- Image: `nginx:1.21`\n- Container name: `secure-app`\n\nSecurity Context:\n- Drop ALL capabilities\n- Add only: `NET_BIND_SERVICE`\n- Set `runAsNonRoot: true`\n- Set `runAsUser: 101` (nginx user)\n\nAdd `emptyDir` volumes at `/var/cache/nginx`, `/var/run`, and `/etc/nginx/conf.d` so nginx can start as a non-root user.",
-            "concepts": ["securitycontext", "capabilities", "pods"],
-            "verification": [
-                { "id": "1", "description": "Pod hardened-pod exists", "verificationScriptFile": "q8_s1_validate_pod_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Capabilities drop ALL", "verificationScriptFile": "q8_s2_validate_drop_all.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Capabilities add NET_BIND_SERVICE", "verificationScriptFile": "q8_s3_validate_add_cap.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "runAsNonRoot is true", "verificationScriptFile": "q8_s4_validate_runasnonroot.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "runAsUser is 101", "verificationScriptFile": "q8_s5_validate_runasuser.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Container named secure-app", "verificationScriptFile": "q8_s6_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "7", "description": "Writable volumes for nginx (cache, run)", "verificationScriptFile": "q8_s7_validate_writable_volumes.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "9",
-            "namespace": "pounce",
-            "machineHostname": "ckad9988",
-            "question": "A Deployment named `rolling-app` exists in namespace `pounce`.\n\n1. Pause the deployment rollout.\n2. Update the image to `nginx:1.22`.\n3. Set `revisionHistoryLimit` to `5`.\n4. Resume the rollout.\n\nVerify the rollout completes successfully with `kubectl rollout status`.",
-            "concepts": ["deployments", "rollout"],
-            "verification": [
-                { "id": "1", "description": "Deployment rolling-app exists", "verificationScriptFile": "q9_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Deployment uses nginx:1.22", "verificationScriptFile": "q9_s2_validate_image.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "revisionHistoryLimit is 5", "verificationScriptFile": "q9_s3_validate_history.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Deployment resumed after the update", "verificationScriptFile": "q9_s4_validate_not_paused.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Rollout to nginx:1.22 completed", "verificationScriptFile": "q9_s5_validate_rollout.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "10",
-            "namespace": "prowl",
-            "machineHostname": "ckad9999",
-            "question": "A CronJob named `data-sync` exists in namespace `prowl`. Modify it with the following settings:\n\n- `suspend`: `true` (pause the CronJob)\n- `startingDeadlineSeconds`: `200`\n- `concurrencyPolicy`: `Forbid`\n\nAfter making changes, resume the CronJob by setting `suspend: false`.\n\nThe CronJob should now never run concurrent jobs, have a 200-second deadline window, and be actively scheduling.",
-            "concepts": ["cronjobs", "jobs"],
-            "verification": [
-                { "id": "1", "description": "CronJob data-sync exists", "verificationScriptFile": "q10_s1_validate_cronjob_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "startingDeadlineSeconds is 200", "verificationScriptFile": "q10_s2_validate_deadline.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "concurrencyPolicy is Forbid", "verificationScriptFile": "q10_s3_validate_concurrency.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "CronJob resumed after the changes", "verificationScriptFile": "q10_s4_validate_suspend.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "CronJob has valid schedule", "verificationScriptFile": "q10_s5_validate_schedule.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "CronJob has container image", "verificationScriptFile": "q10_s6_validate_image.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "11",
-            "namespace": "claw",
-            "machineHostname": "ckad9977",
-            "question": "A Service named `backend-svc` exists in namespace `claw` fronting a Deployment with 3 replicas.\n\nModify the Service to enable session affinity:\n\n1. Set `sessionAffinity: ClientIP`\n2. Configure `sessionAffinityConfig.clientIP.timeoutSeconds: 3600`\n\nThis ensures requests from the same client IP are routed to the same pod for 1 hour.",
-            "concepts": ["services", "session-affinity", "networking"],
-            "verification": [
-                { "id": "1", "description": "Service backend-svc exists", "verificationScriptFile": "q11_s1_validate_svc_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Service has sessionAffinity=ClientIP", "verificationScriptFile": "q11_s2_validate_affinity.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Session timeout is 3600 seconds", "verificationScriptFile": "q11_s3_validate_timeout.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Service has selector app=backend", "verificationScriptFile": "q11_s4_validate_selector.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Service has endpoints", "verificationScriptFile": "q11_s5_validate_endpoints.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "12",
-            "namespace": "stalker",
-            "machineHostname": "ckad9988",
-            "question": "A Pod named `config-pod` exists in namespace `stalker` running nginx with a custom configuration.\n\n1. Use `kubectl exec` to read the content of `/etc/nginx/conf.d/custom.conf` inside the container.\n2. Save the configuration content to `/tmp/exam/course/12/nginx-config.txt`.\n3. Verify nginx is listening on port `8080` by running `curl localhost:8080` inside the container.",
-            "concepts": ["kubectl", "troubleshooting", "exec"],
-            "verification": [
-                { "id": "1", "description": "Pod config-pod exists", "verificationScriptFile": "q12_s1_validate_pod_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "File /tmp/exam/course/12/nginx-config.txt exists", "verificationScriptFile": "q12_s2_validate_file_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "File contains nginx configuration", "verificationScriptFile": "q12_s3_validate_file_content.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Configuration shows port 8080", "verificationScriptFile": "q12_s4_validate_port.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "13",
-            "namespace": "hunt",
-            "machineHostname": "ckad9999",
-            "question": "Create a ConfigMap named `locked-config` in namespace `hunt` that:\n\n1. Contains the following data:\n- `DB_HOST`: `postgres.hunt.svc`\n- `DB_PORT`: `5432`\n- `LOG_LEVEL`: `info`\n\n2. Is immutable (cannot be modified after creation).\n\nHint: Use the `immutable: true` field.",
-            "concepts": ["configmaps", "immutable"],
-            "verification": [
-                { "id": "1", "description": "ConfigMap locked-config exists", "verificationScriptFile": "q13_s1_validate_cm_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "ConfigMap has DB_HOST=postgres.hunt.svc", "verificationScriptFile": "q13_s2_validate_db_host.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "ConfigMap has DB_PORT=5432", "verificationScriptFile": "q13_s3_validate_db_port.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "ConfigMap is immutable", "verificationScriptFile": "q13_s4_validate_immutable.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "14",
-            "namespace": "jungle",
-            "machineHostname": "ckad9988",
-            "question": "Use `kubectl top` to analyze resource usage:\n\n1. Get the CPU and memory usage of all pods in namespace `jungle`.\n2. Save the output to `/tmp/exam/course/14/pod-resources.txt`.\n3. Identify the pod consuming the most CPU and write its name to `/tmp/exam/course/14/top-cpu-pod.txt`.\n\nNote: `kubectl top` needs metrics-server. Without it the command returns an error; scoring does not depend on live metrics, only that the output files exist and have content.",
-            "concepts": ["kubectl", "metrics", "observability"],
-            "verification": [
-                { "id": "1", "description": "File /tmp/exam/course/14/pod-resources.txt exists", "verificationScriptFile": "q14_s1_validate_resources_file.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "File has content", "verificationScriptFile": "q14_s2_validate_file_content.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "File /tmp/exam/course/14/top-cpu-pod.txt exists", "verificationScriptFile": "q14_s3_validate_topcpu_file.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "15",
-            "namespace": "fang",
-            "machineHostname": "ckad9977",
-            "question": "A Deployment named `safe-deploy` exists in namespace `fang`.\n\nConfigure it for safe rollouts:\n\n- `minReadySeconds`: `30`\n- `progressDeadlineSeconds`: `120`\n\nUpdate the image to `nginx:1.22` and verify the rollout respects the minReadySeconds delay.",
-            "concepts": ["deployments", "rollout"],
-            "verification": [
-                { "id": "1", "description": "Deployment safe-deploy exists", "verificationScriptFile": "q15_s1_validate_deploy_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "minReadySeconds is 30", "verificationScriptFile": "q15_s2_validate_minready.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "progressDeadlineSeconds is 120", "verificationScriptFile": "q15_s3_validate_progressdeadline.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Deployment uses nginx:1.22", "verificationScriptFile": "q15_s4_validate_image.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Deployment is available", "verificationScriptFile": "q15_s5_validate_available.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "16",
-            "namespace": "hunt",
-            "machineHostname": "ckad9999",
-            "question": "A ServiceAccount `hunt-sa` and ConfigMap `app-config` already exist in namespace `hunt`.\n\nCreate a Pod named `config-aggregator` that uses a projected volume combining:\n\n1. A ServiceAccount token with 1 hour expiration (3600 seconds)\n2. The existing ConfigMap `app-config`\n\nSpecs:\n- Image: `busybox:1.36`\n- Command: `[\"sleep\", \"3600\"]`\n- Container name: `aggregator`\n- Volume name: `combined-config`\n- Mount path: `/etc/config`\n\nThe projected volume should expose both the token and ConfigMap at the same mount path.",
-            "concepts": ["volumes", "projected", "serviceaccounts"],
-            "verification": [
-                { "id": "1", "description": "Pod config-aggregator is running", "verificationScriptFile": "q16_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Container named aggregator", "verificationScriptFile": "q16_s2_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Projected volume combined-config exists", "verificationScriptFile": "q16_s3_validate_projected.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Projected volume has serviceAccountToken", "verificationScriptFile": "q16_s4_validate_token.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Projected volume has configMap", "verificationScriptFile": "q16_s5_validate_configmap.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Volume mounted at /etc/config", "verificationScriptFile": "q16_s6_validate_mountpath.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "17",
-            "namespace": "tiger",
-            "machineHostname": "ckad9977",
-            "question": "Create a Pod named `graceful-pod` in namespace `tiger` with a graceful shutdown mechanism:\n\n- Image: `nginx:1.21`\n- Container name: `main`\n\nAdd a `preStop` lifecycle hook that:\n- Executes: `/bin/sh -c \"nginx -s quit && sleep 5\"`\n- Allows nginx to finish handling requests before termination\n\nAlso set `terminationGracePeriodSeconds: 30` at pod level.",
-            "concepts": ["lifecycle", "pods", "hooks"],
-            "verification": [
-                { "id": "1", "description": "Pod graceful-pod exists", "verificationScriptFile": "q17_s1_validate_pod_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Container named main", "verificationScriptFile": "q17_s2_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Container has preStop hook", "verificationScriptFile": "q17_s3_validate_prestop.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "preStop hook gracefully stops nginx", "verificationScriptFile": "q17_s4_validate_prestop_cmd.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "terminationGracePeriodSeconds is 30", "verificationScriptFile": "q17_s5_validate_grace.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "18",
-            "namespace": "jungle",
-            "machineHostname": "ckad9999",
-            "question": "A Deployment named `critical-app` with 5 replicas exists in namespace `jungle`.\n\nCreate a PodDisruptionBudget named `critical-pdb` that:\n\n1. Targets pods with label `app: critical-app`\n2. Ensures at least 3 pods are always available during voluntary disruptions\n3. Uses `minAvailable: 3`\n\nVerify the PDB is correctly applied with `kubectl get pdb`.",
-            "concepts": ["pdb", "availability"],
-            "verification": [
-                { "id": "1", "description": "PodDisruptionBudget critical-pdb exists", "verificationScriptFile": "q18_s1_validate_pdb_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "PDB has minAvailable=3", "verificationScriptFile": "q18_s2_validate_minavailable.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "PDB targets app=critical-app", "verificationScriptFile": "q18_s3_validate_selector.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "PDB uses policy/v1 API", "verificationScriptFile": "q18_s4_validate_apiversion.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "PDB does not set maxUnavailable (uses minAvailable)", "verificationScriptFile": "q18_s5_validate_no_maxunavailable.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "PDB tracks expected pods (5)", "verificationScriptFile": "q18_s6_validate_expectedpods.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "19",
-            "namespace": "predator",
-            "machineHostname": "ckad9977",
-            "question": "Implement a default deny network security model in namespace `predator`:\n\n1. Create NetworkPolicy `default-deny-all` that:\n- Applies to all pods in the namespace\n- Denies all ingress and egress traffic by default\n\n2. Create NetworkPolicy `allow-frontend-to-api` that:\n- Applies to pods with label `tier: backend`\n- Allows ingress from pods with label `tier: frontend` on port `80`\n- Allows egress to DNS (port `53` UDP/TCP)\n\nTest by verifying frontend pods can reach backend pods, but not external services.",
-            "concepts": ["networkpolicy", "networking", "security"],
-            "verification": [
-                { "id": "1", "description": "NetworkPolicy default-deny-all exists", "verificationScriptFile": "q19_s1_validate_deny_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "default-deny-all applies to all pods", "verificationScriptFile": "q19_s2_validate_deny_selector.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "default-deny-all denies Ingress", "verificationScriptFile": "q19_s3_validate_deny_ingress.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "default-deny-all denies Egress", "verificationScriptFile": "q19_s4_validate_deny_egress.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "NetworkPolicy allow-frontend-to-api exists", "verificationScriptFile": "q19_s5_validate_allow_exists.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "allow policy targets tier=backend", "verificationScriptFile": "q19_s6_validate_allow_selector.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "7", "description": "allow policy allows from tier=frontend", "verificationScriptFile": "q19_s7_validate_allow_from.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
-        },
-        {
-            "id": "20",
-            "namespace": "claw",
-            "machineHostname": "ckad9988",
-            "question": "Create a Pod named `metadata-pod` in namespace `claw` that exposes pod metadata as environment variables:\n\n- `POD_NAME` from `metadata.name`\n- `POD_NAMESPACE` from `metadata.namespace`\n- `POD_IP` from `status.podIP`\n- `NODE_NAME` from `spec.nodeName`\n\nSpecs:\n- Image: `busybox:1.36`\n- Command: `[\"sh\", \"-c\", \"env | grep POD && env | grep NODE && sleep 3600\"]`\n- Container name: `info`",
-            "concepts": ["downward-api", "pods", "env"],
-            "verification": [
-                { "id": "1", "description": "Pod metadata-pod is running", "verificationScriptFile": "q20_s1_validate_pod_running.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "2", "description": "Pod has POD_NAME env var", "verificationScriptFile": "q20_s2_validate_pod_name_env.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "3", "description": "Pod has POD_NAMESPACE env var", "verificationScriptFile": "q20_s3_validate_pod_namespace_env.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "4", "description": "Pod has POD_IP env var", "verificationScriptFile": "q20_s4_validate_pod_ip_env.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "5", "description": "Pod has NODE_NAME env var", "verificationScriptFile": "q20_s5_validate_node_name_env.sh", "expectedOutput": "0", "weightage": 1 },
-                { "id": "6", "description": "Container named info", "verificationScriptFile": "q20_s6_validate_container_name.sh", "expectedOutput": "0", "weightage": 1 }
-            ]
+          "id": "3",
+          "description": "Container site runs read-only on port 8081 and answers site 3.0",
+          "verificationScriptFile": "q1_s3_run.sh",
+          "expectedOutput": "0",
+          "weightage": 2
         }
-    ]
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "ledger",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nStatefulSet `ledger` in namespace `ledger` runs 3 Pods with image `nginx:1.25-alpine`.\n\nChange its image to `nginx:1.26-alpine`, but for now only Pod `ledger-2` may run the new version. `ledger-0` and `ledger-1` must keep running `nginx:1.25-alpine`. Do not delete Pods by hand.",
+      "concepts": [
+        "statefulsets",
+        "rolling-update",
+        "partition"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Rolling update of ledger is partitioned at ordinal 2",
+          "verificationScriptFile": "q2_s1_partition.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only ledger-2 runs nginx:1.26-alpine, all 3 ready",
+          "verificationScriptFile": "q2_s2_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "sidecar",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployment `app` in namespace `sidecar` has two containers. Container `main` fails at startup because container `proxy` is not ready yet.\n\nChange the Deployment so that:\n\n- `proxy` starts before `main`, keeps running for the whole life of the Pod, and is restarted if it stops\n- `main` starts only once `proxy` accepts connections on port `8080`\n- `main` never restarts\n\nKeep the commands of both containers as they are.",
+      "concepts": [
+        "multi-container",
+        "native-sidecar",
+        "startup-probe"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "proxy is a native sidecar (init container with restartPolicy Always)",
+          "verificationScriptFile": "q3_s1_sidecar.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "main starts after proxy accepts connections and does not restart",
+          "verificationScriptFile": "q3_s2_order.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "probes",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\n1. Label the worker node of this cluster (the node that is not the control plane) with `disk=ssd`\n2. In namespace `probes`, create a DaemonSet `node-probe` (image `busybox:1.36`) whose Pods run only on nodes labeled `disk=ssd`\n3. Each Pod prints `probe on <node>` once, where `<node>` is the name of the node it runs on, and then keeps running. The node name must come from the Pod's own spec; do not type it in.",
+      "concepts": [
+        "daemonsets",
+        "node-labels",
+        "downward-api"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only the worker node has label disk=ssd",
+          "verificationScriptFile": "q4_s1_label.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "DaemonSet node-probe selects disk=ssd and runs one Pod on the worker",
+          "verificationScriptFile": "q4_s2_ds.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Pods print the node name taken from spec.nodeName",
+          "verificationScriptFile": "q4_s3_log.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "billing",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `billing` in namespace `billing` was changed several times and does not work any more.\n\n1. Roll it back to the most recent revision that works\n2. Write the number of that revision, as the rollout history showed it before your rollback, to `/opt/course/5/revision.txt`",
+      "concepts": [
+        "deployments",
+        "rollback",
+        "rollout-history"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "billing runs the last working revision (nginx:1.26-alpine, default command)",
+          "verificationScriptFile": "q5_s1_rollback.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "revision.txt names the last working revision",
+          "verificationScriptFile": "q5_s2_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "team-b",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nThe Helm repository `course` is already configured. Exactly one release in this cluster still runs chart `api` version `0.1.0`.\n\nUpgrade that release to chart version `0.2.0` and set the additional value `podLabels.version=v2`. The release must keep all other values it was installed with. Do not change any other release.",
+      "concepts": [
+        "helm",
+        "upgrade",
+        "reuse-values"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The old release runs chart api-0.2.0 with its values plus podLabels.version=v2",
+          "verificationScriptFile": "q6_s1_release.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Its Deployment runs nginx:1.26-alpine",
+          "verificationScriptFile": "q6_s2_rollout.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "The other releases are unchanged",
+          "verificationScriptFile": "q6_s3_others.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "rollout",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nThe latest rollout of Deployment `catalog` in namespace `rollout` never finishes.\n\n1. Bring the Deployment back to the version that worked\n2. From now on, Kubernetes must report a rollout of `catalog` as failed when it makes no progress for `60` seconds\n3. Write the revision number of the broken rollout to `/opt/course/7/broken.txt`",
+      "concepts": [
+        "deployments",
+        "rollout",
+        "progress-deadline"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "catalog runs nginx:1.25-alpine again, rollout complete",
+          "verificationScriptFile": "q7_s1_restored.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "progressDeadlineSeconds is 60",
+          "verificationScriptFile": "q7_s2_deadline.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "broken.txt names the broken revision",
+          "verificationScriptFile": "q7_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "slowapi",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe Pods of Deployment `slowapi` in namespace `slowapi` are restarted all the time, although the application works.\n\nFind the cause and fix it. Do not change the application, keep the liveness probe and its path.",
+      "concepts": [
+        "probes",
+        "liveness",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Liveness probe keeps its path and waits long enough for the answer",
+          "verificationScriptFile": "q8_s1_probe.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "New Pods run 60s without a restart",
+          "verificationScriptFile": "q8_s2_stable.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "importer",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployment `importer` in namespace `importer` keeps crashing.\n\n1. Write the exit code of its crashed container to `/opt/course/9/exit-code.txt`\n2. Fix the Deployment with what already exists in the namespace. Its logs must then show `import ok`.",
+      "concepts": [
+        "debugging",
+        "exit-codes",
+        "configmaps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "exit-code.txt holds the exit code of the crashed container",
+          "verificationScriptFile": "q9_s1_code.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "importer takes SOURCE_URL from ConfigMap importer-config and runs",
+          "verificationScriptFile": "q9_s2_fixed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "data-a",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\n1. Among all Pods in the namespaces that have the label `team=data`, find the Pod that uses the most memory. Write it as `<namespace>/<pod>` to `/opt/course/10/top.txt`\n2. Write the logs of container `worker` of that Pod to `/opt/course/10/worker.log`",
+      "concepts": [
+        "kubectl-top",
+        "logs",
+        "namespaces"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "top.txt names the Pod with the highest memory use in team=data namespaces",
+          "verificationScriptFile": "q10_s1_top.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "worker.log holds the logs of its worker container",
+          "verificationScriptFile": "q10_s2_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "namespace": "hardened",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nHarden Deployment `secure-web` in namespace `hardened`. Container `nginx` must:\n\n- run as user `101` and group `101`\n- be refused by Kubernetes if it would run as root\n- have a read-only root filesystem\n- not be able to gain more privileges than its parent process\n- have all Linux capabilities dropped\n\nThe Pods must still answer on port `8080`.",
+      "concepts": [
+        "security-context",
+        "read-only-root",
+        "capabilities"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Container nginx has the required security settings",
+          "verificationScriptFile": "q11_s1_context.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pods run as 101:101 and answer on 8080",
+          "verificationScriptFile": "q11_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "namespace": "team-x",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nServiceAccount `reader` in namespace `team-x` needs exactly these permissions, and nothing more:\n\n- read (`get`) the Secret `app-config` in namespace `team-x`, but no other Secret, and not list Secrets\n- `create` ConfigMaps in namespace `team-x`\n- `list` Pods in namespace `metrics`\n\nDo not use ClusterRoleBindings.",
+      "concepts": [
+        "rbac",
+        "resource-names",
+        "serviceaccounts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "reader may get only Secret app-config and create ConfigMaps in team-x",
+          "verificationScriptFile": "q12_s1_teamx.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "reader may list Pods in metrics, without ClusterRoleBindings",
+          "verificationScriptFile": "q12_s2_metrics.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "batch-limits",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nCreating the Pod from `/opt/course/13/pod.yaml` in namespace `batch-limits` fails.\n\nChange only the `resources` in that file so that the Pod gets the **highest** CPU and memory limits the namespace allows, with requests as **low** as the namespace allows for those limits. Then create the Pod from the file. Do not change anything else in the namespace.",
+      "concepts": [
+        "limit-ranges",
+        "resources"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Pod batch-runner runs with the highest allowed limits",
+          "verificationScriptFile": "q13_s1_limits.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Requests are the lowest allowed for those limits",
+          "verificationScriptFile": "q13_s2_requests.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "pod.yaml holds the same resources; LimitRange unchanged",
+          "verificationScriptFile": "q13_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "notify",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `notifier` in namespace `notify` reads its credentials from Secret `smtp`, but its Pods never see changes of the Secret.\n\n1. Change the value of key `password` in Secret `smtp` to `n3w-pass`\n2. Change the Deployment so that its Pods see future changes of Secret `smtp` without being restarted. Every key of the Secret must still be a file in `/etc/smtp/` (for example `/etc/smtp/password`).",
+      "concepts": [
+        "secrets",
+        "volumes",
+        "subpath"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Secret smtp has password n3w-pass",
+          "verificationScriptFile": "q14_s1_value.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Secret smtp is mounted as a directory at /etc/smtp",
+          "verificationScriptFile": "q14_s2_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "A new key of Secret smtp appears in the running Pod",
+          "verificationScriptFile": "q14_s3_update.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "tokens",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployments `api` and `worker` in namespace `tokens` both run as ServiceAccount `restricted`.\n\n1. ServiceAccount `restricted` must not mount its API token into Pods by default\n2. The Pods of `worker` must not have a token\n3. The Pods of `api` must still get the token at the default path. Do not create another ServiceAccount.",
+      "concepts": [
+        "serviceaccounts",
+        "automount",
+        "tokens"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ServiceAccount restricted does not automount its token",
+          "verificationScriptFile": "q15_s1_sa.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "worker Pods have no token",
+          "verificationScriptFile": "q15_s2_worker.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "api Pods still get the token, set on the Pod",
+          "verificationScriptFile": "q15_s3_api.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "storefront",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nThe shop in namespace `storefront` is published by Ingress `storefront` (host `shop.local`). The `frontend` Pods serve `/` and forward `/api/` to the `api` Pods. Nothing works.\n\nFind and fix all problems, so that `curl -H 'Host: shop.local' http://traefik.kube-system/api/items` from any Pod answers `items-ok`.\n\n- Do not change the ConfigMaps or the Ingress\n- NetworkPolicy `api-allow` must stay in place: only the frontend Pods may reach the api Pods",
+      "concepts": [
+        "troubleshooting",
+        "services",
+        "ingress",
+        "network-policies"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service api selects the api Pods",
+          "verificationScriptFile": "q16_s1_api_svc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Service frontend reaches the frontend Pods",
+          "verificationScriptFile": "q16_s2_front_svc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The frontend Pods, and only they, reach the api Pods",
+          "verificationScriptFile": "q16_s3_policy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "shop.local/api/items answers items-ok",
+          "verificationScriptFile": "q16_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "namespace": "orders",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nDeployment `orders` in namespace `orders` should run 2 ready Pods, but none of them starts.\n\nFind and fix all problems. The application must:\n\n- run as a non-root user, enforced by Kubernetes\n- get the environment variable `DB_HOST` from ConfigMap `orders-config`\n- find its certificate files in `/etc/tls`\n\nDo not create, change or delete ConfigMaps or Secrets, and do not remove security settings.",
+      "concepts": [
+        "troubleshooting",
+        "configmaps",
+        "secrets",
+        "security-context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "DB_HOST comes from the existing key of ConfigMap orders-config",
+          "verificationScriptFile": "q17_s1_env.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "/etc/tls comes from the existing certificate Secret",
+          "verificationScriptFile": "q17_s2_tls.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Pods run as a non-root user with runAsNonRoot kept",
+          "verificationScriptFile": "q17_s3_user.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "2 Pods ready with DB_HOST, certificate and non-root user",
+          "verificationScriptFile": "q17_s4_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "namespace": "edge",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nPod `client` in namespace `edge` must reach Service `api` in namespace `core`: `curl http://api.core` in Pod `client` must answer `core-api-ok`. It does not.\n\nFind and fix all problems. Both NetworkPolicies must stay in place and keep restricting traffic:\n\n- `client` may only talk to the api Pods and resolve DNS names\n- the api Pods may only be reached from namespace `edge`",
+      "concepts": [
+        "troubleshooting",
+        "network-policies",
+        "dns",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service api has a ready endpoint on port 8080",
+          "verificationScriptFile": "q18_s1_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The api Pods accept client from namespace edge, and only from there",
+          "verificationScriptFile": "q18_s2_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "client can resolve DNS names while its egress stays restricted",
+          "verificationScriptFile": "q18_s3_dns.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "curl http://api.core in client answers core-api-ok",
+          "verificationScriptFile": "q18_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "namespace": "checkout",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nNamespace `checkout` runs version blue (Deployment `checkout-blue`). Switch it to version green (Deployment `checkout-green`):\n\n- `checkout-green` runs 3 ready Pods that answer `green`\n- Service `checkout` sends traffic only to the green Pods\n- after the switch, `checkout-blue` is scaled to 0\n\nFind and fix whatever stands in the way. Do not change the ConfigMaps.",
+      "concepts": [
+        "troubleshooting",
+        "blue-green",
+        "probes",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "checkout-green mounts its ConfigMap with existing keys",
+          "verificationScriptFile": "q19_s1_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "checkout-green readiness probe checks the port nginx listens on",
+          "verificationScriptFile": "q19_s2_probe.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Service checkout selects only the green Pods",
+          "verificationScriptFile": "q19_s3_selector.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "green runs 3 ready Pods, blue 0, all traffic answers green",
+          "verificationScriptFile": "q19_s4_switch.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "namespace": "reports",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nJob `nightly-report` in namespace `reports` must complete successfully and write its report to the PersistentVolumeClaim `report-data`. It never finishes.\n\nFind and fix all problems. Keep the names of the Job, the PVC and the Secret, and do not change the content of Secret `report-creds`.",
+      "concepts": [
+        "troubleshooting",
+        "jobs",
+        "persistent-volume-claims",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PVC report-data uses an existing StorageClass",
+          "verificationScriptFile": "q20_s1_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "TOKEN comes from the existing key of Secret report-creds",
+          "verificationScriptFile": "q20_s2_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The Job command runs with a shell that exists in the image",
+          "verificationScriptFile": "q20_s3_command.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "Job completed and wrote the report to the PVC",
+          "verificationScriptFile": "q20_s4_done.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    }
+  ]
 }

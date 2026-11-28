@@ -1,27 +1,26 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace rapids --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-kubectl apply -f - <<'EOF' >/dev/null 2>&1 || true
+# Q10: the container fills ~50MB of memory with a 32Mi limit.
+kubectl delete namespace oom --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace oom >/dev/null
+rm -rf /opt/course/10 && mkdir -p /opt/course/10
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: api-deploy
-  namespace: rapids
+metadata: {name: cache-warm, namespace: oom}
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: api-deploy
+    matchLabels: {app: cache-warm}
   template:
     metadata:
-      labels:
-        app: api-deploy
+      labels: {app: cache-warm}
     spec:
       containers:
-        - name: api
-          image: nginx:alpine
-          ports:
-            - containerPort: 8080
-EOF
-echo "Setup complete for Question 10"
+      - name: warm
+        image: busybox:1.36
+        command: ["sh", "-c", "x=$(head -c 50000000 /dev/zero | tr '\\0' a); echo warmed; exec sleep 86400"]
+        resources:
+          requests: {memory: 16Mi}
+          limits: {memory: 32Mi}
+YAML
 exit 0
