@@ -33,11 +33,11 @@
     {
       "id": "ckad-004",
       "assetPath": "assets/exams/ckad/004",
-      "name": "04 · CKAD Simulation 2 - Dojo Byakko · [Medium]",
+      "name": "04 · CKAD Real-Exam Simulation 4 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
-      "description": "Full CKAD exam simulation (Tigre Blanc de l'Ouest) with 20 exam-style tasks covering pods, volumes, security, networking, deployments, multi container, scheduling. Worth 106 points; passing tasks are graded on the live cluster.",
+      "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
       "warmUpTimeInSeconds": 260,
-      "difficulty": "Medium",
+      "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
     {

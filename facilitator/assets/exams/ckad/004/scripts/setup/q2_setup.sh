@@ -1,5 +1,5 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace zeus --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-echo "Setup complete for Question 2"
+# Q2: empty namespace docs.
+kubectl delete namespace docs --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace docs >/dev/null
 exit 0

@@ -1,5 +1,5 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace hades --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-echo "Setup complete for Question 3"
+# Q3: empty namespace shared.
+kubectl delete namespace shared --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace shared >/dev/null
 exit 0

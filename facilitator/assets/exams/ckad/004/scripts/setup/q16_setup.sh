@@ -1,5 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-kubectl create namespace athena --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1 || true
-echo "Setup complete for Question 16"
+# Q16: empty namespace private.
+kubectl delete namespace private --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace private >/dev/null
+for _ in $(seq 1 20); do kubectl get serviceaccount default -n private >/dev/null 2>&1 && break; sleep 1; done
 exit 0

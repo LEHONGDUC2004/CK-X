@@ -1,610 +1,500 @@
-# CKAD Simulation 2 — Answers
+# CKAD-004 Real-Exam Simulation 4 — Answers
 
-*Dojo Byakko 🐯 — Tigre Blanc de l'Ouest*
-*「白虎は精密に打つ」 - Le tigre frappe avec précision*
+19 tasks, 100%, weighted like the CKAD curriculum: Design & Build 20, Deployment 20, Observability & Maintenance 15, Environment/Configuration/Security 25, Services & Networking 20. Pass mark of the real exam: 66%.
 
-This document contains reference solutions for all 20 questions. Each question is solved on the instance it names (`ssh` to it; that server's cluster is its only context); student files live under `/tmp/exam/...` on that server.
+Every task names its server. Run `ssh <server>` first: each server has its own cluster.
 
 ---
 
-## Question 1 | Ingress with Path-Based Routing
+## Question 1: CronJob with deadlines and a manual run (5%)
 
 > Server: `ssh ckad9977`
-
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: path-ingress
-  namespace: poseidon
-spec:
-  rules:
-  - http:
-      paths:
-      - path: /api
-        pathType: Prefix
-        backend:
-          service:
-            name: api-svc
-            port:
-              number: 8080
-      - path: /web
-        pathType: Prefix
-        backend:
-          service:
-            name: web-svc
-            port:
-              number: 80
-```
-
----
-
-## Question 2 | Pod with Anti-Affinity
-
-> Server: `ssh ckad9999`
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: titan-alpha
-  namespace: zeus
-  labels:
-    app: titan
-spec:
-  affinity:
-    podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 100
-        podAffinityTerm:
-          labelSelector:
-            matchLabels:
-              app: titan
-          topologyKey: kubernetes.io/hostname
-  containers:
-  - name: nginx
-    image: nginx:1.21
-```
 
 ```bash
-kubectl apply -f titan-alpha.yaml
-```
-
----
-
-## Question 3 | Pod with Token Projection
-
-> Server: `ssh ckad9977`
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: token-pod
-  namespace: hades
-spec:
-  containers:
-  - name: app
-    image: nginx:1.21
-    volumeMounts:
-    - name: token-volume
-      mountPath: /var/run/secrets/tokens
-  volumes:
-  - name: token-volume
-    projected:
-      sources:
-      - serviceAccountToken:
-          audience: api
-          expirationSeconds: 3600
-          path: token
-```
-
----
-
-## Question 4 | Ambassador Pattern - Sidecar Proxy
-
-> Server: `ssh ckad9988`
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: ambassador-pod
-  namespace: olympus
-spec:
-  initContainers:
-  - name: proxy
-    image: envoyproxy/envoy:v1.28-latest
-    restartPolicy: Always
-    env:
-    - name: ENVOY_UID
-      value: "0"
-  containers:
-  - name: app
-    image: nginx:1.21
-    ports:
-    - containerPort: 80
-```
-
-`proxy` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it. Listing it under `containers` (the older pattern) also works and is graded the same.
-
----
-
-## Question 5 | CronJob with Concurrency Policy
-
-> Server: `ssh ckad9977`
-
-```yaml
+kubectl apply -f - <<'YAML'
 apiVersion: batch/v1
 kind: CronJob
-metadata:
-  name: scheduled-task
-  namespace: ares
+metadata: {name: cleanup, namespace: ops}
 spec:
-  schedule: "*/5 * * * *"
+  schedule: "30 1 * * 1"
   concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
+      activeDeadlineSeconds: 60
       template:
         spec:
+          restartPolicy: Never
           containers:
-          - name: task
+          - name: cleanup
             image: busybox:1.36
-            command: ["sh", "-c", "echo Task executed at $(date)"]
-          restartPolicy: OnFailure
+            command: ["sh", "-c", "echo cleanup done"]
+YAML
+kubectl -n ops create job cleanup-now --from=cronjob/cleanup
+kubectl -n ops wait --for=condition=complete job/cleanup-now --timeout=90s
 ```
+
+**Common trap:** `concurrencyPolicy` left at the default `Allow`, or a Job created by hand instead of `kubectl create job --from=cronjob/cleanup`. `startingDeadlineSeconds` belongs to the CronJob spec, `activeDeadlineSeconds` to the Job template.
 
 ---
 
-## Question 6 | ConfigMap from Multiple Sources
+## Question 2: Init container and the Downward API (5%)
 
 > Server: `ssh ckad9999`
 
 ```bash
-# Create ConfigMap with literals
-kubectl create configmap app-config -n athena \
-  --from-literal=LOG_LEVEL=debug \
-  --from-literal=MAX_CONNECTIONS=100
+kubectl apply -f - <<'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: docs, namespace: docs}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: docs}}
+  template:
+    metadata: {labels: {app: docs}}
+    spec:
+      volumes: [{name: html, emptyDir: {}}]
+      initContainers:
+      - name: render
+        image: busybox:1.36
+        env:
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        command: ["sh", "-c", "echo \"served by $POD_NAME\" > /work/index.html"]
+        volumeMounts: [{name: html, mountPath: /work}]
+      containers:
+      - name: web
+        image: nginx:1.25-alpine
+        volumeMounts: [{name: html, mountPath: /usr/share/nginx/html}]
+YAML
+kubectl -n docs rollout status deploy/docs --timeout=120s
+```
 
-# Create Pod that mounts ConfigMap
-cat <<EOF | kubectl apply -f -
+**Common trap:** `echo served by $HOSTNAME` prints the same text, but the task asks for the Downward API (`fieldRef: metadata.name`). Read every requirement, not only the expected output.
+
+---
+
+## Question 3: One claim, a writer and a read-only reader (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: shared-pvc, namespace: shared}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 100Mi}}
+---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: config-reader
-  namespace: athena
+metadata: {name: writer, namespace: shared}
 spec:
+  volumes: [{name: data, persistentVolumeClaim: {claimName: shared-pvc}}]
+  containers:
+  - name: writer
+    image: busybox:1.36
+    command: ["sh", "-c", "while true; do date >> /data/log.txt; sleep 5; done"]
+    volumeMounts: [{name: data, mountPath: /data}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: reader, namespace: shared}
+spec:
+  volumes: [{name: data, persistentVolumeClaim: {claimName: shared-pvc}}]
   containers:
   - name: reader
     image: busybox:1.36
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: config-volume
-      mountPath: /etc/config
-  volumes:
-  - name: config-volume
-    configMap:
-      name: app-config
-EOF
+    command: ["tail", "-f", "/in/log.txt"]
+    volumeMounts: [{name: data, mountPath: /in, readOnly: true}]
+YAML
+kubectl -n shared wait --for=condition=Ready pod/writer pod/reader --timeout=120s
 ```
+
+**Common trap:** forgetting `readOnly: true` on the reader's `volumeMount`. Both Pods share one node here, which is why `ReadWriteOnce` works.
 
 ---
 
-## Question 7 | Pod Disruption Budget
+## Question 4: Turn a Pod into a Deployment (5%)
 
 > Server: `ssh ckad9977`
-
-```yaml
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: app-pdb
-  namespace: hera
-spec:
-  minAvailable: 2
-  selector:
-    matchLabels:
-      app: critical
-```
-
----
-
-## Question 8 | Job with Backoff Limit
-
-> Server: `ssh ckad9988`
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: retry-job
-  namespace: artemis
-spec:
-  backoffLimit: 3
-  template:
-    spec:
-      containers:
-      - name: job
-        image: busybox:1.36
-        command: ["sh", "-c", "exit 1"]
-      restartPolicy: Never
-```
-
----
-
-## Question 9 | ExternalName Service
-
-> Server: `ssh ckad9999`
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-api
-  namespace: hermes
-spec:
-  type: ExternalName
-  externalName: api.external-service.com
-```
 
 ```bash
-kubectl apply -f external-api.yaml
-```
-
----
-
-## Question 10 | Deployment with Annotations
-
-> Server: `ssh ckad9977`
-
-```yaml
+cat > /opt/course/4/deploy.yaml <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: annotated-app
-  namespace: olympus
-  annotations:
-    kubernetes.io/change-cause: "Initial deployment"
+  name: ledger-api
+  namespace: fin
+  labels:
+    app: ledger-api
+    tier: backend
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
-      app: annotated-app
+      app: ledger-api
+      tier: backend
   template:
     metadata:
       labels:
-        app: annotated-app
-      annotations:
-        prometheus.io/scrape: "true"
+        app: ledger-api
+        tier: backend
     spec:
       containers:
-      - name: web
-        image: nginx:1.21
+      - name: api
+        image: nginx:1.25-alpine
+        ports:
+        - name: http
+          containerPort: 80
+        env:
+        - name: LEDGER_MODE
+          value: strict
+        - name: LEDGER_REGION
+          value: eu-west
+YAML
+kubectl apply -f /opt/course/4/deploy.yaml
+kubectl -n fin delete pod ledger-api --wait=false
+kubectl -n fin rollout status deploy/ledger-api --timeout=120s
 ```
+
+**Common trap:** leaving the old Pod running: it keeps the same labels, so the Service sends traffic to 4 Pods instead of the 3 managed ones. Fastest route: `kubectl create deployment --dry-run=client -o yaml`, then copy labels, env and port from the Pod.
 
 ---
 
-## Question 11 | LimitRange Configuration
+## Question 5: Canary by replica count (6%)
 
 > Server: `ssh ckad9999`
 
-```yaml
-# LimitRange
-apiVersion: v1
-kind: LimitRange
-metadata:
-  name: resource-limits
-  namespace: apollo
-spec:
-  limits:
-  - type: Container
-    default:
-      cpu: 500m
-      memory: 256Mi
-    defaultRequest:
-      cpu: 100m
-      memory: 64Mi
----
-# Pod (will get defaults from LimitRange)
-apiVersion: v1
-kind: Pod
-metadata:
-  name: limited-pod
-  namespace: apollo
-spec:
-  containers:
-  - name: app
-    image: nginx:1.21
-```
-
 ```bash
-kubectl apply -f limitrange.yaml
+kubectl -n shop get deploy shop-v1 -o json \
+  | jq '.metadata = {name: "shop-v2", namespace: "shop"} | del(.status) | .spec.replicas = 2
+        | .spec.selector.matchLabels.version = "v2" | .spec.template.metadata.labels.version = "v2"
+        | (.spec.template.spec.volumes[] | select(.configMap.name == "shop-v1-html") | .configMap.name) = "shop-v2-html"' \
+  | kubectl apply -f -
+kubectl -n shop scale deploy shop-v1 --replicas=8
+kubectl -n shop rollout status deploy/shop-v2 --timeout=120s
+kubectl -n shop rollout status deploy/shop-v1 --timeout=120s
 ```
+
+**Common trap:** creating `shop-v2` with 2 replicas but leaving `shop-v1` at 10. Then v2 gets 2/12 (17%) of the endpoints, not 20% of 10. The `shop-v2` selector must include `version: v2`, or it fights with `shop-v1` over the same Pods.
 
 ---
 
-## Question 12 | Secret Types - Docker Registry
+## Question 6: helm upgrade --install, values precedence, failed release (5%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-# Create docker-registry secret
-kubectl create secret docker-registry registry-creds -n hera \
-  --docker-server=docker.io \
-  --docker-username=myuser \
-  --docker-password=mypassword \
-  --docker-email=user@example.com
-
-# Create pod with imagePullSecret
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: private-app
-  namespace: hera
-spec:
-  containers:
-  - name: app
-    image: nginx:1.21
-  imagePullSecrets:
-  - name: registry-creds
-EOF
+helm upgrade --install web course/webapp -n web-apps -f /opt/course/6/values.yaml --set replicaCount=2
+helm get manifest web -n web-apps > /opt/course/6/manifest.yaml
+helm uninstall old-cache -n web-apps
+kubectl -n web-apps rollout status deploy/web-webapp --timeout=120s
 ```
+
+**Common trap:** `--set` always wins over `-f`. Without it the release gets 4 replicas from the file. `helm install web` fails because the release already exists, so use `upgrade --install`.
 
 ---
 
-## Question 13 | SecurityContext - Read-Only Root Filesystem
+## Question 7: Kustomize overlay with images, replicas and a secretGenerator (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+mkdir -p /opt/course/7/overlays/prod
+cat > /opt/course/7/overlays/prod/kustomization.yaml <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: catalog-prod
+resources:
+- ../../base
+images:
+- name: nginx
+  newTag: 1.26-alpine
+replicas:
+- name: catalog
+  count: 3
+secretGenerator:
+- name: db-creds
+  literals:
+  - DB_USER=catalog
+  - DB_PASSWORD=s3cr3t
+patches:
+- path: env-patch.yaml
+YAML
+cat > /opt/course/7/overlays/prod/env-patch.yaml <<'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+spec:
+  template:
+    spec:
+      containers:
+      - name: catalog
+        env:
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef: {name: db-creds, key: DB_USER}
+YAML
+kubectl kustomize /opt/course/7/overlays/prod > /opt/course/7/prod.yaml
+kubectl apply -k /opt/course/7/overlays/prod
+kubectl -n catalog-prod rollout status deploy/catalog --timeout=120s
+```
+
+**Common trap:** writing `value: catalog` for `DB_USER`. The env must come from `secretKeyRef` with name `db-creds`, and Kustomize rewrites that name to the hashed one (`db-creds-<hash>`) for you.
+
+---
+
+## Question 8: Rolling update strategy (4%)
 
 > Server: `ssh ckad9999`
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-app
-  namespace: hades
-spec:
-  containers:
-  - name: nginx
-    image: nginx:1.21
-    securityContext:
-      readOnlyRootFilesystem: true
-    volumeMounts:
-    - name: tmp
-      mountPath: /tmp
-    - name: cache
-      mountPath: /var/cache/nginx
-    - name: run
-      mountPath: /var/run
-  volumes:
-  - name: tmp
-    emptyDir: {}
-  - name: cache
-    emptyDir: {}
-  - name: run
-    emptyDir: {}
+```bash
+kubectl -n queue patch deploy queue -p '{"spec":{"minReadySeconds":5,"revisionHistoryLimit":3,"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
+kubectl -n queue set image deploy/queue queue=nginx:1.26-alpine
+kubectl -n queue rollout status deploy/queue --timeout=180s
 ```
+
+**Common trap:** forgetting `revisionHistoryLimit` (the default is 10). `minReadySeconds` sits at Deployment `spec`, not inside `strategy`.
 
 ---
 
-## Question 14 | Adapter Pattern - Log Transformer
+## Question 9: Fix a liveness probe (5%)
 
 > Server: `ssh ckad9988`
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: adapter-pod
-  namespace: zeus
-spec:
-  initContainers:
-  - name: log-adapter
-    image: busybox:1.36
-    restartPolicy: Always
-    command: ["sh", "-c", "tail -F /var/log/app.log | sed 's/^/[ADAPTED] /'"]
-    volumeMounts:
-    - name: logs
-      mountPath: /var/log
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ["sh", "-c", "while true; do echo $(date): log message >> /var/log/app.log; sleep 5; done"]
-    volumeMounts:
-    - name: logs
-      mountPath: /var/log
-  volumes:
-  - name: logs
-    emptyDir: {}
+```bash
+kubectl -n pinger patch deploy pinger --type=json -p '[
+ {"op":"replace","path":"/spec/template/spec/containers/0/livenessProbe/httpGet/port","value":80},
+ {"op":"add","path":"/spec/template/spec/containers/0/readinessProbe","value":{"httpGet":{"path":"/","port":80},"periodSeconds":5}}]'
+kubectl -n pinger rollout status deploy/pinger --timeout=120s
 ```
 
-`log-adapter` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it (`tail -F` waits for `/var/log/app.log` to appear). Listing it under `containers` (the older pattern) also works and is graded the same.
+**Common trap:** events show `Liveness probe failed: ... connect: connection refused` on 8080, but nginx listens on 80. Readiness without `periodSeconds` defaults to 10s.
 
 ---
 
-## Question 15 | Pod with Multiple Init Containers
+## Question 10: kubectl debug with an ephemeral container (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n debugging debug vault-agent --image=busybox:1.36 --container=debugger --target=app -- sleep 3600
+for i in $(seq 1 30); do kubectl -n debugging exec vault-agent -c debugger -- true 2>/dev/null && break; sleep 2; done
+kubectl -n debugging exec vault-agent -c debugger -- ps -o pid,args | awk '$1==1 {$1=""; sub(/^ /,""); print}' > /opt/course/10/main-process.txt
+cat /opt/course/10/main-process.txt
+```
+
+**Common trap:** without `--target=app` the debugger has its own process namespace, so `ps` shows only `sleep`. `--copy-to` creates a new Pod, which the task forbids.
+
+---
+
+## Question 11: Warning events and a broken image (5%)
 
 > Server: `ssh ckad9999`
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: multi-init
-  namespace: poseidon
-spec:
-  initContainers:
-  - name: init-config
-    image: busybox:1.36
-    command: ["sh", "-c", "echo 'initialized' > /work/config.txt"]
-    volumeMounts:
-    - name: workdir
-      mountPath: /work
-  - name: init-permissions
-    image: busybox:1.36
-    command: ["chmod", "644", "/work/config.txt"]
-    volumeMounts:
-    - name: workdir
-      mountPath: /work
-  containers:
-  - name: app
-    image: nginx:1.21
-    volumeMounts:
-    - name: workdir
-      mountPath: /work
-  volumes:
-  - name: workdir
-    emptyDir: {}
+```bash
+kubectl -n stage get events --field-selector type=Warning --sort-by=.metadata.creationTimestamp > /opt/course/11/warnings.txt
+cat /opt/course/11/warnings.txt
+kubectl -n stage set image deploy/worker nginx=nginx:1.25-alpine
+kubectl -n stage rollout status deploy/worker --timeout=120s
 ```
+
+**Common trap:** plain `kubectl get events` also writes the `Normal` events. Filter with `--field-selector type=Warning`. Find the container name for `set image` with `kubectl get deploy worker -o yaml`: here it is `nginx`.
 
 ---
 
-## Question 16 | Network Policy - Egress Rules
+## Question 12: ConfigMap with subPath, Secret with envFrom (6%)
 
 > Server: `ssh ckad9988`
 
-```yaml
+```bash
+kubectl -n gateway create configmap gateway-conf --from-file=default.conf=/opt/course/12/default.conf
+kubectl -n gateway create secret generic gateway-env --from-env-file=/opt/course/12/app.env
+kubectl -n gateway patch deploy gateway --type=strategic -p '{"spec":{"template":{"spec":{
+  "volumes":[{"name":"conf","configMap":{"name":"gateway-conf"}}],
+  "containers":[{"name":"nginx",
+    "volumeMounts":[{"name":"conf","mountPath":"/etc/nginx/conf.d/default.conf","subPath":"default.conf"}],
+    "envFrom":[{"secretRef":{"name":"gateway-env"}}]}]}}}}'
+kubectl -n gateway rollout status deploy/gateway --timeout=120s
+```
+
+**Common trap:** `--from-file=app.env` creates one key named `app.env`, which is not a valid variable name, so the Pod gets no `APP_ENV`. Use `--from-env-file`.
+
+---
+
+## Question 13: ServiceAccount, Role and RoleBinding (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n apps create serviceaccount deployer
+kubectl -n apps create role deployer --verb=get,list,patch --resource=deployments
+kubectl -n apps patch role deployer --type=json -p '[{"op":"add","path":"/rules/-","value":{"apiGroups":[""],"resources":["pods"],"verbs":["watch"]}}]'
+kubectl -n apps create rolebinding deployer --role=deployer --serviceaccount=apps:deployer
+kubectl -n apps set serviceaccount deploy/deployer deployer
+kubectl -n apps rollout status deploy/deployer --timeout=120s
+```
+
+**Common trap:** `kubectl create role --verb=...` takes one verb list for all resources, so add the `watch pods` rule as a second rule. Check with `kubectl auth can-i delete deployments -n apps --as=system:serviceaccount:apps:deployer` (must say `no`).
+
+---
+
+## Question 14: ResourceQuota blocks a Deployment (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n heavy describe quota
+kubectl -n heavy set resources deploy/heavy -c heavy --requests=cpu=150m,memory=128Mi --limits=cpu=300m,memory=256Mi
+kubectl -n heavy rollout status deploy/heavy --timeout=180s
+sleep 3
+kubectl -n heavy describe resourcequota compute > /opt/course/14/quota.txt
+```
+
+**Common trap:** the reason is in the ReplicaSet events (`kubectl describe rs`), not in the Pods, because no Pod exists. Write the file only after the 3 Pods run, so the usage shows `450m`.
+
+---
+
+## Question 15: Custom resource from a CRD schema (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl explain widget.spec
+kubectl apply -f - <<'YAML'
+apiVersion: shop.example.com/v1
+kind: Widget
+metadata: {name: blue-widget, namespace: widgets}
+spec:
+  color: blue
+  sizeInches: 3
+  ownerTeam: team-a
+YAML
+kubectl get crd widgets.shop.example.com -o jsonpath='{range .spec.names.shortNames[*]}{@}{"\n"}{end}' > /opt/course/15/shortnames.txt
+cat /opt/course/15/shortnames.txt
+```
+
+**Common trap:** guessing field names (`size`, `owner`). `kubectl explain widget.spec` shows `sizeInches` and `ownerTeam`. A `jsonpath` of `{.spec.names.shortNames}` prints `["wdg","wid"]` on one line, not one name per line.
+
+---
+
+## Question 16: imagePullSecrets on a ServiceAccount (4%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n private create secret docker-registry regcred --docker-server=registry.local:5000 --docker-username=puller --docker-password=p4ss-2026
+kubectl -n private patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+```
+
+**Common trap:** adding the Secret to the ServiceAccount's `secrets` field instead of `imagePullSecrets`. Check with `kubectl run x --image=nginx --dry-run=server -o yaml -n private | grep -A1 imagePullSecrets`.
+
+---
+
+## Question 17: Default deny with explicit allows (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl apply -f - <<'YAML'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: egress-policy
-  namespace: athena
+metadata: {name: default-deny, namespace: vault}
 spec:
-  podSelector:
-    matchLabels:
-      app: restricted
-  policyTypes:
-  - Egress
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-egress, namespace: vault}
+spec:
+  podSelector: {matchLabels: {app: web}}
+  policyTypes: [Egress]
   egress:
   - to:
-    - podSelector:
-        matchLabels:
-          app: database
-    ports:
-    - protocol: TCP
-      port: 5432
-  - to:
-    - ipBlock:
-        cidr: 10.0.0.0/8
-    ports:
-    - protocol: TCP
-      port: 443
+    - podSelector: {matchLabels: {app: db}}
+    ports: [{protocol: TCP, port: 5432}]
+  - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: db-ingress, namespace: vault}
+spec:
+  podSelector: {matchLabels: {app: db}}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {app: web}}
+    ports: [{protocol: TCP, port: 5432}]
+YAML
+sleep 5; kubectl -n vault exec web -- curl -s -m 5 http://db:5432/
 ```
+
+**Common trap:** forgetting DNS egress. Then `curl http://db:5432` fails on name resolution even though the db rule is right. Egress on the web side and ingress on the db side are both needed under a default deny.
 
 ---
 
-## Question 17 | Multi-Container Pod with Shared Process Namespace
+## Question 18: Service without selector and ExternalName (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+IP=$(kubectl -n legacy get pod legacy-db -o jsonpath='{.status.podIP}')
+kubectl apply -f - <<YAML
+apiVersion: v1
+kind: Service
+metadata: {name: legacy-db, namespace: legacy}
+spec:
+  ports: [{port: 5432, targetPort: 5432}]
+---
+apiVersion: v1
+kind: Endpoints
+metadata: {name: legacy-db, namespace: legacy}
+subsets:
+- addresses: [{ip: $IP}]
+  ports: [{port: 5432}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: payments, namespace: legacy}
+spec:
+  type: ExternalName
+  externalName: payments.ext.svc.cluster.local
+YAML
+```
+
+Also accepted: an EndpointSlice with label `kubernetes.io/service-name: legacy-db` instead of the Endpoints object.
+
+**Common trap:** naming the Service port (`name: pg`) but leaving the Endpoints port unnamed. The names must match, or the Service has no backend. The Endpoints object must have the same name as the Service.
+
+---
+
+## Question 19: Service targetPort, Ingress with a named port (7%)
 
 > Server: `ssh ckad9977`
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: shared-pid
-  namespace: artemis
+```bash
+kubectl -n blog patch svc blog-api --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":8080}]'
+kubectl -n blog delete ingress blog-old
+kubectl apply -f - <<'YAML'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: blog, namespace: blog}
 spec:
-  shareProcessNamespace: true
-  containers:
-  - name: app
-    image: nginx:1.21
-  - name: debug
-    image: busybox:1.36
-    command: ["sleep", "3600"]
+  ingressClassName: traefik
+  rules:
+  - host: blog.local
+    http:
+      paths:
+      - {path: /, pathType: Prefix, backend: {service: {name: blog, port: {name: http}}}}
+      - {path: /api, pathType: Prefix, backend: {service: {name: blog-api, port: {number: 8080}}}}
+YAML
 ```
 
-**Verification:**
-
-```bash
-kubectl exec -n artemis shared-pid -c debug -- ps aux
-# Should show nginx processes from the app container
-```
-
----
-
-## Question 18 | RBAC - Service Account Permissions
-
-> Server: `ssh ckad9988`
-
-```bash
-# Create ServiceAccount
-kubectl create serviceaccount deployment-manager -n hermes
-
-# Create Role
-cat <<EOF | kubectl apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: deploy-role
-  namespace: hermes
-rules:
-- apiGroups: ["apps"]
-  resources: ["deployments"]
-  verbs: ["get", "list", "watch", "create", "update", "delete"]
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["get", "list"]
-EOF
-
-# Create RoleBinding
-kubectl create rolebinding deploy-binding -n hermes \
-  --role=deploy-role \
-  --serviceaccount=hermes:deployment-manager
-```
-
----
-
-## Question 19 | Deployment with Pause/Resume
-
-> Server: `ssh ckad9999`
-
-```bash
-# Ensure the target directory exists
-mkdir -p /tmp/exam/course/19
-
-# Update the image
-kubectl set image deployment/battle-app nginx=nginx:1.21 -n ares
-
-# Pause the rollout immediately
-kubectl rollout pause deployment/battle-app -n ares
-
-# Save rollout status
-kubectl rollout status deployment/battle-app -n ares > /tmp/exam/course/19/rollout-status.txt
-```
-
-> Note: `kubectl rollout status` on a paused deployment returns immediately with the current status text, which is written to the file.
-
----
-
-## Question 20 | Deployment Rolling Update Strategy
-
-> Server: `ssh ckad9988`
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: rolling-app
-  namespace: apollo
-spec:
-  replicas: 4
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 1
-  selector:
-    matchLabels:
-      app: rolling-app
-  template:
-    metadata:
-      labels:
-        app: rolling-app
-        version: v1
-    spec:
-      containers:
-      - name: web
-        image: nginx:1.21
-```
+**Common trap:** writing `port: {number: 80}` for `blog` when the task asks for the port name (`port: {name: http}`). Leave `blog-old` in place and it competes for the same host and path.
