@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "maint",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nNode `cluster1-worker2` needs maintenance.\n\nMake sure that no new Pods are scheduled on it and that every Pod running on it, except Pods of DaemonSets, is moved to other nodes. Data in `emptyDir` volumes may be lost. Leave the node in this state.",
+      "question": "Use: `ssh ckad9999`\n\nNode `cluster1-worker2` needs maintenance.\n\nMake sure that no new Pods are scheduled on it and that every Pod running on it, except Pods of DaemonSets, is moved to other nodes. Data in `emptyDir` volumes may be lost. Leave the node in this state.",
       "concepts": [
         "nodes",
         "drain",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "ml",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\n1. Add the label `disktype=ssd` to node `cluster1-worker`\n2. Change Deployment `cache` in namespace `ml` so that its Pods can only be scheduled on nodes with the label `disktype=ssd`. Use node affinity, not `nodeSelector`.\n\nAll Pods of `cache` must run on `cluster1-worker` afterwards.",
+      "question": "Use: `ssh ckad9999`\n\n1. Add the label `disktype=ssd` to node `cluster1-worker`\n2. Change Deployment `cache` in namespace `ml` so that its Pods can only be scheduled on nodes with the label `disktype=ssd`. Use node affinity, not `nodeSelector`.\n\nAll Pods of `cache` must run on `cluster1-worker` afterwards.",
       "concepts": [
         "scheduling",
         "node-affinity",
@@ -72,7 +72,7 @@
       "id": "3",
       "namespace": "pay",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nPod `checkout` (label `app=checkout`) runs in namespace `pay`. Service `ledger` in namespace `bank` sends traffic to Pods with label `app=ledger` on port `8080`.\n\nCreate a NetworkPolicy `checkout-egress` in namespace `pay` so that the Pods with label `app=checkout` can only open connections to:\n\n- Pods with label `app=ledger` in namespace `bank`, on TCP port `8080`\n- DNS (UDP and TCP port `53`)\n\n`curl http://ledger.bank` from Pod `checkout` must answer `ledger-ok`.",
+      "question": "Use: `ssh ckad9999`\n\nPod `checkout` (label `app=checkout`) runs in namespace `pay`. Service `ledger` in namespace `bank` sends traffic to Pods with label `app=ledger` on port `8080`.\n\nCreate a NetworkPolicy `checkout-egress` in namespace `pay` so that the Pods with label `app=checkout` can only open connections to:\n\n- Pods with label `app=ledger` in namespace `bank`, on TCP port `8080`\n- DNS (UDP and TCP port `53`)\n\n`curl http://ledger.bank` from Pod `checkout` must answer `ledger-ok`.",
       "concepts": [
         "network-policies",
         "egress",
@@ -106,7 +106,7 @@
       "id": "4",
       "namespace": "archive",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\n1. Create a StorageClass `retain-sc` with provisioner `rancher.io/local-path`, reclaim policy `Retain`, volume binding mode `WaitForFirstConsumer`, and volume expansion allowed\n2. In namespace `archive`, create a PersistentVolumeClaim `reports` (`50Mi`, `ReadWriteOnce`, StorageClass `retain-sc`) and a Pod `writer` (image `busybox:1.36`) that mounts it at `/data` and writes `kept` to `/data/file.txt`\n3. Delete Pod `writer` and PVC `reports`. The PersistentVolume and its data must remain. Write the name of that PersistentVolume to `/opt/course/4/pv.txt`",
+      "question": "Use: `ssh ckad9999`\n\n1. Create a StorageClass `retain-sc` with provisioner `rancher.io/local-path`, reclaim policy `Retain`, volume binding mode `WaitForFirstConsumer`, and volume expansion allowed\n2. In namespace `archive`, create a PersistentVolumeClaim `reports` (`50Mi`, `ReadWriteOnce`, StorageClass `retain-sc`) and a Pod `writer` (image `busybox:1.36`) that mounts it at `/data` and writes `kept` to `/data/file.txt`\n3. Delete Pod `writer` and PVC `reports`. The PersistentVolume and its data must remain. Write the name of that PersistentVolume to `/opt/course/4/pv.txt`",
       "concepts": [
         "storageclasses",
         "reclaim-policy",
@@ -140,7 +140,7 @@
       "id": "5",
       "namespace": "fast",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nThe directory `/mnt/fast` exists on node `cluster1-worker`. StorageClass `local-storage` (no provisioner) exists.\n\n1. Create a PersistentVolume `fast-pv`: `100Mi`, `ReadWriteOnce`, reclaim policy `Retain`, StorageClass `local-storage`, a **local** volume at `/mnt/fast` that is only available on node `cluster1-worker`\n2. In namespace `fast`, create a PersistentVolumeClaim `fast-pvc` (`100Mi`, `ReadWriteOnce`, StorageClass `local-storage`) that binds to `fast-pv`\n3. Create a Pod `fast-app` (image `nginx:1.25-alpine`) in namespace `fast` that mounts the claim at `/usr/share/nginx/html`",
+      "question": "Use: `ssh ckad9999`\n\nThe directory `/mnt/fast` exists on node `cluster1-worker`. StorageClass `local-storage` (no provisioner) exists.\n\n1. Create a PersistentVolume `fast-pv`: `100Mi`, `ReadWriteOnce`, reclaim policy `Retain`, StorageClass `local-storage`, a **local** volume at `/mnt/fast` that is only available on node `cluster1-worker`\n2. In namespace `fast`, create a PersistentVolumeClaim `fast-pvc` (`100Mi`, `ReadWriteOnce`, StorageClass `local-storage`) that binds to `fast-pv`\n3. Create a Pod `fast-app` (image `nginx:1.25-alpine`) in namespace `fast` that mounts the claim at `/usr/share/nginx/html`",
       "concepts": [
         "persistent-volumes",
         "local-volumes"
@@ -173,7 +173,7 @@
       "id": "6",
       "namespace": "kube-system",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\n`kubectl top` does not work in cluster1: the Deployment `metrics-server` in namespace `kube-system` never becomes ready.\n\n1. Find the cause and fix the existing Deployment (do not install a second metrics-server)\n2. Write the name of the Pod in namespace `load` that currently uses the most CPU to `/opt/course/6/top-pod.txt`",
+      "question": "Use: `ssh ckad9999`\n\n`kubectl top` does not work in cluster1: the Deployment `metrics-server` in namespace `kube-system` never becomes ready.\n\n1. Find the cause and fix the existing Deployment (do not install a second metrics-server)\n2. Write the name of the Pod in namespace `load` that currently uses the most CPU to `/opt/course/6/top-pod.txt`",
       "concepts": [
         "troubleshooting",
         "metrics-server",
@@ -200,7 +200,7 @@
       "id": "7",
       "namespace": "monitoring",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\nThe directory `/opt/course/7/agent` holds a Helm chart. It also ships a CustomResourceDefinition for objects of kind `Agent`.\n\n1. Install the chart as release `agent` in namespace `monitoring`, with `2` replicas and the value `config.level` set to `debug`\n2. Create an `Agent` named `node-agent` in namespace `monitoring` with `spec.interval` set to `30s`",
+      "question": "Use: `ssh ckad9999`\n\nThe directory `/opt/course/7/agent` holds a Helm chart. It also ships a CustomResourceDefinition for objects of kind `Agent`.\n\n1. Install the chart as release `agent` in namespace `monitoring`, with `2` replicas and the value `config.level` set to `debug`\n2. Create an `Agent` named `node-agent` in namespace `monitoring` with `spec.interval` set to `30s`",
       "concepts": [
         "helm",
         "crds"
@@ -233,7 +233,7 @@
       "id": "8",
       "namespace": "web8",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `web8` runs the Services `app-v1` and `app-v2` (port `80`).\n\n1. Create a Gateway `web-gw` in namespace `web8` with GatewayClass `nginx` and one listener named `http`: protocol `HTTP`, port `80`, hostname `app.example.com`\n2. Create an HTTPRoute `app-route` in namespace `web8`, attached to listener `http` of `web-gw`, for hostname `app.example.com`:\n   - requests with path prefix `/beta` always go to `app-v2`\n   - all other requests (path prefix `/`) go 80% to `app-v1` and 20% to `app-v2`",
+      "question": "Use: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `web8` runs the Services `app-v1` and `app-v2` (port `80`).\n\n1. Create a Gateway `web-gw` in namespace `web8` with GatewayClass `nginx` and one listener named `http`: protocol `HTTP`, port `80`, hostname `app.example.com`\n2. Create an HTTPRoute `app-route` in namespace `web8`, attached to listener `http` of `web-gw`, for hostname `app.example.com`:\n   - requests with path prefix `/beta` always go to `app-v2`\n   - all other requests (path prefix `/`) go 80% to `app-v1` and 20% to `app-v2`",
       "concepts": [
         "gateway-api",
         "httproute"
@@ -273,7 +273,7 @@
       "id": "9",
       "namespace": "default",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nCreate a static Pod `ping-static` on node `cluster2-control-plane`: namespace `default`, label `app=ping`, image `busybox:1.36`, command `sh -c 'exec sleep 86400'`.\n\nIt must be managed by the kubelet of that node, not created through the API server.",
+      "question": "Use: `ssh ckad9988`\n\nCreate a static Pod `ping-static` on node `cluster2-control-plane`: namespace `default`, label `app=ping`, image `busybox:1.36`, command `sh -c 'exec sleep 86400'`.\n\nIt must be managed by the kubelet of that node, not created through the API server.",
       "concepts": [
         "static-pods",
         "kubelet"
@@ -306,7 +306,7 @@
       "id": "10",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\netcd of cluster2 runs as a static Pod on `cluster2-control-plane`. Find its client endpoint and certificate files yourself.\n\n1. Save a snapshot of the current etcd data to `/opt/cka/etcd-backup.db` on `cluster2-control-plane`\n2. Write the status of that snapshot, as `etcdutl` prints it in table format, to `/opt/cka/etcd-status.txt` on the same node",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\netcd of cluster2 runs as a static Pod on `cluster2-control-plane`. Find its client endpoint and certificate files yourself.\n\n1. Save a snapshot of the current etcd data to `/opt/cka/etcd-backup.db` on `cluster2-control-plane`\n2. Write the status of that snapshot, as `etcdutl` prints it in table format, to `/opt/cka/etcd-status.txt` on the same node",
       "concepts": [
         "etcd",
         "backup"
@@ -332,7 +332,7 @@
       "id": "11",
       "namespace": "dev",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nCreate the user `ana` for cluster2, authenticated by a client certificate:\n\n1. Create a private key `/opt/course/11/ana.key` and a certificate signing request for common name `ana` and organization `dev`\n2. Submit it as CertificateSigningRequest `ana` with signer `kubernetes.io/kube-apiserver-client`, approve it, and save the issued certificate to `/opt/course/11/ana.crt`\n3. Write a kubeconfig `/opt/course/11/ana.kubeconfig` for user `ana` and the API server of cluster2, with the certificate and key embedded, and with current context `ana@cluster2`\n4. User `ana` may `get`, `list` and `watch` Pods in namespace `dev`, and nothing else. Use a Role `pod-reader` and a RoleBinding `ana-pod-reader`.",
+      "question": "Use: `ssh ckad9988`\n\nCreate the user `ana` for cluster2, authenticated by a client certificate:\n\n1. Create a private key `/opt/course/11/ana.key` and a certificate signing request for common name `ana` and organization `dev`\n2. Submit it as CertificateSigningRequest `ana` with signer `kubernetes.io/kube-apiserver-client`, approve it, and save the issued certificate to `/opt/course/11/ana.crt`\n3. Write a kubeconfig `/opt/course/11/ana.kubeconfig` for user `ana` and the API server of cluster2, with the certificate and key embedded, and with current context `ana@cluster2`\n4. User `ana` may `get`, `list` and `watch` Pods in namespace `dev`, and nothing else. Use a Role `pod-reader` and a RoleBinding `ana-pod-reader`.",
       "concepts": [
         "certificates",
         "csr",
@@ -367,7 +367,7 @@
       "id": "12",
       "namespace": "nodeport",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nExpose Deployment `web` in namespace `nodeport` with a Service `web-np` of type `NodePort`: Service port `80`, sent to container port `80` of the Pods, on node port `30111`.\n\n`curl http://<any node IP>:30111` must answer with the nginx page.",
+      "question": "Use: `ssh ckad9988`\n\nExpose Deployment `web` in namespace `nodeport` with a Service `web-np` of type `NodePort`: Service port `80`, sent to container port `80` of the Pods, on node port `30111`.\n\n`curl http://<any node IP>:30111` must answer with the nginx page.",
       "concepts": [
         "services",
         "nodeport"
@@ -393,7 +393,7 @@
       "id": "13",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nPods in cluster2 cannot resolve the names of Services any more, for example `kubernetes.default.svc.cluster.local`. Other names still resolve.\n\nFind the cause and fix it permanently.",
+      "question": "Use: `ssh ckad9988`\n\nPods in cluster2 cannot resolve the names of Services any more, for example `kubernetes.default.svc.cluster.local`. Other names still resolve.\n\nFind the cause and fix it permanently.",
       "concepts": [
         "troubleshooting",
         "coredns",
@@ -420,7 +420,7 @@
       "id": "14",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn node `cluster3-control-plane`:\n\n1. Write the expiration date of the API server certificate (`apiserver`), exactly as `kubeadm certs check-expiration` shows it in the `EXPIRES` column, to `/opt/cka/apiserver-expiry.txt`\n2. Renew that certificate with kubeadm\n3. Make sure the running API server serves the renewed certificate",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn node `cluster3-control-plane`:\n\n1. Write the expiration date of the API server certificate (`apiserver`), exactly as `kubeadm certs check-expiration` shows it in the `EXPIRES` column, to `/opt/cka/apiserver-expiry.txt`\n2. Renew that certificate with kubeadm\n3. Make sure the running API server serves the renewed certificate",
       "concepts": [
         "kubeadm",
         "certificates"
@@ -453,7 +453,7 @@
       "id": "15",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9977`\n\nNode `cluster3-worker` is `NotReady`. Find the cause and fix it, so that the node is `Ready` again and stays `Ready` after a reboot of the node.\n\nUse `ssh cluster3-worker` to reach the node.",
+      "question": "Use: `ssh ckad9977`\n\nNode `cluster3-worker` is `NotReady`. Find the cause and fix it, so that the node is `Ready` again and stays `Ready` after a reboot of the node.\n\nUse `ssh cluster3-worker` to reach the node.",
       "concepts": [
         "troubleshooting",
         "kubelet",
@@ -480,7 +480,7 @@
       "id": "16",
       "namespace": "recover",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nDeployment `recover` in namespace `recover` was created, but it has no ReplicaSet and no Pods.\n\nFind the cause in the control plane of cluster3 (node `cluster3-control-plane`) and fix it, so that the Deployment runs its `2` replicas.",
+      "question": "Use: `ssh ckad9977`\n\nDeployment `recover` in namespace `recover` was created, but it has no ReplicaSet and no Pods.\n\nFind the cause in the control plane of cluster3 (node `cluster3-control-plane`) and fix it, so that the Deployment runs its `2` replicas.",
       "concepts": [
         "troubleshooting",
         "controller-manager",

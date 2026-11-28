@@ -7,7 +7,7 @@ Sen dặn tự làm hết ("tự làm mọi thứ, đảm bảo mai có đề đ
 ## Khuôn chung (giống ckad-002)
 
 - 3 server (k3d): `ckad9999`→cluster1 (1 worker), `ckad9988`→cluster2, `ckad9977`→cluster3.
-- Mỗi câu ghi `Task weight` và `Use: ssh`; file nằm ở `/opt/course/<n>/`; namespace do setup tạo.
+- Mỗi câu ghi `Use: ssh` (không ghi `Task weight`, đề thật đã bỏ từ 2024); file nằm ở `/opt/course/<n>/`; namespace do setup tạo.
 - Check dùng `_lib.sh` (fail, probe, rollout_ok, pod_ready, live_pods).
 - Vòng test mỗi câu:
   - chưa làm gì = 0;

@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "rotate",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nIn namespace `rotate`, create a CronJob `rotate` (container `rotate`, image `busybox:1.36`, command `sh -c 'echo rotated'`):\n\n- it runs every day at 02:15 in the time zone `Asia/Ho_Chi_Minh`\n- when a run is still active at the next schedule, the old run is replaced by the new one\n- every run executes `4` Pods to completion, `2` at a time, and gives up after `2` retries\n\nThen start a Job `rotate-now` from the CronJob and make sure it completes.",
+      "question": "Use: `ssh ckad9977`\n\nIn namespace `rotate`, create a CronJob `rotate` (container `rotate`, image `busybox:1.36`, command `sh -c 'echo rotated'`):\n\n- it runs every day at 02:15 in the time zone `Asia/Ho_Chi_Minh`\n- when a run is still active at the next schedule, the old run is replaced by the new one\n- every run executes `4` Pods to completion, `2` at a time, and gives up after `2` retries\n\nThen start a Job `rotate-now` from the CronJob and make sure it completes.",
       "concepts": [
         "cronjobs",
         "time-zones",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "migrate",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nIn namespace `migrate`, create a Deployment `migrator` (1 replica, Pod label `app: migrator`) with:\n\n- a volume `work` that lives in memory and is limited to `16Mi`\n- a first init container `wait-db` (image `busybox:1.36`) that waits until the name of Service `db` resolves\n- a second init container `migrate` (image `busybox:1.36`) that copies `schema.sql` from ConfigMap `schema` into volume `work`\n- the main container `web` (image `nginx:1.25-alpine`) that serves volume `work` from `/usr/share/nginx/html`\n\n`/schema.sql` on port 80 of the Pod must return the content of the ConfigMap.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `migrate`, create a Deployment `migrator` (1 replica, Pod label `app: migrator`) with:\n\n- a volume `work` that lives in memory and is limited to `16Mi`\n- a first init container `wait-db` (image `busybox:1.36`) that waits until the name of Service `db` resolves\n- a second init container `migrate` (image `busybox:1.36`) that copies `schema.sql` from ConfigMap `schema` into volume `work`\n- the main container `web` (image `nginx:1.25-alpine`) that serves volume `work` from `/usr/share/nginx/html`\n\n`/schema.sql` on port 80 of the Pod must return the content of the ConfigMap.",
       "concepts": [
         "init-containers",
         "emptydir",
@@ -65,7 +65,7 @@
       "id": "3",
       "namespace": "fastdata",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe cluster has the PersistentVolumes `pv-fast` and `pv-slow` (StorageClass `manual`).\n\n1. In namespace `fastdata`, create a PersistentVolumeClaim `fast-claim`: `100Mi`, `ReadWriteOnce`, StorageClass `manual`. It must bind to a PersistentVolume that has the label `tier=fast`.\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data`, writes `fast-ok` to `/data/check.txt` and keeps running.",
+      "question": "Use: `ssh ckad9988`\n\nThe cluster has the PersistentVolumes `pv-fast` and `pv-slow` (StorageClass `manual`).\n\n1. In namespace `fastdata`, create a PersistentVolumeClaim `fast-claim`: `100Mi`, `ReadWriteOnce`, StorageClass `manual`. It must bind to a PersistentVolume that has the label `tier=fast`.\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data`, writes `fast-ok` to `/data/check.txt` and keeps running.",
       "concepts": [
         "persistent-volumes",
         "label-selectors"
@@ -91,7 +91,7 @@
       "id": "4",
       "namespace": "shards",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\n1. In namespace `shards`, create a Job `shards` that runs `3` Pods at the same time. Each Pod gets its own index (`0`, `1`, `2`) from Kubernetes and prints `shard <index>`. Image `busybox:1.36`.\n2. When the Job is complete, write the output of all its Pods, sorted, one line per Pod, to `/opt/course/4/shards.txt`",
+      "question": "Use: `ssh ckad9977`\n\n1. In namespace `shards`, create a Job `shards` that runs `3` Pods at the same time. Each Pod gets its own index (`0`, `1`, `2`) from Kubernetes and prints `shard <index>`. Image `busybox:1.36`.\n2. When the Job is complete, write the output of all its Pods, sorted, one line per Pod, to `/opt/course/4/shards.txt`",
       "concepts": [
         "jobs",
         "indexed-jobs",
@@ -118,7 +118,7 @@
       "id": "5",
       "namespace": "web-prod",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nA Kustomize base for the app `web` is in `/opt/course/5/base`. Do not change the base.\n\nCreate the overlay `/opt/course/5/overlays/prod` and apply it with `kubectl apply -k`. The overlay must:\n\n- add the suffix `-prod` to the names of all objects\n- put all objects into namespace `web-prod`\n- change `LOG_LEVEL` to `warn` and add the key `CACHE=on` in the ConfigMap generated by the base, keeping its other keys\n- remove the environment variable `DEBUG` from container `web`",
+      "question": "Use: `ssh ckad9999`\n\nA Kustomize base for the app `web` is in `/opt/course/5/base`. Do not change the base.\n\nCreate the overlay `/opt/course/5/overlays/prod` and apply it with `kubectl apply -k`. The overlay must:\n\n- add the suffix `-prod` to the names of all objects\n- put all objects into namespace `web-prod`\n- change `LOG_LEVEL` to `warn` and add the key `CACHE=on` in the ConfigMap generated by the base, keeping its other keys\n- remove the environment variable `DEBUG` from container `web`",
       "concepts": [
         "kustomize",
         "configmap-generator",
@@ -145,7 +145,7 @@
       "id": "6",
       "namespace": "promo",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe Helm repository `course` is already configured.\n\n1. Download chart `course/webapp` version `0.1.0` and unpack it, so that the chart is in `/opt/course/6/webapp`\n2. Add a template to that chart which creates a ConfigMap named `<release name>-banner` with the key `banner`, taken from the value `banner`. The default of `banner` in the chart's values must be `welcome`.\n3. Install release `promo` in namespace `promo` from the local chart directory, with `banner` set to `Black Friday`",
+      "question": "Use: `ssh ckad9988`\n\nThe Helm repository `course` is already configured.\n\n1. Download chart `course/webapp` version `0.1.0` and unpack it, so that the chart is in `/opt/course/6/webapp`\n2. Add a template to that chart which creates a ConfigMap named `<release name>-banner` with the key `banner`, taken from the value `banner`. The default of `banner` in the chart's values must be `welcome`.\n3. Install release `promo` in namespace `promo` from the local chart directory, with `banner` set to `Black Friday`",
       "concepts": [
         "helm",
         "charts",
@@ -179,7 +179,7 @@
       "id": "7",
       "namespace": "autoscale",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nCreate a HorizontalPodAutoscaler `web` (API `autoscaling/v2`) for Deployment `web` in namespace `autoscale`:\n\n- between `2` and `6` replicas\n- target average CPU utilization of `60%`\n- when scaling down, use a stabilization window of `60` seconds\n\nThe HPA must be able to compute the current CPU utilization of the Pods: its status must show a current value, not `<unknown>`.",
+      "question": "Use: `ssh ckad9977`\n\nCreate a HorizontalPodAutoscaler `web` (API `autoscaling/v2`) for Deployment `web` in namespace `autoscale`:\n\n- between `2` and `6` replicas\n- target average CPU utilization of `60%`\n- when scaling down, use a stabilization window of `60` seconds\n\nThe HPA must be able to compute the current CPU utilization of the Pods: its status must show a current value, not `<unknown>`.",
       "concepts": [
         "hpa",
         "resources",
@@ -206,7 +206,7 @@
       "id": "8",
       "namespace": "probes6",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nContainer `api` of Deployment `api` in namespace `probes6` needs about 10 seconds to start, then listens on its port named `http`. Once it accepts traffic, it creates the file `/tmp/ready`.\n\nAdd three probes to container `api`:\n\n- a startup probe that checks the TCP port `http` every `2` seconds and gives the app at most `60` seconds to start\n- a liveness probe: HTTP GET `/healthz` on port `http`, every `10` seconds\n- a readiness probe that runs the command `test -f /tmp/ready`\n\nThe Pods must become ready without restarts.",
+      "question": "Use: `ssh ckad9999`\n\nContainer `api` of Deployment `api` in namespace `probes6` needs about 10 seconds to start, then listens on its port named `http`. Once it accepts traffic, it creates the file `/tmp/ready`.\n\nAdd three probes to container `api`:\n\n- a startup probe that checks the TCP port `http` every `2` seconds and gives the app at most `60` seconds to start\n- a liveness probe: HTTP GET `/healthz` on port `http`, every `10` seconds\n- a readiness probe that runs the command `test -f /tmp/ready`\n\nThe Pods must become ready without restarts.",
       "concepts": [
         "probes",
         "startup",
@@ -234,7 +234,7 @@
       "id": "9",
       "namespace": "legacy9",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe manifests `/opt/course/9/cronjob.yaml` and `/opt/course/9/hpa.yaml` use API versions that this cluster no longer serves.\n\nUpdate both files in place to the current stable API versions, keeping all names and values, then create the objects from the files.",
+      "question": "Use: `ssh ckad9988`\n\nThe manifests `/opt/course/9/cronjob.yaml` and `/opt/course/9/hpa.yaml` use API versions that this cluster no longer serves.\n\nUpdate both files in place to the current stable API versions, keeping all names and values, then create the objects from the files.",
       "concepts": [
         "api-deprecations",
         "cronjobs",
@@ -275,7 +275,7 @@
       "id": "10",
       "namespace": "oom",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployment `cache-warm` in namespace `oom` never becomes ready.\n\n1. Write the reason of the last termination of its container, as Kubernetes reports it, to `/opt/course/10/reason.txt`\n2. Fix the Deployment by raising only the memory limit of the container to `128Mi`",
+      "question": "Use: `ssh ckad9977`\n\nDeployment `cache-warm` in namespace `oom` never becomes ready.\n\n1. Write the reason of the last termination of its container, as Kubernetes reports it, to `/opt/course/10/reason.txt`\n2. Fix the Deployment by raising only the memory limit of the container to `128Mi`",
       "concepts": [
         "debugging",
         "oomkilled",
@@ -302,7 +302,7 @@
       "id": "11",
       "namespace": "backups6",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nCreate a CustomResourceDefinition for the kind `Backup`: group `ops.example.com`, version `v1` (served and stored), plural `backups`, short name `bk`, namespaced.\n\n- `spec.schedule` is a required string\n- `spec.retentionDays` is an integer from `1` to `30`\n- `kubectl get backups` shows the additional columns `Schedule` (from `.spec.schedule`) and `Retention` (from `.spec.retentionDays`)\n\nThen create a Backup `daily` in namespace `backups6` with schedule `0 3 * * *` and a retention of `7` days.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a CustomResourceDefinition for the kind `Backup`: group `ops.example.com`, version `v1` (served and stored), plural `backups`, short name `bk`, namespaced.\n\n- `spec.schedule` is a required string\n- `spec.retentionDays` is an integer from `1` to `30`\n- `kubectl get backups` shows the additional columns `Schedule` (from `.spec.schedule`) and `Retention` (from `.spec.retentionDays`)\n\nThen create a Backup `daily` in namespace `backups6` with schedule `0 3 * * *` and a retention of `7` days.",
       "concepts": [
         "crds",
         "schema-validation",
@@ -336,7 +336,7 @@
       "id": "12",
       "namespace": "appcfg",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\n1. Create a ConfigMap `app-files` in namespace `appcfg` with one key per file of the directory `/opt/course/12/conf`\n2. Mount it into container `app` of Deployment `app` at `/etc/app`\n3. Container `app` must also get the environment variable `FEATURE_X` from key `FEATURE_X` of ConfigMap `feature-flags`. That ConfigMap does not exist yet: the Pods must start anyway, and pick the value up once the ConfigMap exists and the Pods are recreated. Do not create it.",
+      "question": "Use: `ssh ckad9988`\n\n1. Create a ConfigMap `app-files` in namespace `appcfg` with one key per file of the directory `/opt/course/12/conf`\n2. Mount it into container `app` of Deployment `app` at `/etc/app`\n3. Container `app` must also get the environment variable `FEATURE_X` from key `FEATURE_X` of ConfigMap `feature-flags`. That ConfigMap does not exist yet: the Pods must start anyway, and pick the value up once the ConfigMap exists and the Pods are recreated. Do not create it.",
       "concepts": [
         "configmaps",
         "volumes",
@@ -370,7 +370,7 @@
       "id": "13",
       "namespace": "groups",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nChange Deployment `shared` in namespace `groups` so that:\n\n- container `app` runs as user `1000` with primary group `3000`\n- the files of its volumes belong to group `2000`, and Kubernetes changes their ownership only when the volume root does not already match\n- the processes are also members of the supplementary group `4000`\n- the Pod uses the container runtime's default seccomp profile\n\nThen write the output of the command `id` from the running container `app` to `/opt/course/13/id.txt`.",
+      "question": "Use: `ssh ckad9977`\n\nChange Deployment `shared` in namespace `groups` so that:\n\n- container `app` runs as user `1000` with primary group `3000`\n- the files of its volumes belong to group `2000`, and Kubernetes changes their ownership only when the volume root does not already match\n- the processes are also members of the supplementary group `4000`\n- the Pod uses the container runtime's default seccomp profile\n\nThen write the output of the command `id` from the running container `app` to `/opt/course/13/id.txt`.",
       "concepts": [
         "security-context",
         "fsgroup",
@@ -397,7 +397,7 @@
       "id": "14",
       "namespace": "ci",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\n1. Allow ServiceAccount `ci-bot` in namespace `ci` to `get`, `list` and `update` Deployments in namespace `ci`, and nothing else\n2. Create an API token for `ci-bot` that is valid for exactly `2` hours and write it to `/opt/course/14/token`",
+      "question": "Use: `ssh ckad9999`\n\n1. Allow ServiceAccount `ci-bot` in namespace `ci` to `get`, `list` and `update` Deployments in namespace `ci`, and nothing else\n2. Create an API token for `ci-bot` that is valid for exactly `2` hours and write it to `/opt/course/14/token`",
       "concepts": [
         "rbac",
         "serviceaccounts",
@@ -424,7 +424,7 @@
       "id": "15",
       "namespace": "sandbox",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\n1. Create a ResourceQuota `objects` in namespace `sandbox` that allows at most `2` Pods, `3` ConfigMaps and no NodePort Services\n2. Try to create a Service `web` of type `NodePort` (port `80`) in namespace `sandbox`, and write the error message you get to `/opt/course/15/nodeport-error.txt`",
+      "question": "Use: `ssh ckad9988`\n\n1. Create a ResourceQuota `objects` in namespace `sandbox` that allows at most `2` Pods, `3` ConfigMaps and no NodePort Services\n2. Try to create a Service `web` of type `NodePort` (port `80`) in namespace `sandbox`, and write the error message you get to `/opt/course/15/nodeport-error.txt`",
       "concepts": [
         "resource-quotas",
         "services"
@@ -450,7 +450,7 @@
       "id": "16",
       "namespace": "secure16",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\n`https://secure.shop.local` must answer `secure-shop` through Ingress `shop` in namespace `secure16`, with the certificate and key in `/opt/course/16/` (CN `secure.shop.local`). It does not.\n\nFind and fix all problems. Keep the names of the Ingress `shop`, the Service `shop` and the Secret `shop-tls`.",
+      "question": "Use: `ssh ckad9977`\n\n`https://secure.shop.local` must answer `secure-shop` through Ingress `shop` in namespace `secure16`, with the certificate and key in `/opt/course/16/` (CN `secure.shop.local`). It does not.\n\nFind and fix all problems. Keep the names of the Ingress `shop`, the Service `shop` and the Secret `shop-tls`.",
       "concepts": [
         "troubleshooting",
         "ingress",
@@ -492,7 +492,7 @@
       "id": "17",
       "namespace": "ledger-prod",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\n`kubectl apply -k /opt/course/17/overlays/prod` should run Deployment `ledger` in namespace `ledger-prod` with `3` replicas and image `nginx:1.26-alpine`, with the overlay's file `app.properties` mounted at `/etc/ledger/app.properties`. The overlay builds without errors, but the result is wrong.\n\nFind and fix all problems in the overlay, without changing the base, then apply it.",
+      "question": "Use: `ssh ckad9999`\n\n`kubectl apply -k /opt/course/17/overlays/prod` should run Deployment `ledger` in namespace `ledger-prod` with `3` replicas and image `nginx:1.26-alpine`, with the overlay's file `app.properties` mounted at `/etc/ledger/app.properties`. The overlay builds without errors, but the result is wrong.\n\nFind and fix all problems in the overlay, without changing the base, then apply it.",
       "concepts": [
         "troubleshooting",
         "kustomize"
@@ -532,7 +532,7 @@
       "id": "18",
       "namespace": "web18",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nPod `ui` in namespace `web18` must reach Service `store` in namespace `data18`: `curl http://store.data18` in Pod `ui` must answer `store-ok`. It does not.\n\nFind and fix all problems. Both NetworkPolicies must stay in place and keep their purpose: `ui` may only reach the store Pods and DNS, and the store Pods may only be reached by Pod `ui` of namespace `web18`. Do not change the labels of Pod `ui` or of the namespaces.",
+      "question": "Use: `ssh ckad9988`\n\nPod `ui` in namespace `web18` must reach Service `store` in namespace `data18`: `curl http://store.data18` in Pod `ui` must answer `store-ok`. It does not.\n\nFind and fix all problems. Both NetworkPolicies must stay in place and keep their purpose: `ui` may only reach the store Pods and DNS, and the store Pods may only be reached by Pod `ui` of namespace `web18`. Do not change the labels of Pod `ui` or of the namespaces.",
       "concepts": [
         "troubleshooting",
         "network-policies",
@@ -573,7 +573,7 @@
       "id": "19",
       "namespace": "kv",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nStatefulSet `kv` in namespace `kv` should run 3 ready Pods. Each Pod gets its own PersistentVolumeClaim from StorageClass `local-path`, listens on port `6379`, and is reachable by a stable DNS name `kv-<n>.kv.kv.svc.cluster.local` through the headless Service `kv`. No Pod runs.\n\nFind and fix all problems. Keep the names of the StatefulSet and the Service.",
+      "question": "Use: `ssh ckad9977`\n\nStatefulSet `kv` in namespace `kv` should run 3 ready Pods. Each Pod gets its own PersistentVolumeClaim from StorageClass `local-path`, listens on port `6379`, and is reachable by a stable DNS name `kv-<n>.kv.kv.svc.cluster.local` through the headless Service `kv`. No Pod runs.\n\nFind and fix all problems. Keep the names of the StatefulSet and the Service.",
       "concepts": [
         "troubleshooting",
         "statefulsets",
@@ -615,7 +615,7 @@
       "id": "20",
       "namespace": "audit",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nCronJob `audit` in namespace `audit` should run every 5 minutes as ServiceAccount `reporter`, which may list the Pods of namespace `audit`. No run has ever happened.\n\nFix it. Then start one run by hand, as Job `audit-manual` created from the CronJob, and make sure it succeeds.",
+      "question": "Use: `ssh ckad9999`\n\nCronJob `audit` in namespace `audit` should run every 5 minutes as ServiceAccount `reporter`, which may list the Pods of namespace `audit`. No run has ever happened.\n\nFix it. Then start one run by hand, as Job `audit-manual` created from the CronJob, and make sure it succeeds.",
       "concepts": [
         "troubleshooting",
         "cronjobs",

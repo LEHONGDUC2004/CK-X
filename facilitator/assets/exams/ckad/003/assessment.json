@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe image in `/opt/course/1/inventory/` does not build. Use `docker` for this task.\n\n1. Fix the `Dockerfile` so that the image serves the file `html/index.html`. Do not move or rename any file.\n2. Build the image `inventory-api:1.0`.\n3. Run a detached container named `inventory` from this image that publishes container port `80` on host port `8080`.\n4. Write the response of `curl -s http://localhost:8080` into `/opt/course/1/response.txt`.",
+      "question": "Use: `ssh ckad9977`\n\nThe image in `/opt/course/1/inventory/` does not build. Use `docker` for this task.\n\n1. Fix the `Dockerfile` so that the image serves the file `html/index.html`. Do not move or rename any file.\n2. Build the image `inventory-api:1.0`.\n3. Run a detached container named `inventory` from this image that publishes container port `80` on host port `8080`.\n4. Write the response of `curl -s http://localhost:8080` into `/opt/course/1/response.txt`.",
       "concepts": [
         "docker",
         "container-images",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "kvstore",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nCreate a key-value store in namespace `kvstore`:\n\n1. A headless Service named `kv` on port `80` for Pods with label `app: kv`.\n2. A StatefulSet named `kv` that uses this Service, runs `3` replicas of `nginx:1.25-alpine` with label `app: kv`, and gives every Pod its own volume from a volume claim template named `data` (`100Mi`, `ReadWriteOnce`, StorageClass `local-path`) mounted at `/usr/share/nginx/html`.\n\nMake sure all 3 Pods are running and `kv-0.kv.kvstore.svc.cluster.local` resolves to Pod `kv-0`.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a key-value store in namespace `kvstore`:\n\n1. A headless Service named `kv` on port `80` for Pods with label `app: kv`.\n2. A StatefulSet named `kv` that uses this Service, runs `3` replicas of `nginx:1.25-alpine` with label `app: kv`, and gives every Pod its own volume from a volume claim template named `data` (`100Mi`, `ReadWriteOnce`, StorageClass `local-path`) mounted at `/usr/share/nginx/html`.\n\nMake sure all 3 Pods are running and `kv-0.kv.kvstore.svc.cluster.local` resolves to Pod `kv-0`.",
       "concepts": [
         "statefulsets",
         "headless-services",
@@ -79,7 +79,7 @@
       "id": "3",
       "namespace": "orders",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nIn namespace `orders`, Deployment `api` crashes on start because it cannot reach its database.\n\n1. Create a Service named `db` that exposes Deployment `db` on port `5432`.\n2. Add an initContainer named `wait-for-db` with image `busybox:1.36` to Deployment `api` that runs `until nslookup db.orders.svc.cluster.local; do sleep 2; done`, so that `api` only starts once `db` can be resolved.\n3. Make sure the new `api` Pod runs without restarts.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `orders`, Deployment `api` crashes on start because it cannot reach its database.\n\n1. Create a Service named `db` that exposes Deployment `db` on port `5432`.\n2. Add an initContainer named `wait-for-db` with image `busybox:1.36` to Deployment `api` that runs `until nslookup db.orders.svc.cluster.local; do sleep 2; done`, so that `api` only starts once `db` can be resolved.\n3. Make sure the new `api` Pod runs without restarts.",
       "concepts": [
         "init-containers",
         "services",
@@ -113,7 +113,7 @@
       "id": "4",
       "namespace": "archive",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\n1. Create a PersistentVolume named `archive-pv`: `200Mi`, access mode `ReadWriteOnce`, StorageClass `manual`, `hostPath` `/mnt/archive`, reclaim policy `Retain`.\n2. Create a PersistentVolumeClaim named `archive-pvc` in namespace `archive` that binds to this volume.\n3. Create a Pod named `archiver` in namespace `archive` with image `busybox:1.36` that mounts the claim at `/archive` and runs `sh -c 'date > /archive/created.txt; sleep 1d'`.",
+      "question": "Use: `ssh ckad9977`\n\n1. Create a PersistentVolume named `archive-pv`: `200Mi`, access mode `ReadWriteOnce`, StorageClass `manual`, `hostPath` `/mnt/archive`, reclaim policy `Retain`.\n2. Create a PersistentVolumeClaim named `archive-pvc` in namespace `archive` that binds to this volume.\n3. Create a Pod named `archiver` in namespace `archive` with image `busybox:1.36` that mounts the claim at `/archive` and runs `sh -c 'date > /archive/created.txt; sleep 1d'`.",
       "concepts": [
         "persistent-volumes",
         "persistent-volume-claims"
@@ -146,7 +146,7 @@
       "id": "5",
       "namespace": "shopfront",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nDeployment `catalog` in namespace `shopfront` needs two changes, but they must reach the Pods together in **one** new revision:\n\n- image `nginx:1.26-alpine`\n- container requests `cpu: 50m` and `memory: 32Mi`\n\nPause the rollout of the Deployment, make both changes, then resume it. Make sure the rollout completes.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `catalog` in namespace `shopfront` needs two changes, but they must reach the Pods together in **one** new revision:\n\n- image `nginx:1.26-alpine`\n- container requests `cpu: 50m` and `memory: 32Mi`\n\nPause the rollout of the Deployment, make both changes, then resume it. Make sure the rollout completes.",
       "concepts": [
         "deployments",
         "rollout",
@@ -180,7 +180,7 @@
       "id": "6",
       "namespace": "web",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nThe directory `/opt/course/6/chart` contains a Helm chart.\n\n1. Render the chart with release name `webapp` and `replicaCount=3` (without installing it) into `/opt/course/6/rendered.yaml`.\n2. Install a release named `webapp` from this directory into namespace `web` with `replicaCount=2`.\n3. Upgrade release `webapp` to `image.tag=1.26-alpine`. All values set before must stay as they are.",
+      "question": "Use: `ssh ckad9999`\n\nThe directory `/opt/course/6/chart` contains a Helm chart.\n\n1. Render the chart with release name `webapp` and `replicaCount=3` (without installing it) into `/opt/course/6/rendered.yaml`.\n2. Install a release named `webapp` from this directory into namespace `web` with `replicaCount=2`.\n3. Upgrade release `webapp` to `image.tag=1.26-alpine`. All values set before must stay as they are.",
       "concepts": [
         "helm",
         "helm-template",
@@ -214,7 +214,7 @@
       "id": "7",
       "namespace": "reports-db",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe latest update of Deployment `reports` in namespace `reports-db` never completes: the new Pod cannot start while the old one still holds the lock on the shared volume.\n\nChange the Deployment's update strategy so that old Pods are stopped before new ones are created, and make sure the update (environment variable `VERSION=2`) completes.",
+      "question": "Use: `ssh ckad9977`\n\nThe latest update of Deployment `reports` in namespace `reports-db` never completes: the new Pod cannot start while the old one still holds the lock on the shared volume.\n\nChange the Deployment's update strategy so that old Pods are stopped before new ones are created, and make sure the update (environment variable `VERSION=2`) completes.",
       "concepts": [
         "deployments",
         "strategy",
@@ -241,7 +241,7 @@
       "id": "8",
       "namespace": "edge",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe Helm repository `course` is already added on this server.\n\n1. Write all available versions of chart `course/ingress-lite` into `/opt/course/8/versions.txt`.\n2. Install a release named `edge` in namespace `edge` from chart `course/ingress-lite` in version `1.1.0`.",
+      "question": "Use: `ssh ckad9988`\n\nThe Helm repository `course` is already added on this server.\n\n1. Write all available versions of chart `course/ingress-lite` into `/opt/course/8/versions.txt`.\n2. Install a release named `edge` in namespace `edge` from chart `course/ingress-lite` in version `1.1.0`.",
       "concepts": [
         "helm",
         "chart-versions"
@@ -274,7 +274,7 @@
       "id": "9",
       "namespace": "gw",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nThe Pods of Deployment `gateway` in namespace `gw` never become Ready. The application answers on `/ready` with status 200 only when the request carries the HTTP header `X-Probe: k8s`.\n\nChange the readiness probe so that it sends this header. Keep path `/ready` and port `8080`. Make sure both Pods become Ready.",
+      "question": "Use: `ssh ckad9999`\n\nThe Pods of Deployment `gateway` in namespace `gw` never become Ready. The application answers on `/ready` with status 200 only when the request carries the HTTP header `X-Probe: k8s`.\n\nChange the readiness probe so that it sends this header. Keep path `/ready` and port `8080`. Make sure both Pods become Ready.",
       "concepts": [
         "probes",
         "readiness",
@@ -301,7 +301,7 @@
       "id": "10",
       "namespace": "jobs-api",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe Deployment `worker` in namespace `jobs-api` keeps crashing.\n\n1. Write the error line that the failing container logs into `/opt/course/10/error.txt`.\n2. Write all events of type `Warning` in namespace `jobs-api` into `/opt/course/10/warnings.txt`.\n3. Fix the Deployment. The worker must run in `queue` mode.",
+      "question": "Use: `ssh ckad9977`\n\nThe Deployment `worker` in namespace `jobs-api` keeps crashing.\n\n1. Write the error line that the failing container logs into `/opt/course/10/error.txt`.\n2. Write all events of type `Warning` in namespace `jobs-api` into `/opt/course/10/warnings.txt`.\n3. Fix the Deployment. The worker must run in `queue` mode.",
       "concepts": [
         "debugging",
         "logs",
@@ -335,7 +335,7 @@
       "id": "11",
       "namespace": "legacy-apps",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nThe manifests `/opt/course/11/ingress.yaml` and `/opt/course/11/pdb.yaml` use API versions that were removed from Kubernetes.\n\nUpdate both files in place to the current API versions (adapt the fields where the schema changed) and create both objects. The Ingress must still route `legacy.local/` to Service `legacy` on port `80`.",
+      "question": "Use: `ssh ckad9988`\n\nThe manifests `/opt/course/11/ingress.yaml` and `/opt/course/11/pdb.yaml` use API versions that were removed from Kubernetes.\n\nUpdate both files in place to the current API versions (adapt the fields where the schema changed) and create both objects. The Ingress must still route `legacy.local/` to Service `legacy` on port `80`.",
       "concepts": [
         "api-deprecations",
         "ingress",
@@ -369,7 +369,7 @@
       "id": "12",
       "namespace": "settings",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\nChange Deployment `portal-ui` in namespace `settings`:\n\n1. Load every key of ConfigMap `app-settings` as environment variables with the prefix `APP_` (for example `APP_THEME`).\n2. Provide key `KEY` of Secret `api-key` as the environment variable `API_KEY`.\n3. Then change `PAGE_SIZE` in ConfigMap `app-settings` to `50` and make sure the running Pod uses the new value.",
+      "question": "Use: `ssh ckad9999`\n\nChange Deployment `portal-ui` in namespace `settings`:\n\n1. Load every key of ConfigMap `app-settings` as environment variables with the prefix `APP_` (for example `APP_THEME`).\n2. Provide key `KEY` of Secret `api-key` as the environment variable `API_KEY`.\n3. Then change `PAGE_SIZE` in ConfigMap `app-settings` to `50` and make sure the running Pod uses the new value.",
       "concepts": [
         "configmaps",
         "secrets",
@@ -404,7 +404,7 @@
       "id": "13",
       "namespace": "audit",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nServiceAccount `auditor` in namespace `audit` needs:\n\n1. read access (`get`, `list`, `watch`) to all `namespaces` of the cluster: create a ClusterRole named `ns-reader` and a ClusterRoleBinding named `auditor-ns-reader`\n2. `get`, `list`, `update` and `patch` on `configmaps`, only in namespace `audit`: create a Role named `cm-editor` and a RoleBinding named `auditor-cm-editor`\n\nGrant nothing more.",
+      "question": "Use: `ssh ckad9988`\n\nServiceAccount `auditor` in namespace `audit` needs:\n\n1. read access (`get`, `list`, `watch`) to all `namespaces` of the cluster: create a ClusterRole named `ns-reader` and a ClusterRoleBinding named `auditor-ns-reader`\n2. `get`, `list`, `update` and `patch` on `configmaps`, only in namespace `audit`: create a Role named `cm-editor` and a RoleBinding named `auditor-cm-editor`\n\nGrant nothing more.",
       "concepts": [
         "rbac",
         "clusterroles",
@@ -438,7 +438,7 @@
       "id": "14",
       "namespace": "hardened",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nHarden Deployment `heartbeat` in namespace `hardened`. Its container `heartbeat` must:\n\n1. use a read-only root filesystem\n2. run as user ID `1000` with `runAsNonRoot: true`\n3. use the seccomp profile `RuntimeDefault`\n\nThe application writes to `/tmp` and must keep working: give it a writable `emptyDir` volume at `/tmp`. Make sure the new Pod is running.",
+      "question": "Use: `ssh ckad9977`\n\nHarden Deployment `heartbeat` in namespace `hardened`. Its container `heartbeat` must:\n\n1. use a read-only root filesystem\n2. run as user ID `1000` with `runAsNonRoot: true`\n3. use the seccomp profile `RuntimeDefault`\n\nThe application writes to `/tmp` and must keep working: give it a writable `emptyDir` volume at `/tmp`. Make sure the new Pod is running.",
       "concepts": [
         "security-context",
         "seccomp",
@@ -472,7 +472,7 @@
       "id": "15",
       "namespace": "vault-demo",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nDeployment `vault-client` in namespace `vault-demo` must authenticate to Vault with a dedicated token.\n\n1. Make the Deployment use ServiceAccount `vault-client`.\n2. Mount a `projected` volume at `/var/run/vault` that contains a ServiceAccount token at path `token` with audience `vault` and an expiration of `3600` seconds.\n3. Make sure the new Pod is running.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `vault-client` in namespace `vault-demo` must authenticate to Vault with a dedicated token.\n\n1. Make the Deployment use ServiceAccount `vault-client`.\n2. Mount a `projected` volume at `/var/run/vault` that contains a ServiceAccount token at path `token` with audience `vault` and an expiration of `3600` seconds.\n3. Make sure the new Pod is running.",
       "concepts": [
         "serviceaccounts",
         "projected-volumes",
@@ -506,7 +506,7 @@
       "id": "16",
       "namespace": "pricing",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `pricer` in namespace `pricing` loads its environment from ConfigMap `rates-v1`. Rates may no longer be changed in place.\n\n1. Create a ConfigMap named `rates-v2` with `RATE=1.2` that can never be modified.\n2. Switch Deployment `pricer` to `rates-v2`; the running Pod must see `RATE=1.2`.\n3. Make `rates-v1` unmodifiable as well (keep its data).",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `pricer` in namespace `pricing` loads its environment from ConfigMap `rates-v1`. Rates may no longer be changed in place.\n\n1. Create a ConfigMap named `rates-v2` with `RATE=1.2` that can never be modified.\n2. Switch Deployment `pricer` to `rates-v2`; the running Pod must see `RATE=1.2`.\n3. Make `rates-v1` unmodifiable as well (keep its data).",
       "concepts": [
         "configmaps",
         "immutable"
@@ -539,7 +539,7 @@
       "id": "17",
       "namespace": "frontend",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9977`\n\nNamespace `frontend` denies all outgoing traffic by default. Its Pod `client` (label `app: client`) must be able to call the API in namespace `backend`.\n\nCreate a NetworkPolicy named `client-egress` in namespace `frontend` that applies only to the `client` Pod and allows outgoing traffic only:\n\n1. to Pods with label `app: api` in namespace `backend`, on TCP port `8080`\n2. to DNS on port `53` (UDP and TCP)",
+      "question": "Use: `ssh ckad9977`\n\nNamespace `frontend` denies all outgoing traffic by default. Its Pod `client` (label `app: client`) must be able to call the API in namespace `backend`.\n\nCreate a NetworkPolicy named `client-egress` in namespace `frontend` that applies only to the `client` Pod and allows outgoing traffic only:\n\n1. to Pods with label `app: api` in namespace `backend`, on TCP port `8080`\n2. to DNS on port `53` (UDP and TCP)",
       "concepts": [
         "network-policies",
         "egress",
@@ -587,7 +587,7 @@
       "id": "18",
       "namespace": "chat",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\nExpose Deployment `chat` in namespace `chat`:\n\n1. Create a ClusterIP Service named `chat` on port `80` that always sends the requests of one client to the same Pod (session affinity by client IP).\n2. Create a NodePort Service named `chat-np` on port `80` with node port `30180`.",
+      "question": "Use: `ssh ckad9999`\n\nExpose Deployment `chat` in namespace `chat`:\n\n1. Create a ClusterIP Service named `chat` on port `80` that always sends the requests of one client to the same Pod (session affinity by client IP).\n2. Create a NodePort Service named `chat-np` on port `80` with node port `30180`.",
       "concepts": [
         "services",
         "session-affinity",
@@ -621,7 +621,7 @@
       "id": "19",
       "namespace": "multi",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `traefik`:\n\n1. host `api.local`: every path (path `/`, type `Prefix`) goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` (type `Exact`) goes to Service `admin`\n3. every other request goes to Service `fallback`: any other host, and any path on `admin.local` that item 2 does not match\n\nNote: this cluster's Ingress controller (Traefik) ignores `spec.defaultBackend` on an Ingress that also has `rules`. For item 3, either add a rule without a `host` to Ingress `multi`, or create a second Ingress `multi-default` (IngressClass `traefik`) that has only a default backend.",
+      "question": "Use: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `traefik`:\n\n1. host `api.local`: every path (path `/`, type `Prefix`) goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` (type `Exact`) goes to Service `admin`\n3. every other request goes to Service `fallback`: any other host, and any path on `admin.local` that item 2 does not match\n\nNote: this cluster's Ingress controller (Traefik) ignores `spec.defaultBackend` on an Ingress that also has `rules`. For item 3, either add a rule without a `host` to Ingress `multi`, or create a second Ingress `multi-default` (IngressClass `traefik`) that has only a default backend.",
       "concepts": [
         "ingress",
         "default-backend",

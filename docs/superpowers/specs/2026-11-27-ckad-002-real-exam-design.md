@@ -98,7 +98,7 @@ Tổng: Build 20, Deploy 20, Observ. 15, Env 25, Net 20 = 100. Mỗi server 6–
 
 ## 6. Quy ước viết đề và chấm
 
-- **Mở đầu mỗi câu** theo mẫu: `Task weight: 6%` và `Use: ssh ckad9988`. Tiếp theo là các bước đánh số, có tên đầy đủ.
+- **Mở đầu mỗi câu** theo mẫu: `Use: ssh ckad9988` (không ghi `Task weight`, đề thật đã bỏ). Tiếp theo là các bước đánh số, có tên đầy đủ.
 - **Check:** tổng weightage của một câu bằng % của câu đó; `totalMarks: 100`.
   - Check ưu tiên kết quả (`kubectl` đọc spec đã chuẩn hoá, endpoints, `auth can-i`, curl hoặc `nc` từ pod tạm), không grep chuỗi YAML.
   - Pod tạm dùng cho check được dọn sau khi chạy.

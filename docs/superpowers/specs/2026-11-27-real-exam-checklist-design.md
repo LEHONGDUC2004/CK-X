@@ -43,7 +43,7 @@ Mỗi bộ viết lại phủ curriculum hiện hành của kỳ thi tương ứ
 
 | # | Tiêu chí | Cách kiểm |
 |---|---|---|
-| C1 | Mỗi câu ghi host `ssh <server>` (với lab nhiều server) và `Task weight: N%`. Trọng số tính từ tổng weightage các check của câu; `totalMarks` bằng tổng thật | script so `totalMarks` với tổng weightage; đọc đề |
+| C1 | Mỗi câu ghi host `ssh <server>` (với lab nhiều server). Không ghi `Task weight` (đề thật bỏ trọng số từ 2024). Điểm vẫn tính từ tổng weightage các check của câu; `totalMarks` bằng tổng thật | script so `totalMarks` với tổng weightage; đọc đề |
 | C2 | Mọi tên đều nêu rõ: tài nguyên, container, namespace, file, port, label | đọc đề; check không được đòi tên mà đề không nêu |
 | C3 | Làm đúng y đề thì ra trạng thái chạy được. Ngoại lệ: câu mà đề bảo chẩn đoán lỗi | chạy lời giải tham chiếu, mọi pod liên quan Ready |
 | C4 | Không có điểm cho không: chấm khi chưa làm gì tối đa 2% (chỉ check "tài nguyên dựng sẵn vẫn còn") | chấm bài vừa tạo |

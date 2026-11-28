@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe directory `/opt/course/1/site` holds a two-stage Dockerfile that does not build.\n\n1. Fix it, keep both stages, and build the image `site:3.0`\n2. Run a container named `site` from that image in the background, with container port `80` published on host port `8081`. The root filesystem of the container must be read-only, and the container must keep running.\n\n`curl localhost:8081` must answer `site 3.0`.",
+      "question": "Use: `ssh ckad9988`\n\nThe directory `/opt/course/1/site` holds a two-stage Dockerfile that does not build.\n\n1. Fix it, keep both stages, and build the image `site:3.0`\n2. Run a container named `site` from that image in the background, with container port `80` published on host port `8081`. The root filesystem of the container must be read-only, and the container must keep running.\n\n`curl localhost:8081` must answer `site 3.0`.",
       "concepts": [
         "docker",
         "multi-stage",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "ledger",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nStatefulSet `ledger` in namespace `ledger` runs 3 Pods with image `nginx:1.25-alpine`.\n\nChange its image to `nginx:1.26-alpine`, but for now only Pod `ledger-2` may run the new version. `ledger-0` and `ledger-1` must keep running `nginx:1.25-alpine`. Do not delete Pods by hand.",
+      "question": "Use: `ssh ckad9999`\n\nStatefulSet `ledger` in namespace `ledger` runs 3 Pods with image `nginx:1.25-alpine`.\n\nChange its image to `nginx:1.26-alpine`, but for now only Pod `ledger-2` may run the new version. `ledger-0` and `ledger-1` must keep running `nginx:1.25-alpine`. Do not delete Pods by hand.",
       "concepts": [
         "statefulsets",
         "rolling-update",
@@ -65,7 +65,7 @@
       "id": "3",
       "namespace": "sidecar",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployment `app` in namespace `sidecar` has two containers. Container `main` fails at startup because container `proxy` is not ready yet.\n\nChange the Deployment so that:\n\n- `proxy` starts before `main`, keeps running for the whole life of the Pod, and is restarted if it stops\n- `main` starts only once `proxy` accepts connections on port `8080`\n- `main` never restarts\n\nKeep the commands of both containers as they are.",
+      "question": "Use: `ssh ckad9977`\n\nDeployment `app` in namespace `sidecar` has two containers. Container `main` fails at startup because container `proxy` is not ready yet.\n\nChange the Deployment so that:\n\n- `proxy` starts before `main`, keeps running for the whole life of the Pod, and is restarted if it stops\n- `main` starts only once `proxy` accepts connections on port `8080`\n- `main` never restarts\n\nKeep the commands of both containers as they are.",
       "concepts": [
         "multi-container",
         "native-sidecar",
@@ -92,7 +92,7 @@
       "id": "4",
       "namespace": "probes",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\n1. Label the worker node of this cluster (the node that is not the control plane) with `disk=ssd`\n2. In namespace `probes`, create a DaemonSet `node-probe` (image `busybox:1.36`) whose Pods run only on nodes labeled `disk=ssd`\n3. Each Pod prints `probe on <node>` once, where `<node>` is the name of the node it runs on, and then keeps running. The node name must come from the Pod's own spec; do not type it in.",
+      "question": "Use: `ssh ckad9999`\n\n1. Label the worker node of this cluster (the node that is not the control plane) with `disk=ssd`\n2. In namespace `probes`, create a DaemonSet `node-probe` (image `busybox:1.36`) whose Pods run only on nodes labeled `disk=ssd`\n3. Each Pod prints `probe on <node>` once, where `<node>` is the name of the node it runs on, and then keeps running. The node name must come from the Pod's own spec; do not type it in.",
       "concepts": [
         "daemonsets",
         "node-labels",
@@ -126,7 +126,7 @@
       "id": "5",
       "namespace": "billing",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `billing` in namespace `billing` was changed several times and does not work any more.\n\n1. Roll it back to the most recent revision that works\n2. Write the number of that revision, as the rollout history showed it before your rollback, to `/opt/course/5/revision.txt`",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `billing` in namespace `billing` was changed several times and does not work any more.\n\n1. Roll it back to the most recent revision that works\n2. Write the number of that revision, as the rollout history showed it before your rollback, to `/opt/course/5/revision.txt`",
       "concepts": [
         "deployments",
         "rollback",
@@ -153,7 +153,7 @@
       "id": "6",
       "namespace": "team-b",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nThe Helm repository `course` is already configured. Exactly one release in this cluster still runs chart `api` version `0.1.0`.\n\nUpgrade that release to chart version `0.2.0` and set the additional value `podLabels.version=v2`. The release must keep all other values it was installed with. Do not change any other release.",
+      "question": "Use: `ssh ckad9977`\n\nThe Helm repository `course` is already configured. Exactly one release in this cluster still runs chart `api` version `0.1.0`.\n\nUpgrade that release to chart version `0.2.0` and set the additional value `podLabels.version=v2`. The release must keep all other values it was installed with. Do not change any other release.",
       "concepts": [
         "helm",
         "upgrade",
@@ -187,7 +187,7 @@
       "id": "7",
       "namespace": "rollout",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nThe latest rollout of Deployment `catalog` in namespace `rollout` never finishes.\n\n1. Bring the Deployment back to the version that worked\n2. From now on, Kubernetes must report a rollout of `catalog` as failed when it makes no progress for `60` seconds\n3. Write the revision number of the broken rollout to `/opt/course/7/broken.txt`",
+      "question": "Use: `ssh ckad9999`\n\nThe latest rollout of Deployment `catalog` in namespace `rollout` never finishes.\n\n1. Bring the Deployment back to the version that worked\n2. From now on, Kubernetes must report a rollout of `catalog` as failed when it makes no progress for `60` seconds\n3. Write the revision number of the broken rollout to `/opt/course/7/broken.txt`",
       "concepts": [
         "deployments",
         "rollout",
@@ -221,7 +221,7 @@
       "id": "8",
       "namespace": "slowapi",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nThe Pods of Deployment `slowapi` in namespace `slowapi` are restarted all the time, although the application works.\n\nFind the cause and fix it. Do not change the application, keep the liveness probe and its path.",
+      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `slowapi` in namespace `slowapi` are restarted all the time, although the application works.\n\nFind the cause and fix it. Do not change the application, keep the liveness probe and its path.",
       "concepts": [
         "probes",
         "liveness",
@@ -248,7 +248,7 @@
       "id": "9",
       "namespace": "importer",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployment `importer` in namespace `importer` keeps crashing.\n\n1. Write the exit code of its crashed container to `/opt/course/9/exit-code.txt`\n2. Fix the Deployment with what already exists in the namespace. Its logs must then show `import ok`.",
+      "question": "Use: `ssh ckad9977`\n\nDeployment `importer` in namespace `importer` keeps crashing.\n\n1. Write the exit code of its crashed container to `/opt/course/9/exit-code.txt`\n2. Fix the Deployment with what already exists in the namespace. Its logs must then show `import ok`.",
       "concepts": [
         "debugging",
         "exit-codes",
@@ -275,7 +275,7 @@
       "id": "10",
       "namespace": "data-a",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\n1. Among all Pods in the namespaces that have the label `team=data`, find the Pod that uses the most memory. Write it as `<namespace>/<pod>` to `/opt/course/10/top.txt`\n2. Write the logs of container `worker` of that Pod to `/opt/course/10/worker.log`",
+      "question": "Use: `ssh ckad9999`\n\n1. Among all Pods in the namespaces that have the label `team=data`, find the Pod that uses the most memory. Write it as `<namespace>/<pod>` to `/opt/course/10/top.txt`\n2. Write the logs of container `worker` of that Pod to `/opt/course/10/worker.log`",
       "concepts": [
         "kubectl-top",
         "logs",
@@ -302,7 +302,7 @@
       "id": "11",
       "namespace": "hardened",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nHarden Deployment `secure-web` in namespace `hardened`. Container `nginx` must:\n\n- run as user `101` and group `101`\n- be refused by Kubernetes if it would run as root\n- have a read-only root filesystem\n- not be able to gain more privileges than its parent process\n- have all Linux capabilities dropped\n\nThe Pods must still answer on port `8080`.",
+      "question": "Use: `ssh ckad9988`\n\nHarden Deployment `secure-web` in namespace `hardened`. Container `nginx` must:\n\n- run as user `101` and group `101`\n- be refused by Kubernetes if it would run as root\n- have a read-only root filesystem\n- not be able to gain more privileges than its parent process\n- have all Linux capabilities dropped\n\nThe Pods must still answer on port `8080`.",
       "concepts": [
         "security-context",
         "read-only-root",
@@ -329,7 +329,7 @@
       "id": "12",
       "namespace": "team-x",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nServiceAccount `reader` in namespace `team-x` needs exactly these permissions, and nothing more:\n\n- read (`get`) the Secret `app-config` in namespace `team-x`, but no other Secret, and not list Secrets\n- `create` ConfigMaps in namespace `team-x`\n- `list` Pods in namespace `metrics`\n\nDo not use ClusterRoleBindings.",
+      "question": "Use: `ssh ckad9977`\n\nServiceAccount `reader` in namespace `team-x` needs exactly these permissions, and nothing more:\n\n- read (`get`) the Secret `app-config` in namespace `team-x`, but no other Secret, and not list Secrets\n- `create` ConfigMaps in namespace `team-x`\n- `list` Pods in namespace `metrics`\n\nDo not use ClusterRoleBindings.",
       "concepts": [
         "rbac",
         "resource-names",
@@ -356,7 +356,7 @@
       "id": "13",
       "namespace": "batch-limits",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nCreating the Pod from `/opt/course/13/pod.yaml` in namespace `batch-limits` fails.\n\nChange only the `resources` in that file so that the Pod gets the **highest** CPU and memory limits the namespace allows, with requests as **low** as the namespace allows for those limits. Then create the Pod from the file. Do not change anything else in the namespace.",
+      "question": "Use: `ssh ckad9999`\n\nCreating the Pod from `/opt/course/13/pod.yaml` in namespace `batch-limits` fails.\n\nChange only the `resources` in that file so that the Pod gets the **highest** CPU and memory limits the namespace allows, with requests as **low** as the namespace allows for those limits. Then create the Pod from the file. Do not change anything else in the namespace.",
       "concepts": [
         "limit-ranges",
         "resources"
@@ -389,7 +389,7 @@
       "id": "14",
       "namespace": "notify",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `notifier` in namespace `notify` reads its credentials from Secret `smtp`, but its Pods never see changes of the Secret.\n\n1. Change the value of key `password` in Secret `smtp` to `n3w-pass`\n2. Change the Deployment so that its Pods see future changes of Secret `smtp` without being restarted. Every key of the Secret must still be a file in `/etc/smtp/` (for example `/etc/smtp/password`).",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `notifier` in namespace `notify` reads its credentials from Secret `smtp`, but its Pods never see changes of the Secret.\n\n1. Change the value of key `password` in Secret `smtp` to `n3w-pass`\n2. Change the Deployment so that its Pods see future changes of Secret `smtp` without being restarted. Every key of the Secret must still be a file in `/etc/smtp/` (for example `/etc/smtp/password`).",
       "concepts": [
         "secrets",
         "volumes",
@@ -423,7 +423,7 @@
       "id": "15",
       "namespace": "tokens",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nDeployments `api` and `worker` in namespace `tokens` both run as ServiceAccount `restricted`.\n\n1. ServiceAccount `restricted` must not mount its API token into Pods by default\n2. The Pods of `worker` must not have a token\n3. The Pods of `api` must still get the token at the default path. Do not create another ServiceAccount.",
+      "question": "Use: `ssh ckad9977`\n\nDeployments `api` and `worker` in namespace `tokens` both run as ServiceAccount `restricted`.\n\n1. ServiceAccount `restricted` must not mount its API token into Pods by default\n2. The Pods of `worker` must not have a token\n3. The Pods of `api` must still get the token at the default path. Do not create another ServiceAccount.",
       "concepts": [
         "serviceaccounts",
         "automount",
@@ -457,7 +457,7 @@
       "id": "16",
       "namespace": "storefront",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nThe shop in namespace `storefront` is published by Ingress `storefront` (host `shop.local`). The `frontend` Pods serve `/` and forward `/api/` to the `api` Pods. Nothing works.\n\nFind and fix all problems, so that `curl -H 'Host: shop.local' http://traefik.kube-system/api/items` from any Pod answers `items-ok`.\n\n- Do not change the ConfigMaps or the Ingress\n- NetworkPolicy `api-allow` must stay in place: only the frontend Pods may reach the api Pods",
+      "question": "Use: `ssh ckad9999`\n\nThe shop in namespace `storefront` is published by Ingress `storefront` (host `shop.local`). The `frontend` Pods serve `/` and forward `/api/` to the `api` Pods. Nothing works.\n\nFind and fix all problems, so that `curl -H 'Host: shop.local' http://traefik.kube-system/api/items` from any Pod answers `items-ok`.\n\n- Do not change the ConfigMaps or the Ingress\n- NetworkPolicy `api-allow` must stay in place: only the frontend Pods may reach the api Pods",
       "concepts": [
         "troubleshooting",
         "services",
@@ -499,7 +499,7 @@
       "id": "17",
       "namespace": "orders",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nDeployment `orders` in namespace `orders` should run 2 ready Pods, but none of them starts.\n\nFind and fix all problems. The application must:\n\n- run as a non-root user, enforced by Kubernetes\n- get the environment variable `DB_HOST` from ConfigMap `orders-config`\n- find its certificate files in `/etc/tls`\n\nDo not create, change or delete ConfigMaps or Secrets, and do not remove security settings.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `orders` in namespace `orders` should run 2 ready Pods, but none of them starts.\n\nFind and fix all problems. The application must:\n\n- run as a non-root user, enforced by Kubernetes\n- get the environment variable `DB_HOST` from ConfigMap `orders-config`\n- find its certificate files in `/etc/tls`\n\nDo not create, change or delete ConfigMaps or Secrets, and do not remove security settings.",
       "concepts": [
         "troubleshooting",
         "configmaps",
@@ -541,7 +541,7 @@
       "id": "18",
       "namespace": "edge",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nPod `client` in namespace `edge` must reach Service `api` in namespace `core`: `curl http://api.core` in Pod `client` must answer `core-api-ok`. It does not.\n\nFind and fix all problems. Both NetworkPolicies must stay in place and keep restricting traffic:\n\n- `client` may only talk to the api Pods and resolve DNS names\n- the api Pods may only be reached from namespace `edge`",
+      "question": "Use: `ssh ckad9977`\n\nPod `client` in namespace `edge` must reach Service `api` in namespace `core`: `curl http://api.core` in Pod `client` must answer `core-api-ok`. It does not.\n\nFind and fix all problems. Both NetworkPolicies must stay in place and keep restricting traffic:\n\n- `client` may only talk to the api Pods and resolve DNS names\n- the api Pods may only be reached from namespace `edge`",
       "concepts": [
         "troubleshooting",
         "network-policies",
@@ -583,7 +583,7 @@
       "id": "19",
       "namespace": "checkout",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nNamespace `checkout` runs version blue (Deployment `checkout-blue`). Switch it to version green (Deployment `checkout-green`):\n\n- `checkout-green` runs 3 ready Pods that answer `green`\n- Service `checkout` sends traffic only to the green Pods\n- after the switch, `checkout-blue` is scaled to 0\n\nFind and fix whatever stands in the way. Do not change the ConfigMaps.",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `checkout` runs version blue (Deployment `checkout-blue`). Switch it to version green (Deployment `checkout-green`):\n\n- `checkout-green` runs 3 ready Pods that answer `green`\n- Service `checkout` sends traffic only to the green Pods\n- after the switch, `checkout-blue` is scaled to 0\n\nFind and fix whatever stands in the way. Do not change the ConfigMaps.",
       "concepts": [
         "troubleshooting",
         "blue-green",
@@ -625,7 +625,7 @@
       "id": "20",
       "namespace": "reports",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nJob `nightly-report` in namespace `reports` must complete successfully and write its report to the PersistentVolumeClaim `report-data`. It never finishes.\n\nFind and fix all problems. Keep the names of the Job, the PVC and the Secret, and do not change the content of Secret `report-creds`.",
+      "question": "Use: `ssh ckad9988`\n\nJob `nightly-report` in namespace `reports` must complete successfully and write its report to the PersistentVolumeClaim `report-data`. It never finishes.\n\nFind and fix all problems. Keep the names of the Job, the PVC and the Secret, and do not change the content of Secret `report-creds`.",
       "concepts": [
         "troubleshooting",
         "jobs",

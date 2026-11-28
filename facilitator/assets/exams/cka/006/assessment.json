@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "pdb1",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nDeployment `pay` in namespace `pdb1` runs `3` replicas.\n\n1. Create a PodDisruptionBudget `pay-pdb` that keeps at least `2` Pods of `pay` available during voluntary disruptions\n2. Drain node `cluster1-worker2` (Pods of DaemonSets stay) and leave it unschedulable. The PodDisruptionBudget must be respected.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `pay` in namespace `pdb1` runs `3` replicas.\n\n1. Create a PodDisruptionBudget `pay-pdb` that keeps at least `2` Pods of `pay` available during voluntary disruptions\n2. Drain node `cluster1-worker2` (Pods of DaemonSets stay) and leave it unschedulable. The PodDisruptionBudget must be respected.",
       "concepts": [
         "pod-disruption-budgets",
         "drain"
@@ -30,7 +30,7 @@
       "id": "2",
       "namespace": "prio2",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nIn namespace `prio2`, Pods with the PriorityClass `premium` must be limited to `2` Pods in total, while Pods of other priority classes stay unlimited.\n\nCreate a ResourceQuota `premium-pods` that does this.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `prio2`, Pods with the PriorityClass `premium` must be limited to `2` Pods in total, while Pods of other priority classes stay unlimited.\n\nCreate a ResourceQuota `premium-pods` that does this.",
       "concepts": [
         "resource-quotas",
         "priorityclass"
@@ -56,7 +56,7 @@
       "id": "3",
       "namespace": "perm3",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nDeployment `writer` in namespace `perm3` runs as user `1000` and writes to its PersistentVolumeClaim mounted at `/data`, but fails with `Permission denied`. The directory of the volume belongs to group `2000` (mode `0770`).\n\nFix the Pod's security settings, without running it as root, so that it can write to the volume.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `writer` in namespace `perm3` runs as user `1000` and writes to its PersistentVolumeClaim mounted at `/data`, but fails with `Permission denied`. The directory of the volume belongs to group `2000` (mode `0770`).\n\nFix the Pod's security settings, without running it as root, so that it can write to the volume.",
       "concepts": [
         "storage",
         "security-context",
@@ -83,7 +83,7 @@
       "id": "4",
       "namespace": "gw6",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nNamespace `gw6` has the Gateway `api-gw` (GatewayClass `nginx`) and the Services `api-v1` and `api-v2` (port `80`).\n\nCreate an HTTPRoute `api` in namespace `gw6`, attached to `api-gw`, for hostname `api.example.com`:\n\n- requests with the header `x-version: v2` go to `api-v2`\n- all other requests with the path prefix `/api` go to `api-v1`, with the prefix `/api` replaced by `/` (for example `/api/users` arrives as `/users`)",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `gw6` has the Gateway `api-gw` (GatewayClass `nginx`) and the Services `api-v1` and `api-v2` (port `80`).\n\nCreate an HTTPRoute `api` in namespace `gw6`, attached to `api-gw`, for hostname `api.example.com`:\n\n- requests with the header `x-version: v2` go to `api-v2`\n- all other requests with the path prefix `/api` go to `api-v1`, with the prefix `/api` replaced by `/` (for example `/api/users` arrives as `/users`)",
       "concepts": [
         "gateway-api",
         "httproute"
@@ -109,7 +109,7 @@
       "id": "5",
       "namespace": "svc5",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nCreate a NetworkPolicy `no-dev` in namespace `svc5` that allows incoming traffic to all Pods of `svc5` from every namespace **except** the namespaces with the label `env=dev`. Namespaces without an `env` label must be allowed too.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a NetworkPolicy `no-dev` in namespace `svc5` that allows incoming traffic to all Pods of `svc5` from every namespace **except** the namespaces with the label `env=dev`. Namespaces without an `env` label must be allowed too.",
       "concepts": [
         "network-policies",
         "namespace-selector"
@@ -135,7 +135,7 @@
       "id": "6",
       "namespace": "crd6",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nThe CRD `widgets.app.example.com` serves only version `v1` (field `spec.size`). A Widget `w1` exists in namespace `crd6`.\n\n1. Add a version `v2` to the CRD with the fields `spec.size` (integer) and `spec.color` (string). `v2` becomes the storage version, `v1` stays served.\n2. Create a Widget `w2` in namespace `crd6` with API version `app.example.com/v2`, size `3` and color `blue`",
+      "question": "Use: `ssh ckad9999`\n\nThe CRD `widgets.app.example.com` serves only version `v1` (field `spec.size`). A Widget `w1` exists in namespace `crd6`.\n\n1. Add a version `v2` to the CRD with the fields `spec.size` (integer) and `spec.color` (string). `v2` becomes the storage version, `v1` stays served.\n2. Create a Widget `w2` in namespace `crd6` with API version `app.example.com/v2`, size `3` and color `blue`",
       "concepts": [
         "crds",
         "versions"
@@ -161,7 +161,7 @@
       "id": "7",
       "namespace": "logs7",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nServiceAccount `debugger` in namespace `logs7` must be able to `get` and `list` Pods, read their logs and open a shell in them with `kubectl exec`, all in namespace `logs7`, and nothing else.\n\nUse a Role `debug` and a RoleBinding `debug`.",
+      "question": "Use: `ssh ckad9999`\n\nServiceAccount `debugger` in namespace `logs7` must be able to `get` and `list` Pods, read their logs and open a shell in them with `kubectl exec`, all in namespace `logs7`, and nothing else.\n\nUse a Role `debug` and a RoleBinding `debug`.",
       "concepts": [
         "rbac",
         "subresources"
@@ -187,7 +187,7 @@
       "id": "8",
       "namespace": "roll8",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nThe rollout of Deployment `web` in namespace `roll8` to image `nginx:1.27-alpine` is stuck.\n\nComplete it: all `3` Pods must run `nginx:1.27-alpine` and be ready. Do not change the ResourceQuota of the namespace, the number of replicas or the kind of readiness probe.",
+      "question": "Use: `ssh ckad9999`\n\nThe rollout of Deployment `web` in namespace `roll8` to image `nginx:1.27-alpine` is stuck.\n\nComplete it: all `3` Pods must run `nginx:1.27-alpine` and be ready. Do not change the ResourceQuota of the namespace, the number of replicas or the kind of readiness probe.",
       "concepts": [
         "troubleshooting",
         "deployments",
@@ -229,7 +229,7 @@
       "id": "9",
       "namespace": "logging9",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nDaemonSet `log-agent` in namespace `logging9` must run one ready Pod on every node of cluster1, the control plane included. It runs nowhere.\n\nFind and fix all problems. Do not change DaemonSet `node-exporter`.",
+      "question": "Use: `ssh ckad9999`\n\nDaemonSet `log-agent` in namespace `logging9` must run one ready Pod on every node of cluster1, the control plane included. It runs nowhere.\n\nFind and fix all problems. Do not change DaemonSet `node-exporter`.",
       "concepts": [
         "troubleshooting",
         "daemonsets",
@@ -270,7 +270,7 @@
       "id": "10",
       "namespace": "taint10",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nWhen a node becomes unreachable or not ready, Kubernetes evicts its Pods after `300` seconds by default.\n\nChange Deployment `edge` in namespace `taint10` so that its Pods are evicted from such a node after `60` seconds instead, for both node conditions.",
+      "question": "Use: `ssh ckad9988`\n\nWhen a node becomes unreachable or not ready, Kubernetes evicts its Pods after `300` seconds by default.\n\nChange Deployment `edge` in namespace `taint10` so that its Pods are evicted from such a node after `60` seconds instead, for both node conditions.",
       "concepts": [
         "taints",
         "tolerations"
@@ -296,7 +296,7 @@
       "id": "11",
       "namespace": "collect11",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `collector` in namespace `collect11` runs `2` Pods on `cluster2-worker` that all write their file `out.log` into the same directory `/var/lib/collector` of the node (hostPath volume `out`).\n\nChange the Deployment so that each Pod writes into its own sub-directory of `/var/lib/collector`, named after the Pod. Inside the container the path stays `/out/out.log`.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `collector` in namespace `collect11` runs `2` Pods on `cluster2-worker` that all write their file `out.log` into the same directory `/var/lib/collector` of the node (hostPath volume `out`).\n\nChange the Deployment so that each Pod writes into its own sub-directory of `/var/lib/collector`, named after the Pod. Inside the container the path stays `/out/out.log`.",
       "concepts": [
         "volumes",
         "subpathexpr"
@@ -322,7 +322,7 @@
       "id": "12",
       "namespace": "dns12",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nCreate a Pod `resolver` in namespace `dns12` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) whose `/etc/resolv.conf` contains only:\n\n- the name server `10.96.0.10`\n- the search domains `dns12.svc.cluster.local`, `svc.cluster.local` and `corp.internal`, in this order\n- the option `ndots:2`\n\nDo not take any other setting from the cluster DNS policy.",
+      "question": "Use: `ssh ckad9988`\n\nCreate a Pod `resolver` in namespace `dns12` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) whose `/etc/resolv.conf` contains only:\n\n- the name server `10.96.0.10`\n- the search domains `dns12.svc.cluster.local`, `svc.cluster.local` and `corp.internal`, in this order\n- the option `ndots:2`\n\nDo not take any other setting from the cluster DNS policy.",
       "concepts": [
         "dns",
         "dnsconfig"
@@ -348,7 +348,7 @@
       "id": "13",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nReserve `500m` CPU and `512Mi` memory for the system daemons on node `cluster2-worker`, so that Pods can only use what is left. The setting must be active now and stay after a restart.\n\nUse `ssh cluster2-worker` to reach the node.",
+      "question": "Use: `ssh ckad9988`\n\nReserve `500m` CPU and `512Mi` memory for the system daemons on node `cluster2-worker`, so that Pods can only use what is left. The setting must be active now and stay after a restart.\n\nUse `ssh cluster2-worker` to reach the node.",
       "concepts": [
         "kubelet",
         "node-allocatable"
@@ -374,7 +374,7 @@
       "id": "14",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nIn cluster2, new namespaces get no ServiceAccount `default`, and Deployment `rebuild14` in namespace `rebuild14` has no Pods.\n\nFind and fix all problems in the control plane (node `cluster2-control-plane`), so that `rebuild14` runs `2` ready Pods and namespace `fresh14` gets its ServiceAccount `default`.",
+      "question": "Use: `ssh ckad9988`\n\nIn cluster2, new namespaces get no ServiceAccount `default`, and Deployment `rebuild14` in namespace `rebuild14` has no Pods.\n\nFind and fix all problems in the control plane (node `cluster2-control-plane`), so that `rebuild14` runs `2` ready Pods and namespace `fresh14` gets its ServiceAccount `default`.",
       "concepts": [
         "troubleshooting",
         "controller-manager"
@@ -414,7 +414,7 @@
       "id": "15",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn `cluster3-control-plane`:\n\n1. Write the status of the local etcd endpoint, in table format, to `/opt/cka/etcd-endpoint.txt`\n2. Defragment etcd to give the space of deleted data back to the file system\n\nThe API server of cluster3 may not respond while you do this; etcd does.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn `cluster3-control-plane`:\n\n1. Write the status of the local etcd endpoint, in table format, to `/opt/cka/etcd-endpoint.txt`\n2. Defragment etcd to give the space of deleted data back to the file system\n\nThe API server of cluster3 may not respond while you do this; etcd does.",
       "concepts": [
         "etcd",
         "maintenance"
@@ -440,7 +440,7 @@
       "id": "16",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nCreate a static Pod `node-guard` on node `cluster3-control-plane` (namespace `kube-system`, image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) with:\n\n- the PriorityClass `system-node-critical`\n- requests of `10m` CPU and `16Mi` memory, and a memory limit of `32Mi`\n\nThe API server of cluster3 may not respond: check your Pod with the container runtime on the node.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nCreate a static Pod `node-guard` on node `cluster3-control-plane` (namespace `kube-system`, image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) with:\n\n- the PriorityClass `system-node-critical`\n- requests of `10m` CPU and `16Mi` memory, and a memory limit of `32Mi`\n\nThe API server of cluster3 may not respond: check your Pod with the container runtime on the node.",
       "concepts": [
         "static-pods",
         "priorityclass"
@@ -466,7 +466,7 @@
       "id": "17",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nA static Pod on node `cluster3-control-plane` keeps restarting.\n\n1. Write the name of its Pod, as the container runtime shows it, and the reason of the last exit of its container to `/opt/cka/crash.txt`, in the form `<pod-name> <reason>`\n2. Fix its manifest so that it runs: its memory limit must be `64Mi`",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nA static Pod on node `cluster3-control-plane` keeps restarting.\n\n1. Write the name of its Pod, as the container runtime shows it, and the reason of the last exit of its container to `/opt/cka/crash.txt`, in the form `<pod-name> <reason>`\n2. Fix its manifest so that it runs: its memory limit must be `64Mi`",
       "concepts": [
         "troubleshooting",
         "crictl",
@@ -493,7 +493,7 @@
       "id": "18",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nWrite the expiration dates of the certificate authorities `ca` and `etcd-ca` of cluster3, exactly as `kubeadm certs check-expiration` shows them, to `/opt/cka/ca-expiry.txt` on `cluster3-control-plane`, as two lines:\n\n```\nca=<expires>\netcd-ca=<expires>\n```",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nWrite the expiration dates of the certificate authorities `ca` and `etcd-ca` of cluster3, exactly as `kubeadm certs check-expiration` shows them, to `/opt/cka/ca-expiry.txt` on `cluster3-control-plane`, as two lines:\n\n```\nca=<expires>\netcd-ca=<expires>\n```",
       "concepts": [
         "kubeadm",
         "certificates"
@@ -519,7 +519,7 @@
       "id": "19",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe kubelet of node `cluster3-worker` does not run.\n\nFind and fix all problems, so that the kubelet runs with the container runtime of the node and starts again after a reboot. Keep the node's systemd units and the kubelet configuration file; repair them where they are wrong.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe kubelet of node `cluster3-worker` does not run.\n\nFind and fix all problems, so that the kubelet runs with the container runtime of the node and starts again after a reboot. Keep the node's systemd units and the kubelet configuration file; repair them where they are wrong.",
       "concepts": [
         "troubleshooting",
         "kubelet",
@@ -560,7 +560,7 @@
       "id": "20",
       "namespace": "stable20",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nThe API server of cluster3 does not respond, and when it did, it was restarted again and again.\n\n1. Find and fix all problems of the API server\n2. Then scale Deployment `stable20` in namespace `stable20` to `2` replicas. Both must run.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nThe API server of cluster3 does not respond, and when it did, it was restarted again and again.\n\n1. Find and fix all problems of the API server\n2. Then scale Deployment `stable20` in namespace `stable20` to `2` replicas. Both must run.",
       "concepts": [
         "troubleshooting",
         "kube-apiserver"

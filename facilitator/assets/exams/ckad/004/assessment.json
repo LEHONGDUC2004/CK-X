@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "ops",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nIn namespace `ops`, create a CronJob named `cleanup`:\n\n- container `cleanup`, image `busybox:1.36`, command `sh -c 'echo cleanup done'`\n- it runs every Monday at 01:30\n- a new run must never start while the previous run is still active\n- a run that could not start within `120` seconds of its scheduled time is skipped\n- keep the last `2` successful and the last `1` failed Jobs\n- every Job is stopped after `60` seconds at the latest\n\nThen, without waiting for the schedule, start a Job named `cleanup-now` from the CronJob and make sure it completes.",
+      "question": "Use: `ssh ckad9977`\n\nIn namespace `ops`, create a CronJob named `cleanup`:\n\n- container `cleanup`, image `busybox:1.36`, command `sh -c 'echo cleanup done'`\n- it runs every Monday at 01:30\n- a new run must never start while the previous run is still active\n- a run that could not start within `120` seconds of its scheduled time is skipped\n- keep the last `2` successful and the last `1` failed Jobs\n- every Job is stopped after `60` seconds at the latest\n\nThen, without waiting for the schedule, start a Job named `cleanup-now` from the CronJob and make sure it completes.",
       "concepts": [
         "cronjobs",
         "jobs",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "docs",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nIn namespace `docs`, create a Deployment named `docs` with `2` replicas and Pod label `app: docs`:\n\n- an `emptyDir` volume named `html`\n- an init container `render` (image `busybox:1.36`) that writes the file `index.html` into the volume with the content `served by <pod-name>`, where `<pod-name>` is the name of its own Pod\n- the init container gets the Pod name from the Downward API, as the environment variable `POD_NAME`\n- the main container `web` (image `nginx:1.25-alpine`) serves the volume from `/usr/share/nginx/html`\n\nEach Pod must answer `served by <its own name>` on port `80`.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `docs`, create a Deployment named `docs` with `2` replicas and Pod label `app: docs`:\n\n- an `emptyDir` volume named `html`\n- an init container `render` (image `busybox:1.36`) that writes the file `index.html` into the volume with the content `served by <pod-name>`, where `<pod-name>` is the name of its own Pod\n- the init container gets the Pod name from the Downward API, as the environment variable `POD_NAME`\n- the main container `web` (image `nginx:1.25-alpine`) serves the volume from `/usr/share/nginx/html`\n\nEach Pod must answer `served by <its own name>` on port `80`.",
       "concepts": [
         "init-containers",
         "downward-api",
@@ -65,7 +65,7 @@
       "id": "3",
       "namespace": "shared",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nIn namespace `shared`:\n\n1. Create a PersistentVolumeClaim `shared-pvc`: `100Mi`, access mode `ReadWriteOnce`, StorageClass `local-path`\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data` and appends the output of `date` to `/data/log.txt` every `5` seconds\n3. Create a Pod `reader` (image `busybox:1.36`) that mounts the same claim **read-only** at `/in` and runs `tail -f /in/log.txt`\n\nThe logs of Pod `reader` must show the lines that `writer` keeps adding.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `shared`:\n\n1. Create a PersistentVolumeClaim `shared-pvc`: `100Mi`, access mode `ReadWriteOnce`, StorageClass `local-path`\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data` and appends the output of `date` to `/data/log.txt` every `5` seconds\n3. Create a Pod `reader` (image `busybox:1.36`) that mounts the same claim **read-only** at `/in` and runs `tail -f /in/log.txt`\n\nThe logs of Pod `reader` must show the lines that `writer` keeps adding.",
       "concepts": [
         "persistent-volume-claims",
         "volumes",
@@ -99,7 +99,7 @@
       "id": "4",
       "namespace": "fin",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nThe single Pod `ledger-api` runs in namespace `fin`; its manifest is `/opt/course/4/pod.yaml`. The Service `ledger-api` sends traffic to it.\n\nTurn it into a Deployment:\n\n1. Write a Deployment manifest to `/opt/course/4/deploy.yaml`: name `ledger-api`, namespace `fin`, `3` replicas, with the same labels, container, port and environment variables as the Pod\n2. Create the Deployment from that file\n3. Delete the original Pod `ledger-api`\n\nThe Service `ledger-api` must keep working and send traffic only to the 3 Pods of the Deployment.",
+      "question": "Use: `ssh ckad9977`\n\nThe single Pod `ledger-api` runs in namespace `fin`; its manifest is `/opt/course/4/pod.yaml`. The Service `ledger-api` sends traffic to it.\n\nTurn it into a Deployment:\n\n1. Write a Deployment manifest to `/opt/course/4/deploy.yaml`: name `ledger-api`, namespace `fin`, `3` replicas, with the same labels, container, port and environment variables as the Pod\n2. Create the Deployment from that file\n3. Delete the original Pod `ledger-api`\n\nThe Service `ledger-api` must keep working and send traffic only to the 3 Pods of the Deployment.",
       "concepts": [
         "deployments",
         "pods",
@@ -133,7 +133,7 @@
       "id": "5",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\nNamespace `shop` runs Deployment `shop-v1` (`10` replicas) behind Service `shop`.\n\nStart a canary of the new version so that **20%** of the Pods behind the Service run it, with **10 Pods in total**:\n\n- create a Deployment `shop-v2`: the same as `shop-v1`, except that its Pods have the label `version: v2` and serve the ConfigMap `shop-v2-html` (it already exists) instead of `shop-v1-html`\n- scale the Deployments so the Service has exactly `10` ready endpoints, 20% of them from `shop-v2`\n- do not change the Service `shop`",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `shop` runs Deployment `shop-v1` (`10` replicas) behind Service `shop`.\n\nStart a canary of the new version so that **20%** of the Pods behind the Service run it, with **10 Pods in total**:\n\n- create a Deployment `shop-v2`: the same as `shop-v1`, except that its Pods have the label `version: v2` and serve the ConfigMap `shop-v2-html` (it already exists) instead of `shop-v1-html`\n- scale the Deployments so the Service has exactly `10` ready endpoints, 20% of them from `shop-v2`\n- do not change the Service `shop`",
       "concepts": [
         "deployments",
         "canary",
@@ -168,7 +168,7 @@
       "id": "6",
       "namespace": "web-apps",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nThe Helm repository `course` is already configured. In namespace `web-apps`:\n\n1. Release `web` (chart `course/webapp`) must run with the values from `/opt/course/6/values.yaml`, except that it must have `2` replicas. Set the replica count on the command line, do not edit the file, and use a single `helm upgrade --install` command.\n2. Save the manifests of release `web`, as stored by Helm, to `/opt/course/6/manifest.yaml`\n3. Release `old-cache` is in state `failed`. Uninstall it.",
+      "question": "Use: `ssh ckad9988`\n\nThe Helm repository `course` is already configured. In namespace `web-apps`:\n\n1. Release `web` (chart `course/webapp`) must run with the values from `/opt/course/6/values.yaml`, except that it must have `2` replicas. Set the replica count on the command line, do not edit the file, and use a single `helm upgrade --install` command.\n2. Save the manifests of release `web`, as stored by Helm, to `/opt/course/6/manifest.yaml`\n3. Release `old-cache` is in state `failed`. Uninstall it.",
       "concepts": [
         "helm",
         "values",
@@ -209,7 +209,7 @@
       "id": "7",
       "namespace": "catalog-prod",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nA Kustomize base for the app `catalog` is in `/opt/course/7/base`. Do not change the base.\n\nCreate the overlay `/opt/course/7/overlays/prod` that:\n\n- puts all objects into namespace `catalog-prod`\n- uses tag `1.26-alpine` for image `nginx`, with the `images` field\n- runs `3` replicas of Deployment `catalog`, with the `replicas` field\n- generates a Secret `db-creds` with the literals `DB_USER=catalog` and `DB_PASSWORD=s3cr3t`\n- adds the environment variable `DB_USER` to container `catalog`, taken from key `DB_USER` of the generated Secret (use a patch)\n\nSave the output of `kubectl kustomize` for the overlay to `/opt/course/7/prod.yaml`, then apply the overlay with `kubectl apply -k`.",
+      "question": "Use: `ssh ckad9977`\n\nA Kustomize base for the app `catalog` is in `/opt/course/7/base`. Do not change the base.\n\nCreate the overlay `/opt/course/7/overlays/prod` that:\n\n- puts all objects into namespace `catalog-prod`\n- uses tag `1.26-alpine` for image `nginx`, with the `images` field\n- runs `3` replicas of Deployment `catalog`, with the `replicas` field\n- generates a Secret `db-creds` with the literals `DB_USER=catalog` and `DB_PASSWORD=s3cr3t`\n- adds the environment variable `DB_USER` to container `catalog`, taken from key `DB_USER` of the generated Secret (use a patch)\n\nSave the output of `kubectl kustomize` for the overlay to `/opt/course/7/prod.yaml`, then apply the overlay with `kubectl apply -k`.",
       "concepts": [
         "kustomize",
         "secret-generator",
@@ -243,7 +243,7 @@
       "id": "8",
       "namespace": "queue",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nChange Deployment `queue` in namespace `queue`:\n\n- during a rolling update, at most `1` Pod above the desired count and never a Pod below it\n- a new Pod counts as available only after it has been ready for `5` seconds\n- keep at most `3` old ReplicaSets for rollbacks\n\nThen change the image of container `queue` to `nginx:1.26-alpine` and wait until the rollout is complete.",
+      "question": "Use: `ssh ckad9999`\n\nChange Deployment `queue` in namespace `queue`:\n\n- during a rolling update, at most `1` Pod above the desired count and never a Pod below it\n- a new Pod counts as available only after it has been ready for `5` seconds\n- keep at most `3` old ReplicaSets for rollbacks\n\nThen change the image of container `queue` to `nginx:1.26-alpine` and wait until the rollout is complete.",
       "concepts": [
         "deployments",
         "rolling-update",
@@ -270,7 +270,7 @@
       "id": "9",
       "namespace": "pinger",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nThe Pods of Deployment `pinger` in namespace `pinger` are restarted again and again.\n\n1. Find out why. Fix the liveness probe of container `app` so that it checks the port the application really listens on (keep path `/`)\n2. Add a readiness probe to container `app`: `httpGet` on path `/`, the same port, every `5` seconds\n\nThe new Pods must stay up without restarts.",
+      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `pinger` in namespace `pinger` are restarted again and again.\n\n1. Find out why. Fix the liveness probe of container `app` so that it checks the port the application really listens on (keep path `/`)\n2. Add a readiness probe to container `app`: `httpGet` on path `/`, the same port, every `5` seconds\n\nThe new Pods must stay up without restarts.",
       "concepts": [
         "probes",
         "liveness",
@@ -305,7 +305,7 @@
       "id": "10",
       "namespace": "debugging",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nPod `vault-agent` in namespace `debugging` has one container, `app`. Assume its image has no shell and no tools.\n\n1. With `kubectl debug`, add an ephemeral container named `debugger` (image `busybox:1.36`) to the running Pod. It must see the processes of container `app`.\n2. From the `debugger` container, find the main process (PID 1) of container `app` and write its command line, as `ps` shows it, to `/opt/course/10/main-process.txt`\n\nDo not restart, copy or replace the Pod.",
+      "question": "Use: `ssh ckad9977`\n\nPod `vault-agent` in namespace `debugging` has one container, `app`. Assume its image has no shell and no tools.\n\n1. With `kubectl debug`, add an ephemeral container named `debugger` (image `busybox:1.36`) to the running Pod. It must see the processes of container `app`.\n2. From the `debugger` container, find the main process (PID 1) of container `app` and write its command line, as `ps` shows it, to `/opt/course/10/main-process.txt`\n\nDo not restart, copy or replace the Pod.",
       "concepts": [
         "debugging",
         "ephemeral-containers",
@@ -339,7 +339,7 @@
       "id": "11",
       "namespace": "stage",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nIn namespace `stage`, one of the three Deployments does not start.\n\n1. Write all events of type `Warning` in namespace `stage`, sorted by creation time, to `/opt/course/11/warnings.txt`. The default table output of `kubectl get events` is fine, but the file must not contain events of other types.\n2. Fix the broken Deployment: its image must be `nginx:1.25-alpine`. Do not change the other Deployments.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `stage`, one of the three Deployments does not start.\n\n1. Write all events of type `Warning` in namespace `stage`, sorted by creation time, to `/opt/course/11/warnings.txt`. The default table output of `kubectl get events` is fine, but the file must not contain events of other types.\n2. Fix the broken Deployment: its image must be `nginx:1.25-alpine`. Do not change the other Deployments.",
       "concepts": [
         "debugging",
         "events",
@@ -373,7 +373,7 @@
       "id": "12",
       "namespace": "gateway",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nDeployment `gateway` in namespace `gateway` runs nginx with its default configuration.\n\n1. Create a ConfigMap `gateway-conf` from the file `/opt/course/12/default.conf` (key `default.conf`)\n2. In container `nginx`, mount only that key as the single file `/etc/nginx/conf.d/default.conf`, using `subPath`\n3. Create a Secret `gateway-env` from the env file `/opt/course/12/app.env`, with one key per line of the file\n4. Load all keys of Secret `gateway-env` as environment variables into container `nginx`, with `envFrom`\n\nThe Pods must answer `gateway v2` on port `80`.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `gateway` in namespace `gateway` runs nginx with its default configuration.\n\n1. Create a ConfigMap `gateway-conf` from the file `/opt/course/12/default.conf` (key `default.conf`)\n2. In container `nginx`, mount only that key as the single file `/etc/nginx/conf.d/default.conf`, using `subPath`\n3. Create a Secret `gateway-env` from the env file `/opt/course/12/app.env`, with one key per line of the file\n4. Load all keys of Secret `gateway-env` as environment variables into container `nginx`, with `envFrom`\n\nThe Pods must answer `gateway v2` on port `80`.",
       "concepts": [
         "configmaps",
         "secrets",
@@ -415,7 +415,7 @@
       "id": "13",
       "namespace": "apps",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9977`\n\nDeployment `deployer` in namespace `apps` calls the Kubernetes API, and its logs show `Forbidden` errors. It runs with the ServiceAccount `default`.\n\n1. Create a ServiceAccount `deployer` in namespace `apps`\n2. Create a Role `deployer` in namespace `apps` that allows only `get`, `list` and `patch` on `deployments`, and `watch` on `pods`\n3. Bind the Role to the ServiceAccount with a RoleBinding `deployer`\n4. Make Deployment `deployer` run with the ServiceAccount `deployer`\n\nThe logs of the new Pod must show `OK`.",
+      "question": "Use: `ssh ckad9977`\n\nDeployment `deployer` in namespace `apps` calls the Kubernetes API, and its logs show `Forbidden` errors. It runs with the ServiceAccount `default`.\n\n1. Create a ServiceAccount `deployer` in namespace `apps`\n2. Create a Role `deployer` in namespace `apps` that allows only `get`, `list` and `patch` on `deployments`, and `watch` on `pods`\n3. Bind the Role to the ServiceAccount with a RoleBinding `deployer`\n4. Make Deployment `deployer` run with the ServiceAccount `deployer`\n\nThe logs of the new Pod must show `OK`.",
       "concepts": [
         "rbac",
         "serviceaccounts",
@@ -456,7 +456,7 @@
       "id": "14",
       "namespace": "heavy",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nDeployment `heavy` in namespace `heavy` should run `3` Pods, but none is created.\n\n1. Find out why. Then set the resources of container `heavy` to requests `cpu: 150m`, `memory: 128Mi` and limits `cpu: 300m`, `memory: 256Mi`, so that all 3 Pods run\n2. When the 3 Pods run, write the output of `kubectl describe` for the ResourceQuota of namespace `heavy` to `/opt/course/14/quota.txt`\n\nDo not change the ResourceQuota.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `heavy` in namespace `heavy` should run `3` Pods, but none is created.\n\n1. Find out why. Then set the resources of container `heavy` to requests `cpu: 150m`, `memory: 128Mi` and limits `cpu: 300m`, `memory: 256Mi`, so that all 3 Pods run\n2. When the 3 Pods run, write the output of `kubectl describe` for the ResourceQuota of namespace `heavy` to `/opt/course/14/quota.txt`\n\nDo not change the ResourceQuota.",
       "concepts": [
         "resource-quotas",
         "resources",
@@ -490,7 +490,7 @@
       "id": "15",
       "namespace": "widgets",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nThe cluster has a CustomResourceDefinition for objects of kind `Widget` (group `shop.example.com`).\n\n1. Create a Widget named `blue-widget` in namespace `widgets`: color `blue`, size `3` inches, owned by team `team-a`. Use `kubectl explain` to find the field names.\n2. Write the short names of the Widget resource to `/opt/course/15/shortnames.txt`, one per line",
+      "question": "Use: `ssh ckad9988`\n\nThe cluster has a CustomResourceDefinition for objects of kind `Widget` (group `shop.example.com`).\n\n1. Create a Widget named `blue-widget` in namespace `widgets`: color `blue`, size `3` inches, owned by team `team-a`. Use `kubectl explain` to find the field names.\n2. Write the short names of the Widget resource to `/opt/course/15/shortnames.txt`, one per line",
       "concepts": [
         "crds",
         "custom-resources",
@@ -517,7 +517,7 @@
       "id": "16",
       "namespace": "private",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`\n\nPods in namespace `private` will pull their images from the registry `registry.local:5000`.\n\n1. Create a Secret `regcred` of type `kubernetes.io/dockerconfigjson` for server `registry.local:5000`, user `puller`, password `p4ss-2026`\n2. Add the Secret to the image pull secrets of ServiceAccount `default` in namespace `private`, so that every new Pod there uses it",
+      "question": "Use: `ssh ckad9977`\n\nPods in namespace `private` will pull their images from the registry `registry.local:5000`.\n\n1. Create a Secret `regcred` of type `kubernetes.io/dockerconfigjson` for server `registry.local:5000`, user `puller`, password `p4ss-2026`\n2. Add the Secret to the image pull secrets of ServiceAccount `default` in namespace `private`, so that every new Pod there uses it",
       "concepts": [
         "secrets",
         "serviceaccounts",
@@ -544,7 +544,7 @@
       "id": "17",
       "namespace": "vault",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nNamespace `vault` runs the Pods `web` (label `app=web`), `db` (label `app=db`, port `5432`, Service `db`) and `other` (label `app=other`).\n\n1. Create a NetworkPolicy `default-deny` that blocks all incoming and all outgoing traffic of every Pod in namespace `vault`\n2. Create more NetworkPolicies so that:\n   - Pods with label `app=web` can connect to Pods with label `app=db` on TCP port `5432`\n   - Pods with label `app=web` can resolve DNS names (UDP and TCP port `53`)\n   - no other traffic is allowed\n\nTest: from Pod `web`, `curl http://db:5432` must answer `db-ok`.",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `vault` runs the Pods `web` (label `app=web`), `db` (label `app=db`, port `5432`, Service `db`) and `other` (label `app=other`).\n\n1. Create a NetworkPolicy `default-deny` that blocks all incoming and all outgoing traffic of every Pod in namespace `vault`\n2. Create more NetworkPolicies so that:\n   - Pods with label `app=web` can connect to Pods with label `app=db` on TCP port `5432`\n   - Pods with label `app=web` can resolve DNS names (UDP and TCP port `53`)\n   - no other traffic is allowed\n\nTest: from Pod `web`, `curl http://db:5432` must answer `db-ok`.",
       "concepts": [
         "network-policies",
         "ingress",
@@ -586,7 +586,7 @@
       "id": "18",
       "namespace": "legacy",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nIn namespace `legacy`, the Pod `legacy-db` listens on port `5432`. It has no labels, and you must not change it.\n\n1. Create a Service `legacy-db` **without a selector**, port `5432`, and point it at the Pod `legacy-db` (port `5432`) by creating its endpoints yourself\n2. Create a Service `payments` of type `ExternalName` that resolves to `payments.ext.svc.cluster.local`\n\nTest from any Pod: `curl http://legacy-db.legacy:5432` must answer `legacy-ok`, and `curl http://payments.legacy` must answer `payments-ok`.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `legacy`, the Pod `legacy-db` listens on port `5432`. It has no labels, and you must not change it.\n\n1. Create a Service `legacy-db` **without a selector**, port `5432`, and point it at the Pod `legacy-db` (port `5432`) by creating its endpoints yourself\n2. Create a Service `payments` of type `ExternalName` that resolves to `payments.ext.svc.cluster.local`\n\nTest from any Pod: `curl http://legacy-db.legacy:5432` must answer `legacy-ok`, and `curl http://payments.legacy` must answer `payments-ok`.",
       "concepts": [
         "services",
         "endpoints",
@@ -620,7 +620,7 @@
       "id": "19",
       "namespace": "blog",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Service `blog-api` (port `8080`) has no working backend: its Pods listen on port `8080`. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `traefik` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://traefik.kube-system/api/posts` from any Pod must answer `blog-api`.",
+      "question": "Use: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Service `blog-api` (port `8080`) has no working backend: its Pods listen on port `8080`. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `traefik` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://traefik.kube-system/api/posts` from any Pod must answer `blog-api`.",
       "concepts": [
         "ingress",
         "services",

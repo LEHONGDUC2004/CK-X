@@ -14,7 +14,7 @@
 
 - Lab dir: `facilitator/assets/exams/ckad/002/`. Repo root: `/Users/sen/Greatest-plan/k8s/CK-X`. Branch: `feat/real-exam-labs`.
 - Servers: `ckad9999`→cluster1 (compose service `jumphost`), `ckad9988`→cluster2 (`jumphost-2`), `ckad9977`→cluster3 (`jumphost-3`). Setup and checks run as `candidate` (uid 0) with `KUBECONFIG=/home/candidate/.kube/kubeconfig-<cluster>` already exported.
-- Every question text starts with `Task weight: N%` then a blank line then ``Use: `ssh <host>` ``. English. Every name (resource, container, file, port, label, namespace) written out.
+- Every question text starts with ``Use: `ssh <host>` ``. English. Every name (resource, container, file, port, label, namespace) written out.
 - Sum of a question's check weights = its %. `config.json` `totalMarks: 100`.
 - Checks read normalized state (`kubectl get -o jsonpath/json`, endpoints, `auth can-i`, exec, in-cluster curl). Never grep YAML text. Accept every valid form the text allows.
 - No check passes on the untouched lab, except ones that only say "pre-built resource still exists" (total ≤2). Design below has **zero** such checks; keep it that way.

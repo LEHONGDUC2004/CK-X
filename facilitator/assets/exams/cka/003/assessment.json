@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "batch1",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nNode `cluster1-worker2` is reserved for batch jobs.\n\n1. Taint it with key `dedicated`, value `batch` and effect `NoSchedule`\n2. Change Deployment `batch-runner` in namespace `batch1` so that its Pods tolerate this taint and run only on `cluster1-worker2`",
+      "question": "Use: `ssh ckad9999`\n\nNode `cluster1-worker2` is reserved for batch jobs.\n\n1. Taint it with key `dedicated`, value `batch` and effect `NoSchedule`\n2. Change Deployment `batch-runner` in namespace `batch1` so that its Pods tolerate this taint and run only on `cluster1-worker2`",
       "concepts": [
         "scheduling",
         "taints",
@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "hpa2",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\n`metrics-server` runs in cluster1. Create a HorizontalPodAutoscaler `api` (API `autoscaling/v2`) in namespace `hpa2` for Deployment `api`:\n\n- between `2` and `8` replicas\n- target average **memory** utilization of `70%`\n- when scaling up, add at most `2` Pods per minute",
+      "question": "Use: `ssh ckad9999`\n\n`metrics-server` runs in cluster1. Create a HorizontalPodAutoscaler `api` (API `autoscaling/v2`) in namespace `hpa2` for Deployment `api`:\n\n- between `2` and `8` replicas\n- target average **memory** utilization of `70%`\n- when scaling up, add at most `2` Pods per minute",
       "concepts": [
         "hpa",
         "autoscaling"
@@ -64,7 +64,7 @@
       "id": "3",
       "namespace": "ing3",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9999`\n\nNamespace `ing3` runs the Services `docs` (port `80`), `status` (port `80`) and `fallback` (port `80`). The cluster has the IngressClasses `nginx` and `internal`.\n\n1. Make `nginx` the default IngressClass of the cluster. It must be the only default.\n2. Create an Ingress `portal` in namespace `ing3` **without** setting an IngressClass, for host `portal.example.com`:\n   - path `/docs` (type `Prefix`) to Service `docs`\n   - only the exact path `/status` to Service `status`\n   - every request that matches no rule goes to Service `fallback`",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `ing3` runs the Services `docs` (port `80`), `status` (port `80`) and `fallback` (port `80`). The cluster has the IngressClasses `nginx` and `internal`.\n\n1. Make `nginx` the default IngressClass of the cluster. It must be the only default.\n2. Create an Ingress `portal` in namespace `ing3` **without** setting an IngressClass, for host `portal.example.com`:\n   - path `/docs` (type `Prefix`) to Service `docs`\n   - only the exact path `/status` to Service `status`\n   - every request that matches no rule goes to Service `fallback`",
       "concepts": [
         "ingress",
         "ingressclass"
@@ -97,7 +97,7 @@
       "id": "4",
       "namespace": "kv4",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\nIn namespace `kv4`, ConfigMap `cache-conf` holds an nginx configuration that listens on port `6379`.\n\n1. Create a headless Service `cache` for Pods with label `app=cache`, port `6379`\n2. Create a StatefulSet `cache` with `2` replicas (image `nginx:1.25-alpine`, ConfigMap `cache-conf` mounted at `/etc/nginx/conf.d`) that uses this Service\n\nEach Pod must answer on `http://cache-<n>.cache.kv4.svc.cluster.local:6379`.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `kv4`, ConfigMap `cache-conf` holds an nginx configuration that listens on port `6379`.\n\n1. Create a headless Service `cache` for Pods with label `app=cache`, port `6379`\n2. Create a StatefulSet `cache` with `2` replicas (image `nginx:1.25-alpine`, ConfigMap `cache-conf` mounted at `/etc/nginx/conf.d`) that uses this Service\n\nEach Pod must answer on `http://cache-<n>.cache.kv4.svc.cluster.local:6379`.",
       "concepts": [
         "services",
         "headless",
@@ -132,7 +132,7 @@
       "id": "5",
       "namespace": "eph5",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9999`\n\nCreate a Pod `scratch` in namespace `eph5` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) with a volume `work` mounted at `/work`.\n\nThe volume must be a **generic ephemeral volume**: a `32Mi` `ReadWriteOnce` claim of StorageClass `standard` that Kubernetes creates with the Pod and deletes with it.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a Pod `scratch` in namespace `eph5` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) with a volume `work` mounted at `/work`.\n\nThe volume must be a **generic ephemeral volume**: a `32Mi` `ReadWriteOnce` claim of StorageClass `standard` that Kubernetes creates with the Pod and deletes with it.",
       "concepts": [
         "volumes",
         "ephemeral-volumes"
@@ -158,7 +158,7 @@
       "id": "6",
       "namespace": "stats6",
       "machineHostname": "ckad9999",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9999`\n\n`/opt/course/6/base` holds a Kustomize base for the component `stats`. Do not change it.\n\nCreate `/opt/course/6/prod/kustomization.yaml` that installs the base into namespace `stats6` with:\n\n- the label `env=prod` on all objects\n- image `nginx` with tag `1.26-alpine`\n- `2` replicas of Deployment `stats`\n\nApply it with `kubectl apply -k /opt/course/6/prod`.",
+      "question": "Use: `ssh ckad9999`\n\n`/opt/course/6/base` holds a Kustomize base for the component `stats`. Do not change it.\n\nCreate `/opt/course/6/prod/kustomization.yaml` that installs the base into namespace `stats6` with:\n\n- the label `env=prod` on all objects\n- image `nginx` with tag `1.26-alpine`\n- `2` replicas of Deployment `stats`\n\nApply it with `kubectl apply -k /opt/course/6/prod`.",
       "concepts": [
         "kustomize"
       ],
@@ -190,7 +190,7 @@
       "id": "7",
       "namespace": "prio7",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nNode `cluster2-worker` offers `2` units of the extended resource `example.com/dongle`. Both are used by the Pods of Deployment `low` in namespace `prio7` (PriorityClass `batch`, value `1000`).\n\n1. Create a PriorityClass `critical` with value `1000000` that may preempt Pods of lower priority. It must not be the default for the cluster.\n2. Create a Pod `urgent` in namespace `prio7` (image `nginx:1.25-alpine`) with PriorityClass `critical` that requests and limits `1` `example.com/dongle`\n\nPod `urgent` must run.",
+      "question": "Use: `ssh ckad9988`\n\nNode `cluster2-worker` offers `2` units of the extended resource `example.com/dongle`. Both are used by the Pods of Deployment `low` in namespace `prio7` (PriorityClass `batch`, value `1000`).\n\n1. Create a PriorityClass `critical` with value `1000000` that may preempt Pods of lower priority. It must not be the default for the cluster.\n2. Create a Pod `urgent` in namespace `prio7` (image `nginx:1.25-alpine`) with PriorityClass `critical` that requests and limits `1` `example.com/dongle`\n\nPod `urgent` must run.",
       "concepts": [
         "priorityclass",
         "preemption",
@@ -217,7 +217,7 @@
       "id": "8",
       "namespace": "ci8",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9988`\n\nServiceAccount `deploy-bot` exists in namespace `ci8`.\n\n1. Create a long-lived API token for it: a Secret `deploy-bot-token` of type `kubernetes.io/service-account-token`\n2. Allow `deploy-bot` to `get`, `list` and `update` Deployments in namespace `ci8` (Role `deployer`, RoleBinding `deployer`)\n3. Write a kubeconfig `/opt/course/8/deploy-bot.kubeconfig` for the API server of cluster2 that authenticates with the token from that Secret, with current context `deploy-bot`",
+      "question": "Use: `ssh ckad9988`\n\nServiceAccount `deploy-bot` exists in namespace `ci8`.\n\n1. Create a long-lived API token for it: a Secret `deploy-bot-token` of type `kubernetes.io/service-account-token`\n2. Allow `deploy-bot` to `get`, `list` and `update` Deployments in namespace `ci8` (Role `deployer`, RoleBinding `deployer`)\n3. Write a kubeconfig `/opt/course/8/deploy-bot.kubeconfig` for the API server of cluster2 that authenticates with the token from that Secret, with current context `deploy-bot`",
       "concepts": [
         "serviceaccounts",
         "tokens",
@@ -252,7 +252,7 @@
       "id": "9",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nRun a second scheduler named `my-scheduler` in cluster2. The ServiceAccount `my-scheduler` in namespace `kube-system` and its permissions exist. Its configuration is in `/opt/course/9/my-scheduler-config.yaml`.\n\n1. Create a ConfigMap `my-scheduler-config` in namespace `kube-system` from that file\n2. Create a Deployment `my-scheduler` in namespace `kube-system`: `1` replica, ServiceAccount `my-scheduler`, image `registry.k8s.io/kube-scheduler:v1.35.8`, command `kube-scheduler --config=/etc/kubernetes/my-scheduler/my-scheduler-config.yaml`, with the ConfigMap mounted at `/etc/kubernetes/my-scheduler`\n3. Create a Pod `custom` in namespace `sched9` (image `nginx:1.25-alpine`) that is scheduled by `my-scheduler`",
+      "question": "Use: `ssh ckad9988`\n\nRun a second scheduler named `my-scheduler` in cluster2. The ServiceAccount `my-scheduler` in namespace `kube-system` and its permissions exist. Its configuration is in `/opt/course/9/my-scheduler-config.yaml`.\n\n1. Create a ConfigMap `my-scheduler-config` in namespace `kube-system` from that file\n2. Create a Deployment `my-scheduler` in namespace `kube-system`: `1` replica, ServiceAccount `my-scheduler`, image `registry.k8s.io/kube-scheduler:v1.35.8`, command `kube-scheduler --config=/etc/kubernetes/my-scheduler/my-scheduler-config.yaml`, with the ConfigMap mounted at `/etc/kubernetes/my-scheduler`\n3. Create a Pod `custom` in namespace `sched9` (image `nginx:1.25-alpine`) that is scheduled by `my-scheduler`",
       "concepts": [
         "schedulers",
         "multiple-schedulers"
@@ -278,7 +278,7 @@
       "id": "10",
       "namespace": "sts10",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 5%\n\nUse: `ssh ckad9988`\n\nIn namespace `sts10` (headless Service `ledger10` exists):\n\n1. Create a StatefulSet `ledger10` with `2` replicas (image `nginx:1.25-alpine`, Pod label `app=ledger10`) that uses Service `ledger10`. Each Pod gets its own claim `data` (`32Mi`, `ReadWriteOnce`, StorageClass `standard`) mounted at `/data`.\n2. When the StatefulSet is scaled down, the claims of the removed Pods must be kept. When the StatefulSet is deleted, its claims must be deleted.\n3. Scale the StatefulSet to `1` replica.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `sts10` (headless Service `ledger10` exists):\n\n1. Create a StatefulSet `ledger10` with `2` replicas (image `nginx:1.25-alpine`, Pod label `app=ledger10`) that uses Service `ledger10`. Each Pod gets its own claim `data` (`32Mi`, `ReadWriteOnce`, StorageClass `standard`) mounted at `/data`.\n2. When the StatefulSet is scaled down, the claims of the removed Pods must be kept. When the StatefulSet is deleted, its claims must be deleted.\n3. Scale the StatefulSet to `1` replica.",
       "concepts": [
         "statefulsets",
         "persistent-volume-claims"
@@ -304,7 +304,7 @@
       "id": "11",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nA DNS server for the zone `corp.internal` runs behind Service `corp-dns` in namespace `corp-dns`.\n\nConfigure the DNS of cluster2 to forward every query for `corp.internal` to that server, so that `api.corp.internal` resolves to `10.1.2.3` in every Pod. All other names must keep resolving as before.",
+      "question": "Use: `ssh ckad9988`\n\nA DNS server for the zone `corp.internal` runs behind Service `corp-dns` in namespace `corp-dns`.\n\nConfigure the DNS of cluster2 to forward every query for `corp.internal` to that server, so that `api.corp.internal` resolves to `10.1.2.3` in every Pod. All other names must keep resolving as before.",
       "concepts": [
         "coredns",
         "dns"
@@ -330,7 +330,7 @@
       "id": "12",
       "namespace": "analytics12",
       "machineHostname": "ckad9988",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9988`\n\nThe Pods of Deployment `analytics` in namespace `analytics12` stay `Pending`.\n\nFind out why and fix the Deployment, so that its Pod runs on the node prepared for it (label `tier=analytics`), with a CPU request of at most `200m`.",
+      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `analytics` in namespace `analytics12` stay `Pending`.\n\nFind out why and fix the Deployment, so that its Pod runs on the node prepared for it (label `tier=analytics`), with a CPU request of at most `200m`.",
       "concepts": [
         "troubleshooting",
         "scheduling",
@@ -364,7 +364,7 @@
       "id": "13",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 6%\n\nUse: `ssh ckad9977`\n\n1. Enable the admission plugin `PodNodeSelector` on the API server of cluster3, in addition to the plugins that are already enabled\n2. Create a namespace `edge13` in which every new Pod automatically gets the node selector `role=edge`",
+      "question": "Use: `ssh ckad9977`\n\n1. Enable the admission plugin `PodNodeSelector` on the API server of cluster3, in addition to the plugins that are already enabled\n2. Create a namespace `edge13` in which every new Pod automatically gets the node selector `role=edge`",
       "concepts": [
         "kube-apiserver",
         "admission-controllers"
@@ -390,7 +390,7 @@
       "id": "14",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 7%\n\nUse: `ssh ckad9977`\n\nNode `cluster3-worker` is `NotReady`. Find the cause and fix it, so that the node is `Ready` again with its original configuration and stays `Ready` after a reboot.\n\nUse `ssh cluster3-worker` to reach the node.",
+      "question": "Use: `ssh ckad9977`\n\nNode `cluster3-worker` is `NotReady`. Find the cause and fix it, so that the node is `Ready` again with its original configuration and stays `Ready` after a reboot.\n\nUse `ssh cluster3-worker` to reach the node.",
       "concepts": [
         "troubleshooting",
         "kubelet"
@@ -416,7 +416,7 @@
       "id": "15",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nIn cluster3, `kubectl logs` and `kubectl exec` fail for every Pod (for example Pod `logger15` in namespace `logs15`), while `kubectl get` works.\n\nFind the cause in the control plane and fix it.",
+      "question": "Use: `ssh ckad9977`\n\nIn cluster3, `kubectl logs` and `kubectl exec` fail for every Pod (for example Pod `logger15` in namespace `logs15`), while `kubectl get` works.\n\nFind the cause in the control plane and fix it.",
       "concepts": [
         "troubleshooting",
         "kube-apiserver",
@@ -443,7 +443,7 @@
       "id": "16",
       "namespace": "waiting16",
       "machineHostname": "ckad9977",
-      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`\n\nThe Pods of Deployment `waiting16` in namespace `waiting16` stay `Pending`, and no new Pod of cluster3 gets scheduled.\n\nFind the cause in the control plane (node `cluster3-control-plane`) and fix it, so that both replicas of `waiting16` run.",
+      "question": "Use: `ssh ckad9977`\n\nThe Pods of Deployment `waiting16` in namespace `waiting16` stay `Pending`, and no new Pod of cluster3 gets scheduled.\n\nFind the cause in the control plane (node `cluster3-control-plane`) and fix it, so that both replicas of `waiting16` run.",
       "concepts": [
         "troubleshooting",
         "kube-scheduler"
