@@ -83,41 +83,61 @@
     {
       "id": "cka-001",
       "assetPath": "assets/exams/cka/001",
-      "name": "01 · CKA Practice Lab - Core Concepts · [Easy]",
+      "name": "01 · CKA Real-Exam Simulation 1 · [Hard] · ✦ Claude gen",
       "category": "CKA",
-      "description": "Practice essential Kubernetes administrator tasks covering cluster management, networking, storage, and security",
-      "warmUpTimeInSeconds": 260,
-      "difficulty": "Easy",
-      "examDurationInMinutes": 60
+      "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.35 clusters (kind) with root SSH to every node.",
+      "warmUpTimeInSeconds": 600,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
     },
     {
       "id": "cka-002",
       "assetPath": "assets/exams/cka/002",
-      "name": "02 · CKA Practice Lab - Advanced Administration · [Hard]",
+      "name": "02 · CKA Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKA",
-      "description": "Comprehensive lab covering advanced Kubernetes administration topics including storage, networking, security, and troubleshooting with focus on real-world scenarios, updated with the latest CKA exam curriculum changes.",
-      "warmUpTimeInSeconds": 360,
+      "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.35 clusters (kind) with root SSH to every node.",
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
     {
       "id": "cka-003",
       "assetPath": "assets/exams/cka/003",
-      "name": "03 · CKA Multi-Cluster Practice Lab · [Hard] · ✦ Claude gen",
+      "name": "03 · CKA Real-Exam Simulation 3 · [Hard] · ✦ Claude gen",
       "category": "CKA",
-      "description": "Original multi-cluster CKA-style exam spanning two clusters (cluster1, cluster2) reached via `ssh ckad9999` and `ssh ckad9988`. Practice context switching, deployments, services, RBAC, node scheduling, storage, secrets, cronjobs, and network policies across servers.",
-      "warmUpTimeInSeconds": 300,
+      "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.35 clusters (kind) with root SSH to every node.",
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
-      "examDurationInMinutes": 90
+      "examDurationInMinutes": 120
     },
     {
       "id": "cka-004",
       "assetPath": "assets/exams/cka/004",
-      "name": "04 · CKA 2026 Simulation A — kubeadm v1.35 (3 clusters) · [Hard] · ✦ Claude gen",
+      "name": "04 · CKA Real-Exam Simulation 4 · [Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Real-exam style CKA (curriculum Feb 2025, Kubernetes v1.35) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node (`ssh cluster2-control-plane`). 18 tasks: HPA, Helm + Argo CD, resource sizing, PriorityClass, Ingress to Gateway API migration, NetworkPolicy selection, sidecar logging, StorageClass/PV/PVC, CRDs, immutable ConfigMap, NodePort, broken kubelet, broken scheduler, etcd backup & restore, CNI (Calico) install, sysctl node prep, kubectl top.",
       "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-005",
+      "assetPath": "assets/exams/cka/005",
+      "name": "05 · CKA Real-Exam Simulation 5 · [Very Hard] · ✦ Claude gen",
+      "category": "CKA",
+      "description": "Harder than the real exam: 20 tasks on three kubeadm v1.35 clusters, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
+      "warmUpTimeInSeconds": 600,
+      "difficulty": "Very Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-006",
+      "assetPath": "assets/exams/cka/006",
+      "name": "06 · CKA Real-Exam Simulation 6 · [Very Hard] · ✦ Claude gen",
+      "category": "CKA",
+      "description": "Harder than the real exam: 20 tasks on three kubeadm v1.35 clusters, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
+      "warmUpTimeInSeconds": 600,
+      "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
     {

@@ -1,17 +1,30 @@
 #!/bin/bash
-set -e
-
-# Create namespace
-kubectl create namespace stateful --dry-run=client -o yaml | kubectl apply -f -
-
-# Ensure storage class exists
-kubectl get storageclass cold || kubectl create -f - <<EOF
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: cold
-provisioner: rancher.io/local-path
-volumeBindingMode: WaitForFirstConsumer
-EOF
-
-echo "Setup completed for Question 8" 
+# Q8: CoreDNS with its default Corefile (no hosts block).
+cat > /tmp/ckx-Corefile <<'COREFILE'
+.:53 {
+    errors
+    health {
+       lameduck 5s
+    }
+    ready
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 30
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}
+COREFILE
+kubectl -n kube-system create configmap coredns --from-file=Corefile=/tmp/ckx-Corefile --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1
+kubectl -n kube-system rollout restart deployment coredns >/dev/null; kubectl -n kube-system rollout status deployment coredns --timeout=120s >/dev/null 2>&1
+exit 0

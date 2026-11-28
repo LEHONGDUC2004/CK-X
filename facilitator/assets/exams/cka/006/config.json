@@ -1,0 +1,44 @@
+{
+  "lab": "cka-006",
+  "workerNodes": 1,
+  "clusters": [
+    {
+      "name": "cluster1",
+      "workerNodes": 2,
+      "provider": "kind",
+      "version": "v1.35.8"
+    },
+    {
+      "name": "cluster2",
+      "workerNodes": 1,
+      "provider": "kind",
+      "version": "v1.35.8"
+    },
+    {
+      "name": "cluster3",
+      "workerNodes": 1,
+      "provider": "kind",
+      "version": "v1.35.8"
+    }
+  ],
+  "servers": [
+    {
+      "name": "ckad9999",
+      "cluster": "cluster1"
+    },
+    {
+      "name": "ckad9988",
+      "cluster": "cluster2"
+    },
+    {
+      "name": "ckad9977",
+      "cluster": "cluster3"
+    }
+  ],
+  "answers": "assets/exams/cka/006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 66,
+  "mediumScore": 80,
+  "highScore": 90
+}

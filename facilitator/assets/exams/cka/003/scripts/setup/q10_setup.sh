@@ -1,11 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-CTX="${KUBE_CONTEXT:+--context=$KUBE_CONTEXT}"
-kubectl $CTX create namespace alpha --dry-run=client -o yaml | kubectl $CTX apply -f - || true
-kubectl $CTX -n alpha delete pod pinned --ignore-not-found=true
-# Label a worker node so the student can target it with a nodeSelector.
-worker=$(kubectl $CTX get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep -i agent | head -1)
-[ -z "$worker" ] && worker=$(kubectl $CTX get nodes -o jsonpath='{.items[0].metadata.name}')
-[ -n "$worker" ] && kubectl $CTX label node "$worker" disk=ssd --overwrite || true
-echo "Setup complete for Question 10"
+kubectl delete namespace sts10 --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace sts10 >/dev/null
+kubectl -n sts10 create service clusterip ledger10 --clusterip=None --tcp=80:80 >/dev/null
+kubectl -n sts10 set selector service ledger10 app=ledger10 >/dev/null
 exit 0

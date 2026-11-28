@@ -1,0 +1,600 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "pdb1",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nDeployment `pay` in namespace `pdb1` runs `3` replicas.\n\n1. Create a PodDisruptionBudget `pay-pdb` that keeps at least `2` Pods of `pay` available during voluntary disruptions\n2. Drain node `cluster1-worker2` (Pods of DaemonSets stay) and leave it unschedulable. The PodDisruptionBudget must be respected.",
+      "concepts": [
+        "pod-disruption-budgets",
+        "drain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "pay-pdb keeps at least 2 Pods of pay available",
+          "verificationScriptFile": "q1_s1_pdb.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "cluster1-worker2 is drained and pay still runs 3 Pods",
+          "verificationScriptFile": "q1_s2_drained.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "prio2",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nIn namespace `prio2`, Pods with the PriorityClass `premium` must be limited to `2` Pods in total, while Pods of other priority classes stay unlimited.\n\nCreate a ResourceQuota `premium-pods` that does this.",
+      "concepts": [
+        "resource-quotas",
+        "priorityclass"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "premium-pods counts only Pods of PriorityClass premium",
+          "verificationScriptFile": "q2_s1_quota.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "A third premium Pod is rejected, other Pods are not",
+          "verificationScriptFile": "q2_s2_effect.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "perm3",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nDeployment `writer` in namespace `perm3` runs as user `1000` and writes to its PersistentVolumeClaim mounted at `/data`, but fails with `Permission denied`. The directory of the volume belongs to group `2000` (mode `0770`).\n\nFix the Pod's security settings, without running it as root, so that it can write to the volume.",
+      "concepts": [
+        "storage",
+        "security-context",
+        "fsgroup"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "writer keeps user 1000 and runs with fsGroup 2000",
+          "verificationScriptFile": "q3_s1_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "writer runs and writes to /data",
+          "verificationScriptFile": "q3_s2_writes.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "gw6",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nNamespace `gw6` has the Gateway `api-gw` (GatewayClass `nginx`) and the Services `api-v1` and `api-v2` (port `80`).\n\nCreate an HTTPRoute `api` in namespace `gw6`, attached to `api-gw`, for hostname `api.example.com`:\n\n- requests with the header `x-version: v2` go to `api-v2`\n- all other requests with the path prefix `/api` go to `api-v1`, with the prefix `/api` replaced by `/` (for example `/api/users` arrives as `/users`)",
+      "concepts": [
+        "gateway-api",
+        "httproute"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Requests with x-version v2 go to api-v2",
+          "verificationScriptFile": "q4_s1_header.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "/api goes to api-v1 with the prefix rewritten to /",
+          "verificationScriptFile": "q4_s2_rewrite.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "svc5",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nCreate a NetworkPolicy `no-dev` in namespace `svc5` that allows incoming traffic to all Pods of `svc5` from every namespace **except** the namespaces with the label `env=dev`. Namespaces without an `env` label must be allowed too.",
+      "concepts": [
+        "network-policies",
+        "namespace-selector"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "qa and unlabeled namespaces reach svc5",
+          "verificationScriptFile": "q5_s1_allowed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "env=dev namespaces are blocked",
+          "verificationScriptFile": "q5_s2_dev.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "crd6",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nThe CRD `widgets.app.example.com` serves only version `v1` (field `spec.size`). A Widget `w1` exists in namespace `crd6`.\n\n1. Add a version `v2` to the CRD with the fields `spec.size` (integer) and `spec.color` (string). `v2` becomes the storage version, `v1` stays served.\n2. Create a Widget `w2` in namespace `crd6` with API version `app.example.com/v2`, size `3` and color `blue`",
+      "concepts": [
+        "crds",
+        "versions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "v1 is served, v2 is served and stored",
+          "verificationScriptFile": "q6_s1_versions.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "w2 exists in v2 and w1 is still readable in v1",
+          "verificationScriptFile": "q6_s2_objects.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "logs7",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9999`\n\nServiceAccount `debugger` in namespace `logs7` must be able to `get` and `list` Pods, read their logs and open a shell in them with `kubectl exec`, all in namespace `logs7`, and nothing else.\n\nUse a Role `debug` and a RoleBinding `debug`.",
+      "concepts": [
+        "rbac",
+        "subresources"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "debugger may get and list Pods and read their logs",
+          "verificationScriptFile": "q7_s1_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "debugger may exec into Pods and nothing more",
+          "verificationScriptFile": "q7_s2_exec.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "roll8",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nThe rollout of Deployment `web` in namespace `roll8` to image `nginx:1.27-alpine` is stuck.\n\nComplete it: all `3` Pods must run `nginx:1.27-alpine` and be ready. Do not change the ResourceQuota of the namespace, the number of replicas or the kind of readiness probe.",
+      "concepts": [
+        "troubleshooting",
+        "deployments",
+        "resource-quotas",
+        "probes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The rolling update strategy fits into the Pod quota",
+          "verificationScriptFile": "q8_s1_strategy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "web uses image nginx:1.27-alpine",
+          "verificationScriptFile": "q8_s2_image.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The readiness probe checks the port nginx listens on",
+          "verificationScriptFile": "q8_s3_probe.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The rollout is complete with 3 ready Pods",
+          "verificationScriptFile": "q8_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "logging9",
+      "machineHostname": "ckad9999",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9999`\n\nDaemonSet `log-agent` in namespace `logging9` must run one ready Pod on every node of cluster1, the control plane included. It runs nowhere.\n\nFind and fix all problems. Do not change DaemonSet `node-exporter`.",
+      "concepts": [
+        "troubleshooting",
+        "daemonsets",
+        "scheduling"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "log-agent tolerates the control plane",
+          "verificationScriptFile": "q9_s1_toleration.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The node selector of log-agent matches the nodes",
+          "verificationScriptFile": "q9_s2_selector.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "log-agent no longer needs a host port that node-exporter holds",
+          "verificationScriptFile": "q9_s3_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "log-agent runs a ready Pod on every node",
+          "verificationScriptFile": "q9_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "taint10",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nWhen a node becomes unreachable or not ready, Kubernetes evicts its Pods after `300` seconds by default.\n\nChange Deployment `edge` in namespace `taint10` so that its Pods are evicted from such a node after `60` seconds instead, for both node conditions.",
+      "concepts": [
+        "taints",
+        "tolerations"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "edge tolerates node unreachable for 60s",
+          "verificationScriptFile": "q10_s1_unreachable.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "edge tolerates node not-ready for 60s and runs",
+          "verificationScriptFile": "q10_s2_notready.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "namespace": "collect11",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nDeployment `collector` in namespace `collect11` runs `2` Pods on `cluster2-worker` that all write their file `out.log` into the same directory `/var/lib/collector` of the node (hostPath volume `out`).\n\nChange the Deployment so that each Pod writes into its own sub-directory of `/var/lib/collector`, named after the Pod. Inside the container the path stays `/out/out.log`.",
+      "concepts": [
+        "volumes",
+        "subpathexpr"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "collector mounts out with subPathExpr from the Pod name",
+          "verificationScriptFile": "q11_s1_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Each Pod writes into its own directory on the node",
+          "verificationScriptFile": "q11_s2_dirs.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "namespace": "dns12",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nCreate a Pod `resolver` in namespace `dns12` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) whose `/etc/resolv.conf` contains only:\n\n- the name server `10.96.0.10`\n- the search domains `dns12.svc.cluster.local`, `svc.cluster.local` and `corp.internal`, in this order\n- the option `ndots:2`\n\nDo not take any other setting from the cluster DNS policy.",
+      "concepts": [
+        "dns",
+        "dnsconfig"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "resolv.conf of resolver holds exactly the given settings",
+          "verificationScriptFile": "q12_s1_resolv.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "resolver resolves kubernetes.default through the search list",
+          "verificationScriptFile": "q12_s2_lookup.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9988`\n\nReserve `500m` CPU and `512Mi` memory for the system daemons on node `cluster2-worker`, so that Pods can only use what is left. The setting must be active now and stay after a restart.\n\nUse `ssh cluster2-worker` to reach the node.",
+      "concepts": [
+        "kubelet",
+        "node-allocatable"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "cluster2-worker reports 500m less allocatable CPU than capacity",
+          "verificationScriptFile": "q13_s1_allocatable.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The kubelet configuration file reserves 500m CPU and 512Mi memory",
+          "verificationScriptFile": "q13_s2_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9988",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9988`\n\nIn cluster2, new namespaces get no ServiceAccount `default`, and Deployment `rebuild14` in namespace `rebuild14` has no Pods.\n\nFind and fix all problems in the control plane (node `cluster2-control-plane`), so that `rebuild14` runs `2` ready Pods and namespace `fresh14` gets its ServiceAccount `default`.",
+      "concepts": [
+        "troubleshooting",
+        "controller-manager"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kube-controller-manager uses an existing kubeconfig",
+          "verificationScriptFile": "q14_s1_kubeconfig.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "kube-controller-manager uses an existing service account key",
+          "verificationScriptFile": "q14_s2_sakey.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "kube-controller-manager runs the image of the cluster version",
+          "verificationScriptFile": "q14_s3_image.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "rebuild14 runs and fresh14 has its default ServiceAccount",
+          "verificationScriptFile": "q14_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn `cluster3-control-plane`:\n\n1. Write the status of the local etcd endpoint, in table format, to `/opt/cka/etcd-endpoint.txt`\n2. Defragment etcd to give the space of deleted data back to the file system\n\nThe API server of cluster3 may not respond while you do this; etcd does.",
+      "concepts": [
+        "etcd",
+        "maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "etcd-endpoint.txt holds the endpoint status table",
+          "verificationScriptFile": "q15_s1_status.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "etcd was defragmented",
+          "verificationScriptFile": "q15_s2_defrag.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nCreate a static Pod `node-guard` on node `cluster3-control-plane` (namespace `kube-system`, image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) with:\n\n- the PriorityClass `system-node-critical`\n- requests of `10m` CPU and `16Mi` memory, and a memory limit of `32Mi`\n\nThe API server of cluster3 may not respond: check your Pod with the container runtime on the node.",
+      "concepts": [
+        "static-pods",
+        "priorityclass"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The node-guard manifest sets the priority class and resources",
+          "verificationScriptFile": "q16_s1_manifest.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "node-guard runs on cluster3-control-plane",
+          "verificationScriptFile": "q16_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nA static Pod on node `cluster3-control-plane` keeps restarting.\n\n1. Write the name of its Pod, as the container runtime shows it, and the reason of the last exit of its container to `/opt/cka/crash.txt`, in the form `<pod-name> <reason>`\n2. Fix its manifest so that it runs: its memory limit must be `64Mi`",
+      "concepts": [
+        "troubleshooting",
+        "crictl",
+        "static-pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "crash.txt names the Pod and the exit reason",
+          "verificationScriptFile": "q17_s1_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The Pod runs with a memory limit of 64Mi",
+          "verificationScriptFile": "q17_s2_fixed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 4%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nWrite the expiration dates of the certificate authorities `ca` and `etcd-ca` of cluster3, exactly as `kubeadm certs check-expiration` shows them, to `/opt/cka/ca-expiry.txt` on `cluster3-control-plane`, as two lines:\n\n```\nca=<expires>\netcd-ca=<expires>\n```",
+      "concepts": [
+        "kubeadm",
+        "certificates"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ca-expiry.txt holds the expiry of ca",
+          "verificationScriptFile": "q18_s1_ca.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "ca-expiry.txt holds the expiry of etcd-ca",
+          "verificationScriptFile": "q18_s2_etcd.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe kubelet of node `cluster3-worker` does not run.\n\nFind and fix all problems, so that the kubelet runs with the container runtime of the node and starts again after a reboot. Keep the node's systemd units and the kubelet configuration file; repair them where they are wrong.",
+      "concepts": [
+        "troubleshooting",
+        "kubelet",
+        "containerd"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "containerd runs and starts at boot",
+          "verificationScriptFile": "q19_s1_containerd.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The kubelet unit starts the kubelet binary that exists",
+          "verificationScriptFile": "q19_s2_unit.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The kubelet uses the cgroup driver of the node (systemd)",
+          "verificationScriptFile": "q19_s3_cgroup.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "kubelet runs and is healthy",
+          "verificationScriptFile": "q19_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "namespace": "stable20",
+      "machineHostname": "ckad9977",
+      "question": "Task weight: 8%\n\nUse: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nThe API server of cluster3 does not respond, and when it did, it was restarted again and again.\n\n1. Find and fix all problems of the API server\n2. Then scale Deployment `stable20` in namespace `stable20` to `2` replicas. Both must run.",
+      "concepts": [
+        "troubleshooting",
+        "kube-apiserver"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kube-apiserver trusts the etcd CA that exists",
+          "verificationScriptFile": "q20_s1_etcdca.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "kube-apiserver uses valid authorization modes Node,RBAC",
+          "verificationScriptFile": "q20_s2_authz.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The liveness probe of kube-apiserver checks its secure port",
+          "verificationScriptFile": "q20_s3_liveness.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "stable20 runs 2 ready Pods",
+          "verificationScriptFile": "q20_s4_e2e.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    }
+  ]
+}

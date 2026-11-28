@@ -1,37 +1,39 @@
 #!/bin/bash
-set -e
-
-# Create namespace
-kubectl create namespace security --dry-run=client -o yaml | kubectl apply -f -
-
-# Enable PodSecurity admission controller if not already enabled
-# Note: This might require cluster-level access and might not be possible in all environments
-
-# Create the role and rolebinding for PSP
-kubectl create -f - <<EOF
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: psp-role
-  namespace: security
-rules:
-- apiGroups: ['policy']
-  resources: ['podsecuritypolicies']
-  verbs: ['use']
+# Q6: kube-proxy crashes on an invalid proxy mode; a Service created afterwards gets no rules.
+cfg() { kubectl -n kube-system get configmap kube-proxy -o json | jq --arg m "$1" '.data["config.conf"] |= sub("\nmode: [^\n]*"; "\nmode: " + $m)' | kubectl apply -f - >/dev/null 2>&1; }
+cfg '"iptables"'
+kubectl -n kube-system rollout restart ds/kube-proxy >/dev/null; kubectl -n kube-system rollout status ds/kube-proxy --timeout=120s >/dev/null 2>&1
+kubectl delete namespace orders6 --ignore-not-found --wait=true >/dev/null 2>&1
+cfg '"ipvs-strict"'
+# Delete every Pod: a rollout restart replaces one Pod at a time and stops at the first crash, leaving working kube-proxies.
+kubectl -n kube-system delete pod -l k8s-app=kube-proxy --wait=false >/dev/null
+sleep 15
+kubectl create namespace orders6 >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: orders-conf, namespace: orders6}
+data:
+  default.conf: |
+    server { listen 80; location / { return 200 "orders-ok\n"; } }
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: psp-role-binding
-  namespace: security
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: psp-role
-subjects:
-- kind: ServiceAccount
-  name: default
-  namespace: security
-EOF
-
-echo "Setup completed for Question 6" 
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: orders, namespace: orders6}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: orders}}
+  template:
+    metadata: {labels: {app: orders}}
+    spec:
+      containers: [{name: web, image: nginx:1.25-alpine, volumeMounts: [{name: conf, mountPath: /etc/nginx/conf.d}]}]
+      volumes: [{name: conf, configMap: {name: orders-conf}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: orders, namespace: orders6}
+spec:
+  selector: {app: orders}
+  ports: [{port: 80}]
+YAML
+exit 0

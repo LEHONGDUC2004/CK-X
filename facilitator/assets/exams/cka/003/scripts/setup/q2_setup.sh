@@ -1,30 +1,13 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-CTX="${KUBE_CONTEXT:+--context=$KUBE_CONTEXT}"
-kubectl $CTX create namespace alpha --dry-run=client -o yaml | kubectl $CTX apply -f - || true
-# Prerequisite workload the student's Service must select (independent of Q1).
-kubectl $CTX -n alpha apply -f - <<'YAML'
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: cache
-  namespace: alpha
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: cache
-  template:
-    metadata:
-      labels:
-        app: cache
-    spec:
-      containers:
-        - name: redis
-          image: redis:7
-          ports:
-            - containerPort: 6379
-YAML
-kubectl $CTX -n alpha delete service cache-svc --ignore-not-found=true
-echo "Setup complete for Question 2"
+# Q2: a working metrics-server and a Deployment with memory requests.
+retry(){ for i in 1 2 3 4 5; do "$@" && return 0; sleep 5; done; return 1; }
+if ! kubectl -n kube-system get deploy metrics-server >/dev/null 2>&1; then
+    retry kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml >/dev/null
+fi
+kubectl -n kube-system get deploy metrics-server -o json | jq -e '.spec.template.spec.containers[0].args | index("--kubelet-insecure-tls")' >/dev/null || \
+  kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' >/dev/null
+kubectl delete namespace hpa2 --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace hpa2 >/dev/null
+kubectl -n hpa2 create deployment api --image=nginx:1.25-alpine --replicas=2 >/dev/null
+kubectl -n hpa2 set resources deploy/api --requests=cpu=50m,memory=64Mi >/dev/null
 exit 0

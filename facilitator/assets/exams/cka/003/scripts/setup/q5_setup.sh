@@ -1,8 +1,4 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-CTX="${KUBE_CONTEXT:+--context=$KUBE_CONTEXT}"
-kubectl $CTX create namespace beta --dry-run=client -o yaml | kubectl $CTX apply -f - || true
-kubectl $CTX -n beta delete pod db-client --ignore-not-found=true
-kubectl $CTX -n beta delete secret db-cred --ignore-not-found=true
-echo "Setup complete for Question 5"
+kubectl delete namespace eph5 --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace eph5 >/dev/null
 exit 0

@@ -1,21 +1,8 @@
 #!/bin/bash
-# Setup for Question 4: Logging setup
-
-# Create monitoring namespace if it doesn't exist
-kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
-
-# Remove any existing pod with the same name
-kubectl delete pod -n monitoring logger --ignore-not-found=true
-
-# Pull required images in advance to speed up pod creation
-kubectl run prefetch-busybox --image=busybox --restart=Never -n monitoring --dry-run=client -o yaml | kubectl apply -f -
-kubectl run prefetch-fluentd --image=fluentd --restart=Never -n monitoring --dry-run=client -o yaml | kubectl apply -f -
-
-# Wait for prefetch pods to be created
-sleep 5
-
-# Clean up prefetch pods
-kubectl delete pod -n monitoring prefetch-busybox --ignore-not-found=true
-kubectl delete pod -n monitoring prefetch-fluentd --ignore-not-found=true
-
-exit 0 
+# Q4: no StorageClass retain-sc; leftover PVs of earlier runs removed.
+kubectl delete namespace archive --ignore-not-found --wait=true >/dev/null 2>&1
+for pv in $(kubectl get pv -o json | jq -r '.items[] | select(.spec.storageClassName=="retain-sc") | .metadata.name'); do kubectl delete pv $pv --wait=false >/dev/null 2>&1; done
+kubectl delete storageclass retain-sc --ignore-not-found >/dev/null 2>&1
+kubectl create namespace archive >/dev/null
+rm -rf /opt/course/4 && mkdir -p /opt/course/4
+exit 0

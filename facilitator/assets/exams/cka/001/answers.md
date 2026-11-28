@@ -1,360 +1,372 @@
-# CKA Assessment Answers
+# CKA-001 Real-Exam Simulation 1 — Answers
 
-## Question 1: Namespace and Pod Creation
+16 tasks, 100%, weighted like the CKA curriculum: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. Pass mark of the real exam: 66%.
 
-Create a namespace named `app-team1` and create a pod named `nginx-pod` with the following specifications:
-- Image: nginx:1.19
-- Namespace: app-team1
-- Label: run=nginx-pod
+Kubernetes v1.35, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
+
+---
+
+## Question 1: Drain a node (5%)
+
+> Server: `ssh ckad9999`
 
 ```bash
-# Create namespace
-kubectl create namespace app-team1
-
-# Create pod
-kubectl run nginx-pod --image=nginx:1.19 -n app-team1 --labels=run=nginx-pod
+kubectl drain cluster1-worker2 --ignore-daemonsets --delete-emptydir-data
 ```
 
-## Question 2: Static Pod Creation
+**Common trap:** `kubectl cordon` only stops new Pods. `drain` also evicts, and needs `--ignore-daemonsets` and `--delete-emptydir-data` here. Do not uncordon: the task says to leave the node in this state.
 
-Create a static pod named `static-web` on the worker node `k3d-cluster-agent-0` (image `nginx:1.19`, port `80`).
-The k3s kubelet reads static pod manifests from `/var/lib/rancher/k3s/agent/pod-manifests/`.
+---
+
+## Question 2: Node affinity (5%)
+
+> Server: `ssh ckad9999`
 
 ```bash
-ssh k3d-cluster-agent-0
-cat <<'EOF' > /var/lib/rancher/k3s/agent/pod-manifests/static-web.yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: static-web
-spec:
-  containers:
-  - name: nginx
-    image: nginx:1.19
-    ports:
-    - containerPort: 80
-EOF
-exit
-
-# The kubelet creates a mirror pod named <pod>-<node>; it cannot be deleted through the API
-kubectl get pod static-web-k3d-cluster-agent-0 -o wide
+kubectl label node cluster1-worker disktype=ssd
+kubectl -n ml patch deploy cache -p '{"spec":{"template":{"spec":{"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"disktype","operator":"In","values":["ssd"]}]}]}}}}}}}'
+kubectl -n ml rollout status deploy/cache --timeout=120s
 ```
 
-## Question 3: Storage Setup
+**Common trap:** `nodeSelector` gives the same placement but the task asks for `requiredDuringSchedulingIgnoredDuringExecution` node affinity.
 
-Create a StorageClass named `fast-storage` and a PVC named `data-pvc` with the following specifications:
+---
 
-StorageClass:
-- Name: fast-storage
-- Provisioner: kubernetes.io/no-provisioner
-- Namespace: storage
+## Question 3: Egress NetworkPolicy with DNS (7%)
 
-PVC:
-- Name: data-pvc
-- StorageClass: fast-storage
-- Size: 1Gi
-- Namespace: storage
-- Access Mode: ReadWriteOnce
+> Server: `ssh ckad9999`
 
 ```bash
-# Create storage namespace
-kubectl create namespace storage
-
-# Create StorageClass
-cat << EOF | kubectl apply -f -
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: fast-storage
-provisioner: kubernetes.io/no-provisioner
-EOF
-
-# Create PVC
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: data-pvc
-  namespace: storage
-spec:
-  storageClassName: fast-storage
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-EOF
-```
-
-## Question 4: Logging Setup
-
-Create a pod named `logger` in the monitoring namespace with the following specifications:
-- Container 1: busybox (writes logs to /var/log/app.log)
-- Container 2: fluentd (reads logs from the same location)
-- Use emptyDir volume to share logs between containers
-
-```bash
-# Create monitoring namespace
-kubectl create namespace monitoring
-
-# Create pod
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: logger
-  namespace: monitoring
-spec:
-  initContainers:
-  - name: fluentd
-    image: fluentd
-    restartPolicy: Always
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
-  containers:
-  - name: busybox
-    image: busybox
-    command: ['/bin/sh', '-c']
-    args:
-    - while true; do
-        echo "$(date) - Application log entry" >> /var/log/app.log;
-        sleep 10;
-      done
-    volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
-  volumes:
-  - name: log-volume
-    emptyDir: {}
-EOF
-```
-
-`fluentd` is a native sidecar: an init container with `restartPolicy: Always` starts before the main container and keeps running next to it. Listing it under `containers` (the older pattern) also works and is graded the same.
-
-## Question 5: RBAC Setup
-
-Create a ServiceAccount named `app-sa` and configure RBAC to allow it to read pods in the default namespace.
-
-```bash
-# Create ServiceAccount
-kubectl create serviceaccount app-sa
-
-# Create Role
-cat << EOF | kubectl apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: pod-reader
-rules:
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["get", "list"]
-EOF
-
-# Create RoleBinding
-cat << EOF | kubectl apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: read-pods
-subjects:
-- kind: ServiceAccount
-  name: app-sa
-roleRef:
-  kind: Role
-  name: pod-reader
-  apiGroup: rbac.authorization.k8s.io
-EOF
-```
-
-## Question 6: Network Policy
-
-Create a NetworkPolicy named `db-policy` in the networking namespace to allow only frontend pods to access the database pods on port 3306.
-
-```bash
-# Create networking namespace
-kubectl create namespace networking
-
-# Create NetworkPolicy
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'YAML'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: db-policy
-  namespace: networking
+metadata: {name: checkout-egress, namespace: pay}
 spec:
-  podSelector:
-    matchLabels:
-      role: db
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          role: frontend
-    ports:
-    - protocol: TCP
-      port: 3306
-EOF
+  podSelector: {matchLabels: {app: checkout}}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: bank}}
+      podSelector: {matchLabels: {app: ledger}}
+    ports: [{protocol: TCP, port: 8080}]
+  - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+YAML
+sleep 5; kubectl -n pay exec checkout -- curl -s -m 5 http://ledger.bank
 ```
 
-## Question 7: Deployment and Service
+**Common trap:** without the DNS rule, `curl http://ledger.bank` fails on name resolution although the ledger rule is right. A `to` entry with both `namespaceSelector` and `podSelector` means both must match.
 
-Create a Deployment named `web-app` with 3 replicas and a NodePort Service named `web-service` with the following specifications:
+---
 
-Deployment:
-- Name: web-app
-- Image: nginx:1.19
-- Replicas: 3
+## Question 4: StorageClass with Retain (5%)
 
-Service:
-- Name: web-service
-- Type: NodePort
-- Port: 80
-- Target Port: 80
+> Server: `ssh ckad9999`
 
 ```bash
-# Create Deployment
-cat << EOF | kubectl apply -f -
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web-app
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web-app
-  template:
-    metadata:
-      labels:
-        app: web-app
-    spec:
-      affinity:
-        podAntiAffinity:
-          # preferred: with 2 nodes a required rule would leave the 3rd replica Pending
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              topologyKey: kubernetes.io/hostname
-              labelSelector:
-                matchLabels:
-                  app: web-app
-      containers:
-      - name: nginx
-        image: nginx:1.19
-EOF
-
-# Create Service
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'YAML'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: retain-sc}
+provisioner: rancher.io/local-path
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+---
 apiVersion: v1
-kind: Service
-metadata:
-  name: web-service
+kind: PersistentVolumeClaim
+metadata: {name: reports, namespace: archive}
 spec:
-  type: NodePort
-  ports:
-  - port: 80
-    targetPort: 80
-  selector:
-    app: web-app
-EOF
+  accessModes: [ReadWriteOnce]
+  storageClassName: retain-sc
+  resources: {requests: {storage: 50Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: writer, namespace: archive}
+spec:
+  volumes: [{name: data, persistentVolumeClaim: {claimName: reports}}]
+  containers: [{name: writer, image: busybox:1.36, command: ["sh", "-c", "echo kept > /data/file.txt; exec sleep 86400"], volumeMounts: [{name: data, mountPath: /data}]}]
+YAML
+kubectl -n archive wait --for=condition=Ready pod/writer --timeout=120s
+PV=$(kubectl -n archive get pvc reports -o jsonpath='{.spec.volumeName}')
+kubectl -n archive delete pod writer --grace-period=1
+kubectl -n archive delete pvc reports
+echo $PV > /opt/course/4/pv.txt
+sleep 3; kubectl get pv $PV
 ```
 
-## Question 8: Resource Management
+**Common trap:** with the default reclaim policy `Delete` the PV and its data disappear with the PVC. Read the PV name from the PVC (`.spec.volumeName`) before deleting it.
 
-Create a pod named `resource-pod` in the monitoring namespace with the following resource specifications:
-- CPU Request: 100m
-- Memory Request: 128Mi
-- CPU Limit: 200m
-- Memory Limit: 256Mi
+---
+
+## Question 5: Local PersistentVolume (5%)
+
+> Server: `ssh ckad9999`
 
 ```bash
-# Create pod
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: fast-pv}
+spec:
+  capacity: {storage: 100Mi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  local: {path: /mnt/fast}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [cluster1-worker]}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: fast-pvc, namespace: fast}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-storage
+  resources: {requests: {storage: 100Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: fast-app, namespace: fast}
+spec:
+  volumes: [{name: html, persistentVolumeClaim: {claimName: fast-pvc}}]
+  containers: [{name: web, image: nginx:1.25-alpine, volumeMounts: [{name: html, mountPath: /usr/share/nginx/html}]}]
+YAML
+kubectl -n fast wait --for=condition=Ready pod/fast-app --timeout=120s
+```
+
+**Common trap:** a `local` volume needs `nodeAffinity`. A `hostPath` volume would also mount, but the task asks for a local volume.
+
+---
+
+## Question 6: metrics-server that never becomes ready (8%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n kube-system logs deploy/metrics-server --tail=5
+kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+kubectl -n kube-system rollout status deploy/metrics-server --timeout=180s
+for i in $(seq 1 30); do kubectl top pod -n load --no-headers 2>/dev/null | grep -q burner && break; sleep 5; done
+kubectl top pod -n load --sort-by=cpu --no-headers | head -1 | awk '{print $1}' > /opt/course/6/top-pod.txt
+cat /opt/course/6/top-pod.txt
+```
+
+**Common trap:** kind kubelets serve self-signed certificates, so metrics-server needs `--kubelet-insecure-tls` (its logs show `x509: cannot validate certificate`). Write the Pod name, not the Deployment name.
+
+---
+
+## Question 7: Helm chart from a local directory (6%)
+
+> Server: `ssh ckad9999`
+
+```bash
+helm install agent /opt/course/7/agent -n monitoring --set replicaCount=2 --set config.level=debug
+kubectl apply -f - <<'YAML'
+apiVersion: monitoring.example.com/v1
+kind: Agent
+metadata: {name: node-agent, namespace: monitoring}
+spec: {interval: 30s}
+YAML
+kubectl -n monitoring rollout status deploy/agent --timeout=120s
+```
+
+**Common trap:** the chart installs the CRD from `crds/` before the templates. `helm get values agent` shows only what you set: both `replicaCount` and `config.level` must be there.
+
+---
+
+## Question 8: Gateway API weighted route (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl apply -f - <<'YAML'
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: web-gw, namespace: web8}
+spec:
+  gatewayClassName: nginx
+  listeners:
+  - {name: http, protocol: HTTP, port: 80, hostname: app.example.com}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: app-route, namespace: web8}
+spec:
+  parentRefs: [{name: web-gw, sectionName: http}]
+  hostnames: [app.example.com]
+  rules:
+  - matches: [{path: {type: PathPrefix, value: /beta}}]
+    backendRefs: [{name: app-v2, port: 80}]
+  - matches: [{path: {type: PathPrefix, value: /}}]
+    backendRefs:
+    - {name: app-v1, port: 80, weight: 80}
+    - {name: app-v2, port: 80, weight: 20}
+YAML
+```
+
+**Common trap:** attaching to a listener needs `sectionName: http` in `parentRefs`. The more specific `/beta` rule wins over `/` regardless of the order.
+
+---
+
+## Question 9: Static Pod (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+node-exec cluster2-control-plane <<'NODE'
+cat > /etc/kubernetes/manifests/ping-static.yaml <<'YAML'
 apiVersion: v1
 kind: Pod
 metadata:
-  name: resource-pod
-  namespace: monitoring
+  name: ping-static
+  namespace: default
+  labels: {app: ping}
 spec:
   containers:
-  - name: nginx
-    image: nginx
-    resources:
-      requests:
-        cpu: "100m"
-        memory: "128Mi"
-      limits:
-        cpu: "200m"
-        memory: "256Mi"
-EOF
+  - name: ping
+    image: busybox:1.36
+    command: ["sh", "-c", "exec sleep 86400"]
+YAML
+NODE
+for i in $(seq 1 30); do kubectl get pod ping-static-cluster2-control-plane 2>/dev/null | grep -q Running && break; sleep 3; done
 ```
 
-## Question 9: ConfigMap and Pod
+**Common trap:** the static Pod path is `staticPodPath` in `/var/lib/kubelet/config.yaml` (`/etc/kubernetes/manifests`). The mirror Pod gets the node name as suffix: `ping-static-cluster2-control-plane`.
 
-Create a ConfigMap named `app-config` with a key `APP_COLOR` set to `blue` and create a pod named `config-pod` that mounts this ConfigMap at `/etc/config`.
+---
+
+## Question 10: etcd snapshot (6%)
+
+> Server: `ssh ckad9988`
 
 ```bash
-# Create ConfigMap
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: app-config
-data:
-  APP_COLOR: blue
-EOF
-
-# Create pod
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: config-pod
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    volumeMounts:
-    - name: config-volume
-      mountPath: /etc/config
-  volumes:
-  - name: config-volume
-    configMap:
-      name: app-config
-EOF
+node-exec cluster2-control-plane <<'NODE'
+grep -E 'listen-client-urls|cert-file|key-file|trusted-ca-file' /etc/kubernetes/manifests/etcd.yaml
+ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /opt/cka/etcd-backup.db
+etcdutl snapshot status /opt/cka/etcd-backup.db -w table > /opt/cka/etcd-status.txt
+cat /opt/cka/etcd-status.txt
+NODE
 ```
 
-## Question 10: Health Checks
+**Common trap:** the endpoint and certificate paths are in `/etc/kubernetes/manifests/etcd.yaml`. `etcdutl snapshot status ... -w table`, not json.
 
-Create a pod named `health-check` with the following health check specifications:
-- Liveness Probe: HTTP GET / on port 80
-- Readiness Probe: HTTP GET / on port 80
-- Initial Delay: 5 seconds for both probes
+---
+
+## Question 11: User from a CertificateSigningRequest (6%)
+
+> Server: `ssh ckad9988`
 
 ```bash
-# Create pod
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: health-check
+cd /opt/course/11
+openssl genrsa -out ana.key 2048
+openssl req -new -key ana.key -subj "/CN=ana/O=dev" -out ana.csr
+kubectl apply -f - <<YAML
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata: {name: ana}
 spec:
-  containers:
-  - name: nginx
-    image: nginx
-    livenessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 5
-    readinessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 5
-EOF
-``` 
+  request: $(base64 -w0 ana.csr)
+  signerName: kubernetes.io/kube-apiserver-client
+  usages: [client auth]
+YAML
+kubectl certificate approve ana
+sleep 3; kubectl get csr ana -o jsonpath='{.status.certificate}' | base64 -d > ana.crt
+SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > /tmp/cluster2-ca.crt
+kubectl --kubeconfig=ana.kubeconfig config set-cluster cluster2 --server=$SERVER --certificate-authority=/tmp/cluster2-ca.crt --embed-certs=true
+kubectl --kubeconfig=ana.kubeconfig config set-credentials ana --client-certificate=ana.crt --client-key=ana.key --embed-certs=true
+kubectl --kubeconfig=ana.kubeconfig config set-context ana@cluster2 --cluster=cluster2 --user=ana
+kubectl --kubeconfig=ana.kubeconfig config use-context ana@cluster2
+kubectl -n dev create role pod-reader --verb=get,list,watch --resource=pods
+kubectl -n dev create rolebinding ana-pod-reader --role=pod-reader --user=ana
+kubectl --kubeconfig=ana.kubeconfig get pods -n dev
+```
+
+**Common trap:** `spec.request` is the base64 of the CSR file in one line (`base64 -w0`). `--embed-certs=true` is needed, or the kubeconfig only points at files. The group `dev` from O= is not what the RoleBinding binds: bind the user `ana`.
+
+---
+
+## Question 12: NodePort Service (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n nodeport expose deployment web --name=web-np --type=NodePort --port=80 --target-port=80
+kubectl -n nodeport patch svc web-np --type=json -p '[{"op":"replace","path":"/spec/ports/0/nodePort","value":30111}]'
+```
+
+**Common trap:** `kubectl expose` picks a random node port: set `nodePort: 30111` afterwards (or write the Service YAML). The target port is the container port 80.
+
+---
+
+## Question 13: CoreDNS serves the wrong domain (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n kube-system get configmap coredns -o yaml | grep kubernetes
+kubectl -n kube-system get configmap coredns -o json | jq '.data.Corefile |= sub("kubernetes cluster.loca in-addr"; "kubernetes cluster.local in-addr")' | kubectl apply -f -
+kubectl -n kube-system rollout restart deployment coredns
+kubectl -n kube-system rollout status deployment coredns --timeout=120s
+```
+
+**Common trap:** the Corefile line reads `kubernetes cluster.loca in-addr.arpa ip6.arpa`. Restarting CoreDNS without fixing the ConfigMap changes nothing.
+
+---
+
+## Question 14: Renew a kubeadm certificate (7%)
+
+> Server: `ssh ckad9977`
+
+```bash
+node-exec cluster3-control-plane <<'NODE'
+kubeadm certs check-expiration | awk '$1=="apiserver"{print $2,$3,$4,$5,$6}' > /opt/cka/apiserver-expiry.txt
+cat /opt/cka/apiserver-expiry.txt
+kubeadm certs renew apiserver
+crictl stop $(crictl ps -q --name kube-apiserver)   # optional: the API server also reloads renewed certificates by itself
+NODE
+for i in $(seq 1 40); do kubectl get --raw /readyz >/dev/null 2>&1 && break; sleep 3; done
+```
+
+**Common trap:** write the date before renewing: afterwards `check-expiration` shows the new date. The API server reloads a renewed serving certificate by itself; restarting it (`crictl stop` its container) does no harm.
+
+---
+
+## Question 15: kubelet with the wrong runtime socket (7%)
+
+> Server: `ssh ckad9977`
+
+```bash
+node-exec cluster3-worker <<'NODE'
+systemctl status kubelet --no-pager | head -5
+journalctl -u kubelet --no-pager -n 5
+sed -i 's#^containerRuntimeEndpoint:.*#containerRuntimeEndpoint: unix:///run/containerd/containerd.sock#' /var/lib/kubelet/config.yaml
+systemctl enable --now kubelet
+systemctl restart kubelet
+NODE
+for i in $(seq 1 30); do kubectl get node cluster3-worker | grep -qw Ready && break; sleep 3; done
+```
+
+**Common trap:** `containerRuntimeEndpoint` in `/var/lib/kubelet/config.yaml` points at a CRI-O socket. `systemctl start` fixes it until the next reboot: the service must also be enabled.
+
+---
+
+## Question 16: kube-controller-manager down (8%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n kube-system get pods | grep controller-manager
+node-exec cluster3-control-plane <<'NODE'
+crictl ps -a --name kube-controller-manager | head -3
+grep -- --kubeconfig /etc/kubernetes/manifests/kube-controller-manager.yaml
+sed -i 's#--kubeconfig=/etc/kubernetes/controller-manager.conf.old#--kubeconfig=/etc/kubernetes/controller-manager.conf#' /etc/kubernetes/manifests/kube-controller-manager.yaml
+NODE
+for i in $(seq 1 40); do kubectl -n recover get deploy recover 2>/dev/null | grep -q '2/2' && break; sleep 3; done
+```
+
+**Common trap:** a Deployment without a ReplicaSet means the controller-manager is not working. Its static Pod manifest refers to `/etc/kubernetes/controller-manager.conf.old`. Use `crictl ps -a` and `crictl logs` on the node.

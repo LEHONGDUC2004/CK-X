@@ -1,8 +1,12 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-CTX="${KUBE_CONTEXT:+--context=$KUBE_CONTEXT}"
-kubectl $CTX create namespace alpha --dry-run=client -o yaml | kubectl $CTX apply -f - || true
-kubectl $CTX -n alpha delete configmap app-config --ignore-not-found=true
-kubectl $CTX -n alpha delete pod config-reader --ignore-not-found=true
-echo "Setup complete for Question 4"
+kubectl delete namespace kv4 --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace kv4 >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cache-conf, namespace: kv4}
+data:
+  default.conf: |
+    server { listen 6379; location / { return 200 "cache-ok\n"; } }
+YAML
 exit 0

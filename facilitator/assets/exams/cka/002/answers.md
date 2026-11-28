@@ -1,1094 +1,319 @@
-# CKA Exam Solutions
+# CKA-002 Real-Exam Simulation 2 — Answers
 
-This document contains detailed solutions for the CKA exam questions. Each solution includes step-by-step instructions and explanations.
+16 tasks, 100%, weighted like the CKA curriculum: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. Pass mark of the real exam: 66%.
 
-## Question 1: Dynamic PVC and Pod
+Kubernetes v1.35, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
 
-### Solution
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: data-pvc
-  namespace: storage-task
-spec:
-  storageClassName: standard
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 2Gi
 ---
-apiVersion: v1
-kind: Pod
-metadata:
-  name: data-pod
-  namespace: storage-task
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    volumeMounts:
-    - name: data
-      mountPath: /usr/share/nginx/html
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: data-pvc
-```
 
-## Question 2: Storage Class Configuration
+## Question 1: Rollback by change cause (5%)
 
-### Solution
-```yaml
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: fast-local
-  annotations:
-    storageclass.kubernetes.io/is-default-class: "true"
-provisioner: rancher.io/local-path
-volumeBindingMode: WaitForFirstConsumer
-```
+> Server: `ssh ckad9999`
 
-Commands to remove default from other StorageClass:
 ```bash
-kubectl patch storageclass default-test -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "false"}}}'
-kubectl patch storageclass local-path -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "false"}}}'
+kubectl -n release rollout history deploy/portal
+kubectl -n release rollout undo deploy/portal --to-revision=2
+echo 2 > /opt/course/1/revision.txt
+kubectl -n release rollout status deploy/portal --timeout=120s
 ```
 
-## Question 3: Manual Storage Configuration
+**Common trap:** plain `kubectl rollout undo` goes to the previous revision (v1.2). Find the revision with `kubectl rollout history deploy/portal` and use `--to-revision=2`.
 
-### Solution
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: manual-pv
-spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
-  hostPath:
-    path: /mnt/data
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-      - matchExpressions:
-        - key: kubernetes.io/hostname
-          operator: In
-          values:
-          - k3d-cluster-agent-0
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: manual-pvc
-  namespace: manual-storage
-spec:
-  storageClassName: ""
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: manual-pod
-  namespace: manual-storage
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: data
-      mountPath: /data
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: manual-pvc
-```
 
-## Question 4: Deployment with HPA
+## Question 2: Topology spread constraints (5%)
 
-### Solution
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: scaling-app
-  namespace: scaling
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: scaling-app
-  template:
-    metadata:
-      labels:
-        app: scaling-app
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        resources:
-          requests:
-            cpu: 200m
-            memory: 256Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
----
-apiVersion: autoscaling/v1
-kind: HorizontalPodAutoscaler
-metadata:
-  name: scaling-app
-  namespace: scaling
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: scaling-app
-  minReplicas: 2
-  maxReplicas: 5
-  targetCPUUtilizationPercentage: 70
-```
+> Server: `ssh ckad9999`
 
-## Question 5: Node Affinity Configuration
-
-### Solution
 ```bash
-# Label the node
-kubectl label node k3d-cluster-agent-1 disk=ssd
+kubectl -n spread patch deploy frontend -p '{"spec":{"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"DoNotSchedule","nodeTaintsPolicy":"Honor","labelSelector":{"matchLabels":{"app":"frontend"}}}]}}}}'
+kubectl -n spread rollout status deploy/frontend --timeout=120s
 ```
 
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app-scheduling
-  namespace: scheduling
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: app-scheduling
-  template:
-    metadata:
-      labels:
-        app: app-scheduling
-    spec:
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-            - matchExpressions:
-              - key: disk
-                operator: In
-                values:
-                - ssd
-      containers:
-      - name: nginx
-        image: nginx
-```
+**Common trap:** by default the spread counts the control plane as a domain with 0 Pods (taints are ignored), so with DoNotSchedule the 3rd and 4th Pod stay Pending. Use `nodeTaintsPolicy: Honor` or a node affinity that excludes the control plane.
 
-## Question 6: Pod Security Policy
+---
 
-### Solution
+## Question 3: Ingress with TLS (7%)
+
+> Server: `ssh ckad9999`
+
 ```bash
-kubectl label namespace security pod-security.kubernetes.io/enforce=restricted  pod-security.kubernetes.io/enforce-version=latest
-```
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod
-  namespace: security
+kubectl -n shop3 create secret tls shop-tls --cert=/opt/course/3/tls.crt --key=/opt/course/3/tls.key
+kubectl apply -f - <<'YAML'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: shop, namespace: shop3}
 spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-    seccompProfile:
-      type: RuntimeDefault 
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      allowPrivilegeEscalation: false
-      runAsNonRoot: true
-      runAsUser: 1000
-      capabilities:
-        drop:
-          - ALL
-  volumes:
-  - name: html
-    emptyDir: {}
-```
-
-## Question 7: Node Taints and Tolerations
-
-### Solution
-```bash
-kubectl taint node k3d-cluster-agent-1 special-workload=true:NoSchedule
-```
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: toleration-deploy
-  namespace: scheduling
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: toleration-deploy
-  template:
-    metadata:
-      labels:
-        app: toleration-deploy
-    spec:
-      tolerations:
-      - key: "special-workload"
-        operator: "Equal"
-        value: "true"
-        effect: "NoSchedule"
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: normal-deploy
-  namespace: scheduling
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: normal-deploy
-  template:
-    metadata:
-      labels:
-        app: normal-deploy
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-```
-
-## Question 8: StatefulSet and Headless Service
-
-### Solution
-``bash
-kubectl create namespace stateful
-``
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc
-  namespace: stateful
-spec:
-  clusterIP: None
-  selector:
-    app: web
-  ports:
-  - port: 80
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-  namespace: stateful
-spec:
-  serviceName: web-svc
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        volumeMounts:
-        - name: www
-          mountPath: /usr/share/nginx/html
-  volumeClaimTemplates:
-  - metadata:
-      name: www
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      storageClassName: cold
-      resources:
-        requests:
-          storage: 1Gi
-```
-
-## Question 9: DNS Configuration and Debugging
-
-### Solution
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web-app
-  namespace: dns-debug
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web-app
-  template:
-    metadata:
-      labels:
-        app: web-app
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc
-  namespace: dns-debug
-spec:
-  selector:
-    app: web-app
-  ports:
-  - port: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: dns-test
-  namespace: dns-debug
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: 
-    - sh
-    - -c
-    - "wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000"
-  dnsConfig:
-    searches:
-    - dns-debug.svc.cluster.local
-    - svc.cluster.local
-    - cluster.local
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: dns-config
-  namespace: dns-debug
-data:
-  search-domains: |
-    search dns-debug.svc.cluster.local svc.cluster.local cluster.local
-```
-
-## Question 10: Basic DNS Service Discovery
-
-### Solution
-```yaml
-# Create the deployment
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: dns-app
-  namespace: dns-config
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: dns-app
-  template:
-    metadata:
-      labels:
-        app: dns-app
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        ports:
-        - containerPort: 80
----
-# Create the service
-apiVersion: v1
-kind: Service
-metadata:
-  name: dns-svc
-  namespace: dns-config
-spec:
-  selector:
-    app: dns-app
-  ports:
-  - port: 80
-    targetPort: 80
----
-# Create the DNS tester pod
-apiVersion: v1
-kind: Pod
-metadata:
-  name: dns-tester
-  namespace: dns-config
-spec:
-  containers:
-  - name: dns-tester
-    image: infoblox/dnstools
-    command:
-    - sh
-    - -c
-    - |
-      nslookup dns-svc > /tmp/dns-test.txt
-      nslookup dns-svc.dns-config.svc.cluster.local >> /tmp/dns-test.txt
-      sleep 3600
-```
-
-To verify the setup:
-```bash
-# Check if service is resolvable
-kubectl exec -n dns-config dns-tester -- cat /tmp/dns-test.txt
-
-# Verify deployment is running
-kubectl get deployment -n dns-config dns-app
-
-# Check service endpoints
-kubectl get endpoints -n dns-config dns-svc
-``` 
-
-## Question 11: Helm Chart Deployment
-
-### Solution
-```bash
-# Add bitnami repo
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-
-# Install nginx chart
-helm install web-release bitnami/nginx \
-  --namespace helm-test \
-  --set service.type=NodePort \
-  --set replicaCount=2
-```
-
-## Question 12: Kustomize Configuration
-
-### Solution
-
-First, create the directory structure:
-```bash
-mkdir -p /tmp/exam/kustomize/base
-mkdir -p /tmp/exam/kustomize/overlays/production
-```
-
-Create base files:
-
-`/tmp/exam/kustomize/base/deployment.yaml`:
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: nginx
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        volumeMounts:
-        - name: nginx-index
-          mountPath: /usr/share/nginx/html/
-      volumes:
-      - name: nginx-index
-        configMap:
-          name: nginx-config
-
-```
-
-`/tmp/exam/kustomize/base/kustomization.yaml`:
-```yaml
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-- deployment.yaml
-
-```
-
-`/tmp/exam/kustomize/overlays/production/kustomization.yaml`:
-```yaml
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-namespace: kustomize
-resources:
-- ../../base
-patches:
-- patch: |
-    - op: replace
-      path: /spec/replicas
-      value: 3
-  target:
-    kind: Deployment
-    name: nginx
-commonLabels:
-  environment: production
-configMapGenerator:
-- name: nginx-config
-  literals:
-  - index.html=Welcome to Production
-```
-
-Apply the configuration:
-```bash
-kubectl create namespace kustomize
-kubectl apply -k /tmp/exam/kustomize/overlays/production/
-```
-
-Verify the deployment:
-```bash
-kubectl get deployments -n kustomize
-kubectl get configmaps -n kustomize
-kubectl get pods -n kustomize
-```
-
-## Question 13: Gateway API Configuration
-
-### Solution
-```yaml
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: Gateway
-metadata:
-  name: main-gateway
-  namespace: gateway
-spec:
-  gatewayClassName: standard
-  listeners:
-  - name: http
-    port: 80
-    protocol: HTTP
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: HTTPRoute
-metadata:
-  name: app-routes
-  namespace: gateway
-spec:
-  parentRefs:
-  - name: main-gateway
+  ingressClassName: nginx
+  tls: [{hosts: [shop.example.com], secretName: shop-tls}]
   rules:
-  - matches:
-    - path:
-        value: /app1
-    backendRefs:
-    - name: app1-svc
-      port: 8080
-  - matches:
-    - path:
-        value: /app2
-    backendRefs:
-    - name: app2-svc
-      port: 8080
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app1
-  namespace: gateway
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: app1
-  template:
-    metadata:
-      labels:
-        app: app1
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: app1-svc
-  namespace: gateway
-spec:
-  selector:
-    app: app1
-  ports:
-  - port: 8080
-    targetPort: 80
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app2
-  namespace: gateway
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: app2
-  template:
-    metadata:
-      labels:
-        app: app2
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: app2-svc
-  namespace: gateway
-spec:
-  selector:
-    app: app2
-  ports:
-  - port: 8080
-    targetPort: 80
+  - host: shop.example.com
+    http:
+      paths:
+      - {path: /api, pathType: Prefix, backend: {service: {name: api, port: {number: 8080}}}}
+      - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 80}}}}
+YAML
 ```
 
-## Question 14: Resource Limits and Quotas
+**Common trap:** the Secret must have type `kubernetes.io/tls`: use `kubectl create secret tls`, not `generic`.
 
-### Solution
-```yaml
-apiVersion: v1
-kind: LimitRange
-metadata:
-  name: resource-limits
-  namespace: limits
-spec:
-  limits:
-  - type: Container
-    default:
-      cpu: 200m
-      memory: 256Mi
-    defaultRequest:
-      cpu: 100m
-      memory: 128Mi
-    max:
-      cpu: 500m
-      memory: 512Mi
 ---
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: compute-quota
-  namespace: limits
-spec:
-  hard:
-    cpu: "2"
-    memory: 2Gi
-    pods: "5"
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: test-limits
-  namespace: limits
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: test-limits
-  template:
-    metadata:
-      labels:
-        app: test-limits
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-```
 
-## Question 15: Horizontal Pod Autoscaling
+## Question 4: Default deny and a namespace allow (6%)
 
-### Solution
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: resource-consumer
-  namespace: monitoring
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: resource-consumer
-  template:
-    metadata:
-      labels:
-        app: resource-consumer
-    spec:
-      containers:
-      - name: resource-consumer
-        image: gcr.io/kubernetes-e2e-test-images/resource-consumer:1.5
-        resources:
-          requests:
-            cpu: 100m
-            memory: 128Mi
-          limits:
-            cpu: 200m
-            memory: 256Mi
----
-apiVersion: autoscaling/v1
-kind: HorizontalPodAutoscaler
-metadata:
-  name: resource-consumer
-  namespace: monitoring
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: resource-consumer
-  minReplicas: 3
-  maxReplicas: 6
-  targetCPUUtilizationPercentage: 50
-```
-
-## Question 16: RBAC Configuration
-
-### Solution
-```yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: app-admin
-  namespace: cluster-admin
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: app-admin
-  namespace: cluster-admin
-rules:
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["list", "get", "watch"]
-- apiGroups: ["apps"]
-  resources: ["deployments"]
-  verbs: ["list", "get", "watch", "update"]
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["create", "delete"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: app-admin
-  namespace: cluster-admin
-subjects:
-- kind: ServiceAccount
-  name: app-admin
-  namespace: cluster-admin
-roleRef:
-  kind: Role
-  name: app-admin
-  apiGroup: rbac.authorization.k8s.io
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: admin-pod
-  namespace: cluster-admin
-spec:
-  serviceAccountName: app-admin
-  containers:
-  - name: kubectl
-    image: bitnami/kubectl:latest
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: token
-      mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-  volumes:
-  - name: token
-    projected:
-      sources:
-      - serviceAccountToken:
-          expirationSeconds: 3600
-          audience: kubernetes.default.svc
-```
-
-## Question 17: Network Policies
-
-### Solution
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web
-  namespace: network
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: api
-  namespace: network
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: api
-  template:
-    metadata:
-      labels:
-        app: api
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: db
-  namespace: network
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: db
-  template:
-    metadata:
-      labels:
-        app: db
-    spec:
-      containers:
-      - name: postgres
-        image: postgres
-        env:
-        - name: POSTGRES_HOST_AUTH_METHOD
-          value: trust
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: web-policy
-  namespace: network
-spec:
-  podSelector:
-    matchLabels:
-      app: web
-  policyTypes:
-  - Egress
-  egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          app: api
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: api-policy
-  namespace: network
-spec:
-  podSelector:
-    matchLabels:
-      app: api
-  policyTypes:
-  - Egress
-  - Ingress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          app: web
-  egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          app: db
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: db-policy
-  namespace: network
-spec:
-  podSelector:
-    matchLabels:
-      app: db
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          app: api
-```
-
-## Question 18: Rolling Updates
-
-### Solution
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app-v1
-  namespace: upgrade
-spec:
-  replicas: 4
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1
-      maxSurge: 1
-  selector:
-    matchLabels:
-      app: app-v1
-  template:
-    metadata:
-      labels:
-        app: app-v1
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.19
-```
+> Server: `ssh ckad9999`
 
 ```bash
-# Perform update
-kubectl set image deployment/app-v1 nginx=nginx:1.20 -n upgrade --record
-
-# Save rollout history
-kubectl rollout history deployment app-v1 -n upgrade > /tmp/exam/rollout-history.txt
-
-# Rollback
-kubectl rollout undo deployment/app-v1 -n upgrade
+kubectl apply -f - <<'YAML'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: db4}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-app, namespace: db4}
+spec:
+  podSelector: {matchLabels: {app: db}}
+  policyTypes: [Ingress]
+  ingress:
+  - from: [{namespaceSelector: {matchLabels: {team: app}}}]
+    ports: [{protocol: TCP, port: 5432}]
+YAML
 ```
 
-## Question 19: Pod Priority and Anti-affinity
+**Common trap:** `podSelector: {matchLabels: {team: app}}` selects Pods in db4 itself. Namespaces are selected with `namespaceSelector`.
 
-### Solution
-```yaml
-apiVersion: scheduling.k8s.io/v1
-kind: PriorityClass
-metadata:
-  name: high-priority
-value: 1000
 ---
-apiVersion: scheduling.k8s.io/v1
-kind: PriorityClass
-metadata:
-  name: low-priority
-value: 100
----
+
+## Question 5: PVC with subPath (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl apply -f - <<'YAML'
 apiVersion: v1
-kind: Pod
-metadata:
-  name: high-priority
-  namespace: scheduling
-  labels:
-    priority: high  # ✅ Add this
+kind: PersistentVolumeClaim
+metadata: {name: logs-pvc, namespace: logs5}
 spec:
-  priorityClassName: high-priority
-  containers:
-  - name: nginx
-    image: nginx
-  affinity:
-    podAntiAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-      - labelSelector:
-          matchExpressions:
-          - key: priority
-            operator: In
-            values:
-            - high
-            - low
-        topologyKey: kubernetes.io/hostname
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard
+  resources: {requests: {storage: 64Mi}}
 ---
-apiVersion: v1
-kind: Pod
-metadata:
-  name: low-priority
-  namespace: scheduling
-  labels:
-    priority: low  # ✅ Add this
-spec:
-  priorityClassName: low-priority
-  containers:
-  - name: nginx
-    image: nginx
-  affinity:
-    podAntiAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-      - labelSelector:
-          matchExpressions:
-          - key: priority
-            operator: In
-            values:
-            - high
-            - low
-        topologyKey: kubernetes.io/hostname
-```
-
-## Question 20: Troubleshooting Application
-
-### Solution
-```yaml
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: failing-app
-  namespace: troubleshoot
+metadata: {name: logger, namespace: logs5}
 spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: failing-app
+  replicas: 1
+  selector: {matchLabels: {app: logger}}
   template:
-    metadata:
-      labels:
-        app: failing-app
+    metadata: {labels: {app: logger}}
     spec:
+      volumes: [{name: logs, persistentVolumeClaim: {claimName: logs-pvc}}]
       containers:
-      - name: nginx
-        image: nginx:1.25
-        ports:
-        - containerPort: 80  # Fixed from 8080
-        resources:
-          limits:
-            memory: 256Mi    # Fixed from 64Mi
-        livenessProbe:
-          httpGet:
-            path: /
-            port: 80        # Fixed from 8080
-          initialDelaySeconds: 15
-          periodSeconds: 10
-``` 
+      - name: logger
+        image: busybox:1.36
+        command: ["sh", "-c", "while true; do date >> /var/log/app/app.log; sleep 5; done"]
+        volumeMounts: [{name: logs, mountPath: /var/log/app, subPath: app}]
+YAML
+kubectl -n logs5 rollout status deploy/logger --timeout=120s
+```
+
+**Common trap:** `subPath: app` mounts only that sub-directory of the volume; without it the log lands in the volume root.
+
+---
+
+## Question 6: kube-proxy crashes (8%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n kube-system get pods -l k8s-app=kube-proxy
+kubectl -n kube-system logs ds/kube-proxy --tail=3
+kubectl -n kube-system get configmap kube-proxy -o json | jq '.data["config.conf"] |= sub("\nmode: [^\n]*"; "\nmode: \"iptables\"")' | kubectl apply -f -
+kubectl -n kube-system rollout restart ds/kube-proxy
+kubectl -n kube-system rollout status ds/kube-proxy --timeout=120s
+```
+
+**Common trap:** Services created before the crash keep working because their iptables rules stay. `kubectl -n kube-system logs ds/kube-proxy` shows the invalid mode in ConfigMap `kube-proxy` (`config.conf`). Restart the DaemonSet after fixing it.
+
+---
+
+## Question 7: DaemonSet on every node (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl apply -f - <<'YAML'
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: node-agent, namespace: agents7}
+spec:
+  selector: {matchLabels: {app: node-agent}}
+  updateStrategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1}}
+  template:
+    metadata: {labels: {app: node-agent}}
+    spec:
+      tolerations: [{key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}]
+      containers: [{name: agent, image: busybox:1.36, command: ["sh", "-c", "exec sleep 86400"]}]
+YAML
+kubectl -n agents7 rollout status ds/node-agent --timeout=120s
+```
+
+**Common trap:** control-plane nodes carry the taint `node-role.kubernetes.io/control-plane:NoSchedule`; the DaemonSet needs a toleration for it.
+
+---
+
+## Question 8: CoreDNS hosts entry (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl -n kube-system get configmap coredns -o json | jq '.data.Corefile |= sub("    ready\n"; "    ready\n    hosts {\n       10.20.30.40 db.legacy.internal\n       fallthrough\n    }\n")' | kubectl apply -f -
+kubectl -n kube-system rollout restart deployment coredns
+kubectl -n kube-system rollout status deployment coredns --timeout=120s
+```
+
+**Common trap:** a `hosts` block without `fallthrough` answers NXDOMAIN for every other name in its zone (here: all names).
+
+---
+
+## Question 9: Bootstrap token and join command (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+node-exec cluster2-control-plane 'kubeadm token create --ttl 2h --print-join-command > /opt/cka/join.sh; cat /opt/cka/join.sh'
+```
+
+**Common trap:** the default token TTL is 24h: use `--ttl 2h`. `--print-join-command` prints the full command with the CA hash.
+
+---
+
+## Question 10: Aggregated ClusterRole (6%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl apply -f - <<'YAML'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: monitoring-view}
+aggregationRule:
+  clusterRoleSelectors: [{matchLabels: {rbac.example.com/aggregate-to-monitoring: "true"}}]
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: pod-view, labels: {rbac.example.com/aggregate-to-monitoring: "true"}}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get, list, watch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: node-view, labels: {rbac.example.com/aggregate-to-monitoring: "true"}}
+rules: [{apiGroups: [""], resources: [nodes], verbs: [get, list]}]
+YAML
+kubectl create clusterrolebinding prom-view --clusterrole=monitoring-view --serviceaccount=monitoring2:prom
+```
+
+**Common trap:** the aggregation label value must be exactly `"true"`. The aggregated ClusterRole keeps `rules: []`, the controller fills it.
+
+---
+
+## Question 11: kubelet maxPods (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+node-exec cluster2-worker <<'NODE'
+grep -q '^maxPods:' /var/lib/kubelet/config.yaml && sed -i 's/^maxPods:.*/maxPods: 50/' /var/lib/kubelet/config.yaml || echo 'maxPods: 50' >> /var/lib/kubelet/config.yaml
+systemctl restart kubelet
+NODE
+for i in $(seq 1 20); do [ "$(kubectl get node cluster2-worker -o jsonpath='{.status.capacity.pods}')" = 50 ] && break; sleep 3; done
+```
+
+**Common trap:** `maxPods` goes into `/var/lib/kubelet/config.yaml` and needs `systemctl restart kubelet` to take effect.
+
+---
+
+## Question 12: Logs of the failing container (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+for i in $(seq 1 30); do kubectl -n etl12 logs deploy/etl -c transform 2>/dev/null | grep -q ERROR && break; sleep 2; done
+kubectl -n etl12 logs deploy/etl -c transform | grep ERROR > /opt/course/12/error.txt
+cat /opt/course/12/error.txt
+kubectl -n etl12 set env deploy/etl -c transform INPUT=/data/in.csv
+kubectl -n etl12 rollout status deploy/etl --timeout=120s
+```
+
+**Common trap:** `kubectl logs` without `-c` shows the first container (`fetch`). The failing container is `transform`; its message names the file that does exist.
+
+---
+
+## Question 13: Reuse a Released PV (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl get pv archive-pv
+kubectl patch pv archive-pv --type=json -p '[{"op":"remove","path":"/spec/claimRef"}]'
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: restore, namespace: archive13}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: archive-pv
+  resources: {requests: {storage: 1Gi}}
+YAML
+```
+
+**Common trap:** a Released PV keeps `spec.claimRef` to the deleted claim. Remove the claimRef, do not delete and recreate the PV.
+
+---
+
+## Question 14: NodePort range of the API server (6%)
+
+> Server: `ssh ckad9977`
+
+```bash
+node-exec cluster3-control-plane "sed -i 's#    - --service-cluster-ip-range#    - --service-node-port-range=30000-33000\n    - --service-cluster-ip-range#' /etc/kubernetes/manifests/kube-apiserver.yaml"
+sleep 20; for i in $(seq 1 60); do kubectl get --raw /readyz >/dev/null 2>&1 && break; sleep 3; done
+kubectl -n ports14 create service nodeport wide --tcp=80:80 --node-port=32900
+```
+
+**Common trap:** 32900 is outside the default range 30000-32767, so the Service is rejected until `--service-node-port-range=30000-33000` is set and the API server has restarted.
+
+---
+
+## Question 15: containerd stopped (7%)
+
+> Server: `ssh ckad9977`
+
+```bash
+node-exec cluster3-worker 'journalctl -u kubelet --no-pager -n 3; systemctl enable --now containerd; systemctl restart kubelet'
+for i in $(seq 1 30); do kubectl get node cluster3-worker | grep -qw Ready && break; sleep 3; done
+```
+
+**Common trap:** `systemctl start containerd` fixes it until the next reboot: use `systemctl enable --now containerd`.
+
+---
+
+## Question 16: kube-scheduler with a wrong image (8%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n kube-system get pods | grep scheduler
+kubectl -n kube-system describe pod kube-scheduler-cluster3-control-plane | grep -iE 'image|failed' | head -5
+node-exec cluster3-control-plane "sed -i 's#kube-scheduler:v1.35.80#kube-scheduler:v1.35.8#' /etc/kubernetes/manifests/kube-scheduler.yaml"
+for i in $(seq 1 40); do kubectl -n pending16 get deploy pending-app 2>/dev/null | grep -q '2/2' && break; sleep 3; done
+```
+
+**Common trap:** `kubectl -n kube-system describe pod kube-scheduler-cluster3-control-plane` shows `ErrImagePull` for tag `v1.35.80`. Fix the static Pod manifest on the node.

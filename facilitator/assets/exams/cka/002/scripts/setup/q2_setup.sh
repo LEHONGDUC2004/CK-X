@@ -1,18 +1,8 @@
 #!/bin/bash
-set -e
-
-# Create namespace
-kubectl create namespace storage-class --dry-run=client -o yaml | kubectl apply -f -
-
-# Create a dummy default storage class to test removal of default
-kubectl create -f - <<EOF
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: default-test
-  annotations:
-    storageclass.kubernetes.io/is-default-class: "true"
-provisioner: rancher.io/local-path
-EOF
-
-echo "Setup completed for Question 2" 
+# Q2: Deployment frontend without placement rules.
+kubectl delete namespace spread --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace spread >/dev/null
+kubectl -n spread create deployment frontend --image=nginx:1.25-alpine --replicas=4 >/dev/null
+# Recreate: the spread is computed without old Pods, so a correct constraint always ends at 2/2.
+kubectl -n spread patch deploy frontend -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}' >/dev/null
+exit 0

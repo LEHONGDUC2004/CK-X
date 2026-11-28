@@ -72,3 +72,53 @@ Ngày: 2026-11-28 · Theo `2026-11-27-six-labs-per-exam-design.md`. Sen dặn l�
 | 14 | ckad9977 | Troubleshooting | 7 | kubelet `cluster3-worker` trỏ kubeconfig không tồn tại |
 | 15 | ckad9977 | Troubleshooting | 8 | Pod chạy nhưng `kubectl logs` lỗi: tìm bằng crictl trên node |
 | 16 | ckad9977 | Troubleshooting | 8 | kube-scheduler `--config` trỏ file không tồn tại |
+
+## cka-005 · khó hơn đề thật · 20 câu
+
+| # | Host | % | Nội dung |
+|---|---|---|---|
+| 1 | ckad9999 | 4 | Required anti-affinity, preferred zone |
+| 2 | ckad9999 | 4 | Quota needs limits |
+| 3 | ckad9999 | 4 | StorageClass allowedTopologies |
+| 4 | ckad9999 | 4 | Gateway HTTPS with redirect |
+| 5 | ckad9999 | 4 | NetworkPolicy ipBlock except |
+| 6 | ckad9999 | 4 | Merge kubeconfigs |
+| 7 | ckad9999 | 4 | ClusterRole without Secrets |
+| 8 | ckad9999 | 8 | NodePort Service with three faults. Lỗi: the Service selects `app: shop-web`; its targetPort is 8080 while nginx listens on 80; the readiness probe checks `/healthz`, which returns 404 (the app answers `/` and `/ready`). |
+| 9 | ckad9999 | 8 | Deployment that creates no Pods. Lỗi: PriorityClass `reports-high` does not exist (ReplicaSet `FailedCreate`); `nodeSelector: kubernetes.io/os: windows` matches no node; image tag `nginx:1.25-alpin`. |
+| 10 | ckad9988 | 4 | Static Pod to Deployment |
+| 11 | ckad9988 | 4 | Reclaim policy of existing PVs |
+| 12 | ckad9988 | 4 | Allow a metrics port |
+| 13 | ckad9988 | 4 | kubelet hard eviction |
+| 14 | ckad9988 | 8 | Cluster DNS with three faults. Lỗi: Service `kube-dns` selects `k8s-app: kube-dns-v2`; NetworkPolicy `dns-lockdown` allows only Pods of kube-system; CoreDNS has a memory limit of 6Mi and is OOMKilled. |
+| 15 | ckad9977 | 4 | etcd snapshot and member list |
+| 16 | ckad9977 | 4 | Static Pod with a read-only hostPath |
+| 17 | ckad9977 | 4 | Service and Pod CIDR |
+| 18 | ckad9977 | 4 | Find a container with crictl |
+| 19 | ckad9977 | 8 | kubelet with three faults. Lỗi: the kubelet service is disabled and stopped; `clientCAFile` points at `/etc/kubernetes/pki/ca-old.crt`; `/etc/kubernetes/kubelet.conf` uses port 6444. |
+| 20 | ckad9977 | 8 | API server down. Lỗi: `--etcd-servers` uses the peer port 2380; `--tls-cert-file` points at a file that does not exist; kube-scheduler uses `--kubeconfig=/etc/kubernetes/scheduler-old.conf`. |
+
+## cka-006 · khó hơn đề thật · 20 câu
+
+| # | Host | % | Nội dung |
+|---|---|---|---|
+| 1 | ckad9999 | 4 | PodDisruptionBudget and drain |
+| 2 | ckad9999 | 4 | Quota scoped to a PriorityClass |
+| 3 | ckad9999 | 4 | Volume permissions with fsGroup |
+| 4 | ckad9999 | 4 | HTTPRoute header match and rewrite |
+| 5 | ckad9999 | 4 | NetworkPolicy with NotIn |
+| 6 | ckad9999 | 4 | Add a CRD version |
+| 7 | ckad9999 | 4 | RBAC for logs and exec |
+| 8 | ckad9999 | 8 | Rollout stuck on quota, image and probe. Lỗi: the Pod quota of 3 leaves no room for `maxSurge: 1`; image tag `nginx:1.27-alpinee`; the readiness probe checks port 8080. |
+| 9 | ckad9999 | 8 | DaemonSet that runs nowhere. Lỗi: no toleration for the control-plane taint; `nodeSelector kubernetes.io/os: linuxx`; `hostPort: 9100` is already taken by node-exporter on every node. |
+| 10 | ckad9988 | 4 | NoExecute toleration seconds |
+| 11 | ckad9988 | 4 | subPathExpr per Pod |
+| 12 | ckad9988 | 4 | dnsConfig of a Pod |
+| 13 | ckad9988 | 4 | systemReserved |
+| 14 | ckad9988 | 8 | kube-controller-manager with three faults. Lỗi: `--kubeconfig=/etc/kubernetes/controller-manager-old.conf`; `--service-account-private-key-file=/etc/kubernetes/pki/sa-old.key`; image tag `v1.35.80`. |
+| 15 | ckad9977 | 4 | etcd status and defrag |
+| 16 | ckad9977 | 4 | Static Pod with priority and resources |
+| 17 | ckad9977 | 4 | OOMKilled static Pod |
+| 18 | ckad9977 | 4 | CA expiry dates |
+| 19 | ckad9977 | 8 | kubelet with three faults. Lỗi: containerd is stopped and disabled; the kubelet drop-in starts `/usr/local/bin/kubelet`, which does not exist; `cgroupDriver: cgroupfs` while the node uses systemd. |
+| 20 | ckad9977 | 8 | API server restarted again and again. Lỗi: `--etcd-cafile` points at a file that does not exist; `--authorization-mode=Node,RBACX`; the liveness probe checks port 6444, so the kubelet kills a running API server. |
