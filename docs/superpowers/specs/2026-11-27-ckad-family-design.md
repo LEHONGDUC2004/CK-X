@@ -90,9 +90,31 @@ Sen dặn tự làm hết ("tự làm mọi thứ, đảm bảo mai có đề đ
 | 18 | ckad9999 | Net | 6 | Deployment `chat` | Service NodePort cổng cố định + ClusterIP `sessionAffinity: ClientIP` | spec; endpoints; curl |
 | 19 | ckad9988 | Net | 7 | 3 backend | Ingress 2 host + catch-all `fallback` (rule không host, hoặc Ingress `multi-default` chỉ có `defaultBackend`, vì Traefik bỏ qua `defaultBackend` khi Ingress có rules), pathType Exact và Prefix | curl theo host/path |
 
-## ckad-004 · ngang đề thật · 17–19 câu
+## ckad-004 · ngang đề thật · 19 câu
 
-Cùng khuôn với ckad-001. Kịch bản khác hẳn hai đề kia, dựa trên các ô của ma trận phủ.
+Cùng khuôn với ckad-001. Kịch bản khác hẳn ba đề kia, dựa trên các ô của ma trận phủ.
+
+| # | Host | Mảng | % | Trạng thái ban đầu | Thí sinh phải | Chấm |
+|---|---|---|---|---|---|---|
+| 1 | ckad9977 | Build | 5 | ns `ops` trống | CronJob `cleanup`: lịch thứ Hai 01:30, `concurrencyPolicy: Forbid`, `startingDeadlineSeconds: 120`, history 2/1, Job `activeDeadlineSeconds: 60`; chạy tay ngay một Job `cleanup-now` từ CronJob | field; `cleanup-now` Complete, cùng template |
+| 2 | ckad9999 | Build | 5 | ns `docs` trống | Deployment `docs` 2 replica: init `render` ghi `index.html` chứa tên Pod (downward API `metadata.name`) vào emptyDir, nginx phục vụ từ emptyDir đó | spec; curl từng Pod trả đúng tên Pod của nó |
+| 3 | ckad9988 | Build | 5 | ns `shared` trống | PVC `shared-pvc` 100Mi; Pod `writer` ghi log vào `/data`; Pod `reader` mount cùng PVC **readOnly** tại `/in` và `tail -f` | PVC Bound; mount readOnly; log `reader` có dòng mới |
+| 4 | ckad9977 | Build | 5 | Pod `ledger-api` chạy từ `/opt/course/4/pod.yaml` | chuyển thành Deployment `ledger-api` 3 replica (giữ label, env, port), lưu `/opt/course/4/deploy.yaml`, apply, xoá Pod cũ | file là Deployment; 3 Ready; env giữ nguyên; Pod cũ hết |
+| 5 | ckad9999 | Deploy | 6 | `shop-v1` 10 replica sau Service `shop` | canary: tổng 10 Pod, 20% là `shop-v2` (image và nội dung khác), không sửa Service | replica 8/2; endpoints đủ 10; curl thấy cả v1 và v2 |
+| 6 | ckad9988 | Deploy | 5 | repo Helm local; release `old-cache` ở trạng thái `failed` | `helm upgrade --install` `web` với `-f` và `--set` (hiểu thứ tự ưu tiên); lưu `helm get manifest` ra file; gỡ `old-cache` | values hiệu lực; file; không còn `old-cache` |
+| 7 | ckad9977 | Deploy | 5 | base kustomize ở `/opt/course/7/base` | overlay `prod`: `images` đổi tag, `replicas: 3`, `secretGenerator` `db-creds`, patch thêm env từ Secret; lưu `kustomize build` ra file; `apply -k` | file; object có hash suffix; env trong Pod |
+| 8 | ckad9999 | Deploy | 4 | Deployment `queue` | strategy `maxSurge: 1`, `maxUnavailable: 0`, `minReadySeconds: 5`, `revisionHistoryLimit: 3`; đổi image sang `nginx:1.26-alpine` | field; rollout xong; image |
+| 9 | ckad9988 | Observ. | 5 | Deployment `pinger` restart liên tục (liveness sai cổng) | sửa liveness về đúng cổng app; thêm readiness `httpGet /` | spec; Pod mới không restart sau 40s; Ready |
+| 10 | ckad9977 | Observ. | 5 | Pod `vault-agent` (container `app`) | dùng `kubectl debug` thêm ephemeral container busybox nhắm `--target=app`; ghi lệnh của process chính ra file | có ephemeral container target `app`; file chứa `nginx: master process` |
+| 11 | ckad9999 | Observ. | 5 | ns `stage` có 3 Deployment, một cái `ImagePullBackOff` | ghi các event `Warning` của ns ra file (sắp theo thời gian); sửa image cho Deployment hỏng | file có event của Pod hỏng; Deployment Ready |
+| 12 | ckad9988 | Env | 6 | nginx `gateway` | ConfigMap từ file `default.conf` mount bằng `subPath` vào `/etc/nginx/conf.d/default.conf`; Secret từ env-file nạp bằng `envFrom` | curl trả nội dung cấu hình mới; env trong Pod |
+| 13 | ckad9977 | Env | 5 | Deployment `deployer` dùng SA `default`, log báo forbidden | SA `deployer`; Role `get,list,patch` deployments + `watch` pods trong ns `apps`; RoleBinding; gán SA cho Deployment | `auth can-i` đúng (kể cả **không** được delete); Pod dùng SA mới |
+| 14 | ckad9999 | Env | 5 | ResourceQuota chặn Deployment `heavy` (0/3 Pod) | đặt requests/limits đúng số đề cho để cả 3 Pod chạy vừa quota; ghi `describe quota` ra file | 3 Ready; resources đúng; file |
+| 15 | ckad9988 | Env | 5 | CRD `widgets.shop.example.com` có schema (có enum) | đọc `kubectl explain`, tạo CR `blue-widget` đúng schema; ghi `shortNames` của CRD ra file | CR đúng field; file |
+| 16 | ckad9977 | Env | 4 | ns `private` | Secret `docker-registry` `regcred` cho `registry.local:5000`; gắn vào `imagePullSecrets` của SA `default` | type và server trong Secret; SA có `regcred` |
+| 17 | ckad9999 | Net | 7 | ns `vault`: Pod `web`, `db`, `other` | default-deny ingress + egress cho cả ns; cho `web`→`db:5432` (egress phía web, ingress phía db) và DNS | kết nối thật: web→db được; other→db bị chặn; web→ngoài ns bị chặn; DNS chạy |
+| 18 | ckad9988 | Net | 6 | Pod `legacy-db` không có label; ns `ext` | Service `legacy-db` **không selector** + Endpoints tay trỏ IP Pod cổng 5432; Service `ExternalName` `payments` → `payments.ext.svc.cluster.local` | spec; kết nối thật qua `legacy-db`; DNS CNAME |
+| 19 | ckad9977 | Net | 7 | Service `blog` (port tên `http`), `blog-api` (targetPort sai); Ingress `blog-old` hỏng | sửa `blog-api`; Ingress `blog` host `blog.local`: `/` → `blog` theo **tên** port, `/api` Prefix → `blog-api`; xoá `blog-old` | spec; curl hai path; `blog-old` hết |
 
 Đề cũ dojo (ckad-003…022) và upstream (ckad-001) chỉ dùng để lấy ý tưởng. Viết lại theo chuẩn, không chép.
 
