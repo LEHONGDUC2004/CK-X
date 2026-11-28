@@ -46,6 +46,8 @@ spec:
       stabilizationWindowSeconds: 30
 ```
 
+**Common trap:** `kubectl autoscale` cannot set the scale-down window; add `behavior.scaleDown.stabilizationWindowSeconds: 30` to the HPA afterwards.
+
 ---
 
 ## Q2 — Argo CD with Helm (cluster1)
@@ -57,6 +59,8 @@ helm show values argo/argo-cd --version 7.7.3 | grep -A3 '^crds:'     # key is c
 helm template argocd argo/argo-cd --version 7.7.3 -n argocd --set crds.install=false > /home/candidate/argo-helm.yaml
 helm install argocd argo/argo-cd --version 7.7.3 -n argocd --set crds.install=false
 ```
+
+**Common trap:** `--skip-crds` only skips the chart's `crds/` folder; this chart installs CRDs from templates, so the value `crds.install=false` is needed for both `helm template` and `helm install`.
 
 ---
 
@@ -82,6 +86,8 @@ kubectl -n relative-fawn get pods -o wide
 
 An init container's requests count against scheduling just like the main container (effective request = max(init, sum(containers))), so both must be fixed.
 
+**Common trap:** the init container counts too (effective request = max(init, sum of containers)): give it the same requests, and scale to 0 first or the old Pods block the node.
+
 ---
 
 ## Q4 — PriorityClass (cluster1)
@@ -92,6 +98,8 @@ kubectl create priorityclass high-priority --value=999999 --description="high pr
 kubectl -n priority patch deploy busybox-logger -p '{"spec":{"template":{"spec":{"priorityClassName":"high-priority"}}}}'
 kubectl -n priority rollout status deploy busybox-logger
 ```
+
+**Common trap:** `system-*` PriorityClasses are not user-defined: take the highest of the others and subtract exactly 1.
 
 ---
 
@@ -141,6 +149,8 @@ kubectl apply -f gateway.yaml
 kubectl -n gw-migrate delete ingress web
 ```
 
+**Common trap:** the HTTPS listener needs `tls.certificateRefs` with the Secret; the HTTPRoute attaches with `parentRefs` and keeps the hostname of the Ingress.
+
 ---
 
 ## Q6 — Least-permissive NetworkPolicy (cluster1)
@@ -153,6 +163,8 @@ kubectl -n gw-migrate delete ingress web
 kubectl apply -f /home/candidate/netpol/network-policy-3.yaml
 kubectl -n frontend exec deploy/frontend -- wget -qO- -T2 backend.backend
 ```
+
+**Common trap:** a `from` item with both `namespaceSelector` and `podSelector` is AND; two items are OR. Apply exactly one file.
 
 ---
 
@@ -187,6 +199,8 @@ A native sidecar (`initContainers` entry with `restartPolicy: Always`) is accept
 kubectl logs deploy/synergy-leverager -c sidecar
 ```
 
+**Common trap:** the sidecar needs the same volume mounted at `/var/log`; mounting it at a different path shows an empty file.
+
 ---
 
 ## Q8 — Default StorageClass (cluster1)
@@ -208,6 +222,8 @@ kubectl apply -f sc.yaml
 kubectl patch sc standard -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
 kubectl get sc
 ```
+
+**Common trap:** two default StorageClasses are allowed but ambiguous: set the old one's `is-default-class` annotation to `"false"`.
 
 ---
 
@@ -237,6 +253,8 @@ kubectl apply -f /home/candidate/mariadb-deploy.yaml
 kubectl -n mariadb get pvc,pods
 ```
 
+**Common trap:** the PVC must match the PV: same StorageClass (or `""`), access mode and a request not larger than the PV; `volumeName: mariadb-pv` binds it directly.
+
 ---
 
 ## Q10 — CRDs (cluster1)
@@ -246,6 +264,8 @@ kubectl get crd | grep cert-manager > /home/candidate/resources.yaml     # keep 
 kubectl get crd | awk 'NR==1 || /cert-manager/' > /home/candidate/resources.yaml
 kubectl explain certificate.spec.subject > /home/candidate/subject.yaml
 ```
+
+**Common trap:** `kubectl get crd | grep cert-manager` keeps the header and table format; `kubectl explain certificate.spec.subject` writes the field documentation.
 
 ---
 
@@ -259,6 +279,8 @@ kubectl -n nginx-static rollout restart deploy nginx-static     # subPath mounts
 kubectl -n nginx-static get svc nginx-static
 ssh cluster1-worker curl -k --tls-max 1.2 https://<ClusterIP>
 ```
+
+**Common trap:** an immutable ConfigMap cannot be edited again: change the content first, then set `immutable: true`, then `rollout restart`.
 
 ---
 
@@ -286,6 +308,8 @@ spec:
     protocol: TCP
 ```
 
+**Common trap:** the Service targetPort may use the container port name `http`; `nodePort: 30080` must be set explicitly.
+
 ---
 
 ## Q13 — Broken kubelet (cluster2)
@@ -302,6 +326,8 @@ exit
 kubectl get nodes
 ```
 
+**Common trap:** `systemctl start kubelet` alone fails because the drop-in points at a config file that does not exist; fix `10-kubeadm.conf`, `daemon-reload`, then `enable --now`.
+
 ---
 
 ## Q14 — Broken kube-scheduler (cluster2)
@@ -312,6 +338,8 @@ ssh cluster2-control-plane
 crictl ps -a | grep scheduler; crictl logs <id>     # stat /etc/kubernetes/kube-scheduler.conf: no such file
 vim /etc/kubernetes/manifests/kube-scheduler.yaml  # --kubeconfig=/etc/kubernetes/scheduler.conf
 ```
+
+**Common trap:** the scheduler manifest refers to a kubeconfig that does not exist; fix the static Pod manifest on the control plane node, the kubelet restarts the Pod.
 
 ---
 
@@ -361,6 +389,8 @@ ssh cluster2-worker systemctl restart kubelet
 kubectl -n scheduling get deploy web   # workloads converge again (2/2 once Q14 is solved)
 ```
 
+**Common trap:** restore with `etcdutl snapshot restore --data-dir /var/lib/etcd-restore`, then change the `hostPath` of the etcd data volume in the static Pod manifest, not only the flag.
+
 ---
 
 ## Q16 — Install a CNI (cluster3)
@@ -383,6 +413,8 @@ kubectl get nodes
 
 (`kubectl create`, not `apply`: the operator CRDs are too large for client-side apply annotations.)
 
+**Common trap:** Flannel does not enforce NetworkPolicies; Calico does. Set the Calico IP pool to the Pod CIDR `10.244.0.0/16`.
+
 ---
 
 ## Q17 — Kernel parameters (cluster3)
@@ -399,6 +431,8 @@ sysctl --system
 sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
 ```
 
+**Common trap:** `sysctl -w` is lost after a reboot: also write the settings to a file in `/etc/sysctl.d/` and load it with `sysctl --system`.
+
 ---
 
 ## Q18 — Busiest Pod (cluster1)
@@ -407,3 +441,5 @@ sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
 kubectl -n cpu-stress top pod -l app=cpu-stress --sort-by=cpu
 kubectl -n cpu-stress top pod -l app=cpu-stress --sort-by=cpu --no-headers | head -1 | awk '{print $1}' > /home/candidate/high-cpu-pod.txt
 ```
+
+**Common trap:** `kubectl top pod -A --sort-by=cpu` needs a moment after metrics-server starts; write the Pod name, not the Deployment name.
