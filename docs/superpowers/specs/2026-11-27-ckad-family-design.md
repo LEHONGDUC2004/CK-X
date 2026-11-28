@@ -125,3 +125,58 @@ Cùng khuôn với ckad-001. Kịch bản khác hẳn ba đề kia, dựa trên 
 - Mỗi chỗ hỏng chấm riêng, để sửa được một phần thì có điểm một phần.
 
 Bảng câu chi tiết của 003–006 được viết vào file này trước khi bắt đầu đề tương ứng.
+
+Sen dặn làm hết họ CKAD một lượt, không cần xin duyệt (2026-11-28). Khuôn chung của 005 và 006:
+- 20 câu: 15 câu thường × 4% và 5 câu sửa lỗi nhiều bước × 8% (40%).
+- Mỗi câu sửa lỗi có 3 chỗ hỏng, mỗi chỗ 2 điểm, chấm độc lập ở mức spec. Thêm 2 điểm khi toàn bộ chạy được.
+- Đề chỉ nói mục tiêu, không nói chỗ hỏng và không gợi ý lệnh.
+
+### ckad-005 · khó hơn đề thật · 20 câu
+
+| # | Host | % | Nội dung |
+|---|---|---|---|
+| 1 | ckad9988 | 4 | Dockerfile multi-stage lỗi tên stage; build `site:3.0`; chạy container root fs read-only (phải tự thêm tmpfs) |
+| 2 | ckad9999 | 4 | StatefulSet `ledger`: chỉ `ledger-2` lên image mới (partition, đúng thứ tự thao tác) |
+| 3 | ckad9977 | 4 | Native sidecar `proxy` phải nhận kết nối trước khi `main` chạy (sidecar + startupProbe) |
+| 4 | ckad9999 | 4 | Gắn nhãn node worker; DaemonSet chỉ chạy node đó; in tên node qua Downward API `spec.nodeName` |
+| 5 | ckad9988 | 4 | Lịch sử 4 revision, 2 cái hỏng: rollback về revision tốt gần nhất; ghi số revision |
+| 6 | ckad9977 | 4 | Tìm release Helm còn dùng chart `api` 0.1.0 trong mọi namespace; nâng lên 0.2.0, giữ values |
+| 7 | ckad9999 | 4 | Rollout kẹt: đưa về bản chạy được, `progressDeadlineSeconds: 60`, ghi revision hỏng |
+| 8 | ckad9988 | 4 | Liveness timeout quá ngắn với endpoint chậm (CGI busybox); không đổi app, không đổi path |
+| 9 | ckad9977 | 4 | Ghi exit code của container crash; sửa bằng ConfigMap có sẵn |
+| 10 | ckad9999 | 4 | Pod tốn RAM nhất trong các namespace nhãn `team=data` (có Pod mồi ngoài nhãn); log đúng container |
+| 11 | ckad9988 | 4 | Hardening nginx: uid/gid 101, runAsNonRoot, rofs, drop ALL, không leo quyền; phải tự thêm emptyDir |
+| 12 | ckad9977 | 4 | RBAC `resourceNames` (một Secret), tạo ConfigMap, list Pod ở namespace khác; không ClusterRoleBinding |
+| 13 | ckad9999 | 4 | LimitRange có `maxLimitRequestRatio`: sửa file Pod để nhận limit cao nhất cho phép |
+| 14 | ckad9988 | 4 | Secret mount `subPath` không cập nhật: đổi giá trị, mount cả thư mục; checker thử cập nhật thật |
+| 15 | ckad9977 | 4 | SA tắt automount token; một Deployment vẫn có token ở cấp Pod, Deployment kia không |
+| 16 | ckad9999 | 8 | Shop 3 tầng qua Ingress: selector Service sai, targetPort sai, NetworkPolicy chọn sai nhãn |
+| 17 | ckad9988 | 8 | `orders` không khởi động: key ConfigMap sai, tên Secret sai, runAsNonRoot với image root |
+| 18 | ckad9977 | 8 | Client liên namespace: tên targetPort lệch, namespaceSelector thiếu nhãn, egress thiếu DNS |
+| 19 | ckad9999 | 8 | Blue/green: key ConfigMap sai ở green, readiness sai cổng, Service chọn cả hai màu |
+| 20 | ckad9988 | 8 | Job báo cáo: StorageClass PVC sai (phải tạo lại), key Secret sai, lệnh `bash` không có trong image |
+
+### ckad-006 · khó hơn đề thật · 20 câu
+
+| # | Host | % | Nội dung |
+|---|---|---|---|
+| 1 | ckad9977 | 4 | CronJob có `timeZone`, `concurrencyPolicy: Replace`, 4 completions song song 2; chạy tay |
+| 2 | ckad9999 | 4 | Hai init container theo thứ tự (chờ DNS, copy schema); emptyDir `medium: Memory` 16Mi |
+| 3 | ckad9988 | 4 | PVC phải bind vào PV nhãn `tier=fast` (không có selector thì binder chọn PV nhỏ hơn là `pv-slow`) |
+| 4 | ckad9977 | 4 | Indexed Job 3 Pod; gom log của mọi Pod (bẫy `logs job/` chỉ lấy một Pod) |
+| 5 | ckad9999 | 4 | Kustomize: `nameSuffix`, merge ConfigMap generator của base, xoá một env |
+| 6 | ckad9988 | 4 | `helm pull --untar`, thêm template ConfigMap, default value, cài từ thư mục local |
+| 7 | ckad9977 | 4 | HPA v2 có `behavior`; phải tự thêm CPU request để HPA tính được |
+| 8 | ckad9999 | 4 | Ba probe: startup tcp theo tên cổng, liveness http, readiness exec |
+| 9 | ckad9988 | 4 | Chuyển `batch/v1beta1` CronJob và `autoscaling/v2beta1` HPA (đổi cấu trúc target) |
+| 10 | ckad9977 | 4 | Ghi lý do `OOMKilled` (bẫy `CrashLoopBackOff`); chỉ nâng memory limit |
+| 11 | ckad9999 | 4 | Viết CRD từ mô tả: schema required/min/max, printer columns; tạo CR |
+| 12 | ckad9988 | 4 | ConfigMap từ thư mục; env từ ConfigMap chưa tồn tại với `optional: true` |
+| 13 | ckad9977 | 4 | runAsUser/Group, fsGroup + `fsGroupChangePolicy`, supplementalGroups, seccomp; ghi `id` |
+| 14 | ckad9999 | 4 | Role đúng 3 verb; `kubectl create token --duration=2h`; checker giải mã JWT và gọi API |
+| 15 | ckad9988 | 4 | Quota đếm object (Pods, ConfigMaps, `services.nodeports`); ghi lỗi khi tạo NodePort |
+| 16 | ckad9977 | 8 | Ingress TLS: Secret Opaque sai key, tên Secret sai trong Ingress, tên cổng backend sai |
+| 17 | ckad9999 | 8 | Overlay Kustomize lỗi âm thầm: `replicas` sai tên, `images` sai name, `envs` thay vì `files` |
+| 18 | ckad9988 | 8 | NetworkPolicy: egress theo cổng Service thay vì cổng Pod, AND rule sai nhãn, rule DNS chọn namespace theo nhãn `name` không tồn tại (kube-router bỏ qua cổng có tên không tồn tại nên không dùng bẫy đó) |
+| 19 | ckad9977 | 8 | StatefulSet: `serviceName` lệch, StorageClass không tồn tại (phải tạo lại), readiness sai cổng |
+| 20 | ckad9999 | 8 | CronJob không bao giờ chạy: suspend, lịch 31/2, ServiceAccount thiếu cùng quyền list Pod |

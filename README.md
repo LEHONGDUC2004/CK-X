@@ -7,11 +7,11 @@
 > This repository does not claim ownership of the platform or the exam content. It is a fork that **combines two open-source projects**, and all credit goes to their authors and communities 🙏
 >
 > - **[CK-X Simulator](https://github.com/sailor-sh/CK-X)** — by **[Sailor.sh](https://github.com/sailor-sh)**. The Kubernetes certification practice platform this repository is built on. Licensed under the Business Source License 1.1.
-> - **[ckad-dojo](https://github.com/TiPunchLabs/ckad-dojo)** — by **Xavier Guéret / [TiPunch Labs](https://ckad-dojo.tipunchlabs.fr/)**. The source of the 20 CKAD exam simulations added here as labs **`ckad-003` … `ckad-022`**. Licensed under **CC BY-NC-SA 4.0** (© 2025 Xavier Guéret).
+> - **[ckad-dojo](https://github.com/TiPunchLabs/ckad-dojo)** — by **Xavier Guéret / [TiPunch Labs](https://ckad-dojo.tipunchlabs.fr/)**. The source of the CKAD exam simulations in earlier versions of this fork (labs `ckad-003` … `ckad-022`). They have since been replaced by original labs, and the git history keeps them. Licensed under **CC BY-NC-SA 4.0** (© 2025 Xavier Guéret).
 >
 > See the [Lab Creation Guide](docs/how-to-add-new-labs.md) for how the ckad-dojo exams were mapped into CK-X labs.
 >
-> The multi-cluster labs **`ckad-023`** … **`ckad-026`** and **`cka-003`** are original exams written for this fork. Each question runs on its own server (`ssh ckad9999` / `ckad9988` / `ckad9977`), and each server has one cluster.
+> The CKAD labs **`ckad-001`** … **`ckad-006`** (real-exam simulations; 05 and 06 are harder than the real exam) and the multi-cluster lab **`cka-003`** are original exams written for this fork. Each question runs on its own server (`ssh ckad9999` / `ckad9988` / `ckad9977`), and each server has one cluster.
 
 > 🤖 **Supported by [Claude](https://claude.ai/code)** — Anthropic's Claude Code.
 
