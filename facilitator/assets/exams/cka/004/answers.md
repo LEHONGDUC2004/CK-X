@@ -1,6 +1,6 @@
 # CKA 2026 Simulation A — Solutions
 
-Kubernetes **v1.35**, clusters built with **kubeadm** (kind). Each server is bound to one cluster:
+Kubernetes **v1.37**, clusters built with **kubeadm** (kind). Each server is bound to one cluster:
 
 | Server | Cluster | Nodes |
 |---|---|---|

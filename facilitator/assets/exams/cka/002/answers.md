@@ -2,7 +2,7 @@
 
 16 tasks, 100%, weighted like the CKA curriculum: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. Pass mark of the real exam: 66%.
 
-Kubernetes v1.35, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
+Kubernetes v1.37, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
 
 ---
 
@@ -312,8 +312,8 @@ for i in $(seq 1 30); do kubectl get node cluster3-worker | grep -qw Ready && br
 ```bash
 kubectl -n kube-system get pods | grep scheduler
 kubectl -n kube-system describe pod kube-scheduler-cluster3-control-plane | grep -iE 'image|failed' | head -5
-node-exec cluster3-control-plane "sed -i 's#kube-scheduler:v1.35.80#kube-scheduler:v1.35.8#' /etc/kubernetes/manifests/kube-scheduler.yaml"
+node-exec cluster3-control-plane "sed -i 's#kube-scheduler:v1.37.80#kube-scheduler:v1.37.0#' /etc/kubernetes/manifests/kube-scheduler.yaml"
 for i in $(seq 1 40); do kubectl -n pending16 get deploy pending-app 2>/dev/null | grep -q '2/2' && break; sleep 3; done
 ```
 
-**Common trap:** `kubectl -n kube-system describe pod kube-scheduler-cluster3-control-plane` shows `ErrImagePull` for tag `v1.35.80`. Fix the static Pod manifest on the node.
+**Common trap:** `kubectl -n kube-system describe pod kube-scheduler-cluster3-control-plane` shows `ErrImagePull` for tag `v1.37.80`. Fix the static Pod manifest on the node.

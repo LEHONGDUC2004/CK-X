@@ -2,7 +2,7 @@
 
 20 tasks, 100%, harder than the real exam: 15 tasks of 4% and 5 multi-fault troubleshooting tasks of 8% (40%). Every fault is graded on its own. Pass mark of the real exam: 66%.
 
-Kubernetes v1.35, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
+Kubernetes v1.37, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node (`cluster1-control-plane`, `cluster1-worker`, `cluster1-worker2`, `cluster2-control-plane`, `cluster2-worker`, `cluster3-control-plane`, `cluster3-worker`). The answers below use `node-exec <node>` for the same thing.
 
 ---
 
@@ -243,13 +243,13 @@ sleep 15
 
 > Server: `ssh ckad9988`
 
-Faults to find: `--kubeconfig=/etc/kubernetes/controller-manager-old.conf`; `--service-account-private-key-file=/etc/kubernetes/pki/sa-old.key`; image tag `v1.35.80`.
+Faults to find: `--kubeconfig=/etc/kubernetes/controller-manager-old.conf`; `--service-account-private-key-file=/etc/kubernetes/pki/sa-old.key`; image tag `v1.37.80`.
 
 ```bash
 node-exec cluster2-control-plane <<'NODE'
 crictl ps -a --name kube-controller-manager | head -3
 grep -E 'kubeconfig|private-key|image:' /etc/kubernetes/manifests/kube-controller-manager.yaml
-sed -i 's#controller-manager-old.conf#controller-manager.conf#; s#/pki/sa-old.key#/pki/sa.key#; s#kube-controller-manager:v1.35.80#kube-controller-manager:v1.35.8#' /etc/kubernetes/manifests/kube-controller-manager.yaml
+sed -i 's#controller-manager-old.conf#controller-manager.conf#; s#/pki/sa-old.key#/pki/sa.key#; s#kube-controller-manager:v1.37.80#kube-controller-manager:v1.37.0#' /etc/kubernetes/manifests/kube-controller-manager.yaml
 NODE
 for i in $(seq 1 40); do kubectl -n rebuild14 get deploy rebuild14 2>/dev/null | grep -q '2/2' && break; sleep 3; done
 ```
@@ -351,7 +351,7 @@ NODE
 sleep 10
 ```
 
-**Common trap:** after editing `10-kubeadm.conf` run `systemctl daemon-reload`, or systemd keeps the old command. In v1.35 the kubelet takes the cgroup driver from containerd, so the wrong `cgroupDriver` line does not stop it; it is still a fault to repair in the file.
+**Common trap:** after editing `10-kubeadm.conf` run `systemctl daemon-reload`, or systemd keeps the old command. In v1.37 the kubelet takes the cgroup driver from containerd, so the wrong `cgroupDriver` line does not stop it; it is still a fault to repair in the file.
 
 ---
 

@@ -6,19 +6,19 @@
       "name": "cluster1",
       "workerNodes": 2,
       "provider": "kind",
-      "version": "v1.35.8"
+      "version": "v1.37.0"
     },
     {
       "name": "cluster2",
       "workerNodes": 1,
       "provider": "kind",
-      "version": "v1.35.8"
+      "version": "v1.37.0"
     },
     {
       "name": "cluster3",
       "workerNodes": 1,
       "provider": "kind",
-      "version": "v1.35.8",
+      "version": "v1.37.0",
       "cni": "none"
     }
   ],

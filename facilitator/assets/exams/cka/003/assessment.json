@@ -252,7 +252,7 @@
       "id": "9",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nRun a second scheduler named `my-scheduler` in cluster2. The ServiceAccount `my-scheduler` in namespace `kube-system` and its permissions exist. Its configuration is in `/opt/course/9/my-scheduler-config.yaml`.\n\n1. Create a ConfigMap `my-scheduler-config` in namespace `kube-system` from that file\n2. Create a Deployment `my-scheduler` in namespace `kube-system`: `1` replica, ServiceAccount `my-scheduler`, image `registry.k8s.io/kube-scheduler:v1.35.8`, command `kube-scheduler --config=/etc/kubernetes/my-scheduler/my-scheduler-config.yaml`, with the ConfigMap mounted at `/etc/kubernetes/my-scheduler`\n3. Create a Pod `custom` in namespace `sched9` (image `nginx:1.25-alpine`) that is scheduled by `my-scheduler`",
+      "question": "Use: `ssh ckad9988`\n\nRun a second scheduler named `my-scheduler` in cluster2. The ServiceAccount `my-scheduler` in namespace `kube-system` and its permissions exist. Its configuration is in `/opt/course/9/my-scheduler-config.yaml`.\n\n1. Create a ConfigMap `my-scheduler-config` in namespace `kube-system` from that file\n2. Create a Deployment `my-scheduler` in namespace `kube-system`: `1` replica, ServiceAccount `my-scheduler`, image `registry.k8s.io/kube-scheduler:v1.37.0`, command `kube-scheduler --config=/etc/kubernetes/my-scheduler/my-scheduler-config.yaml`, with the ConfigMap mounted at `/etc/kubernetes/my-scheduler`\n3. Create a Pod `custom` in namespace `sched9` (image `nginx:1.25-alpine`) that is scheduled by `my-scheduler`",
       "concepts": [
         "schedulers",
         "multiple-schedulers"

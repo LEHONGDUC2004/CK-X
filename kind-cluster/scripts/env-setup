@@ -80,6 +80,7 @@ metadata:
   name: $CLUSTER_NAME
 servers: 1
 agents: $NUM_WORKERS
+image: ${K3S_IMAGE:-rancher/k3s:v1.37.2-k3s1}
 kubeAPI:
   host: "127.0.0.1"
   hostPort: "$API_PORT"

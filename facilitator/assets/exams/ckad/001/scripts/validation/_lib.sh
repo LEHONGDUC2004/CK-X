@@ -10,10 +10,13 @@ probe() {
     kubectl get ns ckx-check >/dev/null 2>&1 || kubectl create ns ckx-check >/dev/null 2>&1
     for i in 1 2 3; do
         name="ckx-probe-$$-$RANDOM"
-        out=$(timeout 90 kubectl run "$name" -n ckx-check --image=curlimages/curl:8.11.0 \
-            --restart=Never --rm -i --quiet --command -- sh -c '"$@"; echo __PROBE_RAN__' sh "$@" 2>/dev/null)
+        # No attach: `kubectl run -i` drops or repeats output on v1.37. Run, wait for completion, read the log.
+        kubectl run "$name" -n ckx-check --image=curlimages/curl:8.11.0 --restart=Never --quiet \
+            --command -- sh -c '"$@"; echo __PROBE_RAN__' sh "$@" >/dev/null 2>&1
+        kubectl wait pod "$name" -n ckx-check --for=jsonpath='{.status.phase}'=Succeeded --timeout=90s >/dev/null 2>&1
+        out=$(kubectl logs "$name" -n ckx-check 2>/dev/null)
         kubectl delete pod "$name" -n ckx-check --ignore-not-found --wait=false >/dev/null 2>&1
-        if [[ $out == *__PROBE_RAN__* ]]; then printf '%s\n' "${out%__PROBE_RAN__*}"; return 0; fi
+        if [[ $out == *__PROBE_RAN__* ]]; then printf '%s\n' "${out%%__PROBE_RAN__*}"; return 0; fi
         sleep 2
     done
     return 2
