@@ -69,6 +69,11 @@ CONFIG=/tmp/kind-$CLUSTER_NAME.yaml
   echo "    - k8s-api-server"
   echo "    - localhost"
   echo "    - 127.0.0.1"
+  # Read registry hosts from certs.d, where provision_node points docker.io at registry-cache
+  echo "containerdConfigPatches:"
+  echo "- |-"
+  echo "  [plugins.\"io.containerd.grpc.v1.cri\".registry]"
+  echo "    config_path = \"/etc/containerd/certs.d\""
   echo "nodes:"
   echo "- role: control-plane"
   i=0
@@ -117,10 +122,21 @@ log "Kubeconfig written: $PER_CLUSTER_FILE (context kind-$CLUSTER_NAME)"
 # Make every node feel like an exam node: editors, sudo, kubectl for root on the
 # control plane, etcdctl/etcdutl, crictl already present. Done in parallel.
 # -------------------------------------------------------------------------------
+# Docker Hub pull-through cache (compose service registry-cache), by IP: kind nodes
+# may not resolve compose names. Empty: nodes pull from Docker Hub directly.
+CACHE_IP=$(getent hosts registry-cache 2>/dev/null | awk '{print $1; exit}')
+
 provision_node() {
   node="$1"
-  docker exec -i "$node" bash -s "$ETCD_TOOLS_VERSION" <<'NODE_EOF'
+  docker exec -i "$node" bash -s "$ETCD_TOOLS_VERSION" "$CACHE_IP" <<'NODE_EOF'
 ETCD_V="$1"
+CACHE_IP="$2"
+# docker.io through registry-cache; containerd falls back to Docker Hub when the cache fails
+if [ -n "$CACHE_IP" ]; then
+  mkdir -p /etc/containerd/certs.d/docker.io
+  printf 'server = "https://registry-1.docker.io"\n\n[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' \
+    "$CACHE_IP" > /etc/containerd/certs.d/docker.io/hosts.toml
+fi
 export DEBIAN_FRONTEND=noninteractive
 for i in 1 2 3; do
   apt-get update -qq </dev/null >/dev/null 2>&1 && \
@@ -186,7 +202,7 @@ if [ "$failed" -ne 0 ]; then
   log "ERROR: node provisioning failed (see above)"
   exit 1
 fi
-log "Nodes provisioned: $(kind get nodes --name "$CLUSTER_NAME" | tr '\n' ' ')"
+log "Nodes provisioned: $(kind get nodes --name "$CLUSTER_NAME" | tr '\n' ' ')(docker.io via ${CACHE_IP:-Docker Hub directly})"
 
 # -------------------------------------------------------------------------------
 # CNI profile "ckad": ingress-nginx + metrics-server, applied with the kubectl of

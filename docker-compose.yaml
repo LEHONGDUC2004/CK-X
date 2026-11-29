@@ -73,7 +73,8 @@ services:
       - facilitator
       - k8s-api-server
     ports:
-      - "30080:80" # Expose Nginx on port 30080
+      # localhost only: the UI gives a shell in the lab, so it must not be reachable from the network
+      - "127.0.0.1:30080:80"
     deploy:
       resources:
         limits:

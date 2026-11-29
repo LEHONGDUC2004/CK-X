@@ -169,16 +169,30 @@ async function setupExamEnvironment(examId, nodeCount = 1, examConfig = {}, ques
       }
 
       logger.info(`Running per-server setup for ${questions.length} questions`);
+      const failedSetups = [];
       for (const question of questions) {
         const target = resolveTarget(question, examConfig);
         const scriptPath = `/tmp/exam-assets/scripts/setup/q${question.id}_setup.sh`;
-        const cmd = `${envPrefix(target.cluster)} && [ -f ${scriptPath} ] && ${scriptPath} || true`;
-        try {
-          const r = await sshService.executeCommand(cmd, target.host);
-          logger.info(`Setup for question ${question.id} on ${target.host || 'jumphost'} exit=${r.exitCode}`);
-        } catch (e) {
-          logger.error(`Setup for question ${question.id} on ${target.host} failed`, { error: e.message });
+        // No setup script is fine; a setup script that fails leaves a broken question.
+        const cmd = `${envPrefix(target.cluster)} && { [ ! -f ${scriptPath} ] || ${scriptPath}; }`;
+        let ok = false;
+        for (let attempt = 1; attempt <= 2 && !ok; attempt++) {
+          try {
+            const r = await sshService.executeCommand(cmd, target.host);
+            ok = r.exitCode === 0;
+            logger.info(`Setup for question ${question.id} on ${target.host || 'jumphost'} (attempt ${attempt}) exit=${r.exitCode}`,
+              ok ? {} : { stdout: r.stdout, stderr: r.stderr });
+          } catch (e) {
+            logger.error(`Setup for question ${question.id} on ${target.host || 'jumphost'} (attempt ${attempt}) could not run`, { error: e.message });
+          }
         }
+        if (!ok) failedSetups.push(question.id);
+      }
+      if (failedSetups.length > 0) {
+        logger.error(`Exam ${examId}: setup failed for question(s) ${failedSetups.join(', ')}`);
+        await redisClient.persistExamStatus(examId, 'PREPARATION_FAILED');
+        MetricService.sendMetrics(examId, { event: { examLabState: 'PREPARATION_FAILED' } });
+        return { success: false, error: `Setup failed for question(s) ${failedSetups.join(', ')}` };
       }
     }
 

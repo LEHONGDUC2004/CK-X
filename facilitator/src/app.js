@@ -1,13 +1,11 @@
 const express = require('express');
 const morgan = require('morgan');
 const helmet = require('helmet');
-const cors = require('cors');
 const config = require('./config');
 const logger = require('./utils/logger');
 const redisClient = require('./utils/redisClient');
 
 // Import routes
-const sshRoutes = require('./routes/sshRoutes');
 const examRoutes = require('./routes/examRoutes');
 const assessmentRoutes = require('./routes/assessmentRoutes');
 const remoteDesktopRoutes = require('./routes/remoteDesktopRoutes');
@@ -17,9 +15,7 @@ const app = express();
 
 // Apply middleware
 app.use(helmet()); // Security headers
-app.use(cors()); // Enable CORS for all routes
 app.use(express.json()); // Parse JSON request bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded request bodies
 
 // HTTP request logging
 app.use(morgan('combined', { 
@@ -29,7 +25,6 @@ app.use(morgan('combined', {
 }));
 
 // API routes
-app.use('/api/v1', sshRoutes);
 app.use('/api/v1/exams', examRoutes);
 app.use('/api/v1/assements', assessmentRoutes);
 app.use('/api/v1/remote-desktop', remoteDesktopRoutes);

@@ -206,11 +206,8 @@ echo -e "\n${STAR} ${GREEN}Your CKAD simulator is ready to use!${NC} ${STAR}\n"
 
 print_header "ACCESS INFORMATION"
 
-# Get the host IP address
-HOST_IP=$(hostname -I | awk '{print $1}')
-if [ -z "$HOST_IP" ]; then
-  HOST_IP="localhost"
-fi
+# Port 30080 is published on localhost only (see docker-compose.yaml)
+HOST_IP=localhost
 
 echo -e "${CYAN}The following services are available:${NC}"
 echo -e "\n${STAR} ${GREEN}Access Simulator here:${NC} ${BOLD}http://${HOST_IP}:30080${NC}"

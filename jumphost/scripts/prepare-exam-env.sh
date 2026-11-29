@@ -88,12 +88,18 @@ else
   IFS=$OLDIFS
 fi
 
-#Pull assets from URL
-curl facilitator:3000/api/v1/exams/$EXAM_ID/assets -o assets.tar.gz
+#Pull assets from URL (without them every check fails, so stop here)
+if ! curl -fsS "facilitator:3000/api/v1/exams/$EXAM_ID/assets" -o assets.tar.gz; then
+  log "ERROR: downloading the exam assets from the facilitator failed"
+  exit 1
+fi
 
 mkdir -p /tmp/exam-assets
 #Unzip assets (shared volume in multi-server deployments so every server sees them)
-tar -xzvf assets.tar.gz -C /tmp/exam-assets
+if ! tar -xzf assets.tar.gz -C /tmp/exam-assets; then
+  log "ERROR: unpacking the exam assets failed"
+  exit 1
+fi
 
 #Remove assets.tar.gz
 rm assets.tar.gz
@@ -147,7 +153,16 @@ echo "API server is ready"
 #   question's target server (with the right cluster context), so we skip the
 #   local loop here.
 if [ "$MULTI" = "0" ]; then
-  for script in /tmp/exam-assets/scripts/setup/q*_setup.sh; do $script; done
+  failed=""
+  for script in /tmp/exam-assets/scripts/setup/q*_setup.sh; do
+    [ -f "$script" ] || continue
+    # one retry: a script can race a just-created object; a second failure is a broken question
+    "$script" || "$script" || failed="$failed $(basename "$script")"
+  done
+  if [ -n "$failed" ]; then
+    log "ERROR: setup failed:$failed"
+    exit 1
+  fi
 else
   log "Multi-server exam: setup scripts will be run per-server by the facilitator"
 fi

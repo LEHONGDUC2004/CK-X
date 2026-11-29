@@ -408,8 +408,15 @@ async function endExam(examId) {
     // Get current exam ID to verify this is the active exam
     const currentExamId = await redisClient.getCurrentExamId();
     
-    if (currentExamId !== examId) {
-      logger.warn(`Attempted to end exam ${examId} but current exam is ${currentExamId || 'not set'}`);
+    // Cleanup deletes every cluster: never let an old exam (a stale tab) end the running one
+    if (currentExamId && currentExamId !== examId) {
+      logger.warn(`Refused to end exam ${examId}: the running exam is ${currentExamId}`);
+      return {
+        success: false,
+        error: 'Not the current exam',
+        message: `Exam ${examId} is not the running exam (${currentExamId}); nothing was terminated`,
+        currentExamId
+      };
     }
 
     // Clean up the exam environment

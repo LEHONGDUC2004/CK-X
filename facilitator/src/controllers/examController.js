@@ -177,6 +177,13 @@ async function endExam(req, res) {
   const result = await examService.endExam(examId);
   
   if (!result.success) {
+    if (result.error === 'Not the current exam') {
+      return res.status(409).json({
+        error: result.error,
+        message: result.message,
+        currentExamId: result.currentExamId
+      });
+    }
     return res.status(500).json({ 
       error: result.error,
       message: result.message
