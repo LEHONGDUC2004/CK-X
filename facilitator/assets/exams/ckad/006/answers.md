@@ -408,7 +408,7 @@ kubectl -n secure16 patch ingress shop --type=json -p '[
  {"op":"replace","path":"/spec/rules/0/http/paths/0/backend/service/port","value":{"name":"http"}}]'
 ```
 
-**Common trap:** the type of a Secret cannot be changed. Delete it and recreate it with `kubectl create secret tls`. Traefik serves its default certificate as long as the Secret is wrong.
+**Common trap:** the type of a Secret cannot be changed. Delete it and recreate it with `kubectl create secret tls`. ingress-nginx serves its default certificate as long as the Secret is wrong.
 
 ---
 
@@ -473,7 +473,7 @@ Faults to find: `serviceName: kv-headless` (the headless Service is `kv`); `volu
 
 ```bash
 kubectl -n kv get sts kv -o json | jq 'del(.status) | del(.metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.generation, .metadata.managedFields)
-  | .spec.serviceName="kv" | .spec.volumeClaimTemplates[0].spec.storageClassName="local-path"
+  | .spec.serviceName="kv" | .spec.volumeClaimTemplates[0].spec.storageClassName="standard"
   | .spec.template.spec.containers[0].readinessProbe.tcpSocket.port=6379' > /tmp/kv.json
 kubectl -n kv delete sts kv --wait=true
 kubectl -n kv delete pvc -l app=kv --ignore-not-found --wait=true

@@ -573,7 +573,7 @@
       "id": "19",
       "namespace": "kv",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nStatefulSet `kv` in namespace `kv` should run 3 ready Pods. Each Pod gets its own PersistentVolumeClaim from StorageClass `local-path`, listens on port `6379`, and is reachable by a stable DNS name `kv-<n>.kv.kv.svc.cluster.local` through the headless Service `kv`. No Pod runs.\n\nFind and fix all problems. Keep the names of the StatefulSet and the Service.",
+      "question": "Use: `ssh ckad9977`\n\nStatefulSet `kv` in namespace `kv` should run 3 ready Pods. Each Pod gets its own PersistentVolumeClaim from StorageClass `standard`, listens on port `6379`, and is reachable by a stable DNS name `kv-<n>.kv.kv.svc.cluster.local` through the headless Service `kv`. No Pod runs.\n\nFind and fix all problems. Keep the names of the StatefulSet and the Service.",
       "concepts": [
         "troubleshooting",
         "statefulsets",
@@ -590,7 +590,7 @@
         },
         {
           "id": "2",
-          "description": "volumeClaimTemplates use local-path; 3 claims Bound",
+          "description": "volumeClaimTemplates use standard; 3 claims Bound",
           "verificationScriptFile": "q19_s2_storage.sh",
           "expectedOutput": "0",
           "weightage": 2

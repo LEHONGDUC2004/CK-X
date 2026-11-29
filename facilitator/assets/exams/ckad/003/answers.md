@@ -56,7 +56,7 @@ spec:
   - metadata: {name: data}
     spec:
       accessModes: [ReadWriteOnce]
-      storageClassName: local-path
+      storageClassName: standard
       resources: {requests: {storage: 100Mi}}
 ```
 
@@ -224,7 +224,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: legacy, namespace: legacy-apps}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: legacy.local
     http:
@@ -405,7 +405,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: multi, namespace: multi}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: api.local
     http:
@@ -415,13 +415,14 @@ spec:
     http:
       paths:
       - {path: /dashboard, pathType: Exact, backend: {service: {name: admin, port: {number: 80}}}}
-  - http:                      # no host: matches every other request
+      - {path: /, pathType: Prefix, backend: {service: {name: fallback, port: {number: 80}}}}
+  - http:                      # no host: every other host
       paths:
       - {path: /, pathType: Prefix, backend: {service: {name: fallback, port: {number: 80}}}}
 ```
 
-Also accepted: keep `multi` with the two host rules and add an Ingress `multi-default` that has only `spec.defaultBackend` (Service `fallback`, port 80).
+Also accepted for other hosts: `spec.defaultBackend` (Service `fallback`) on `multi`, or a second Ingress `multi-default` that has only a default backend.
 
 Verify: `curl -H 'Host: admin.local' http://<node>/dashboard/settings` must answer `fallback-ok`.
 
-**Common trap:** `Prefix` for `/dashboard`: then `/dashboard/settings` also reaches `admin`. Second trap: `spec.defaultBackend` on the Ingress that has rules. Kubernetes accepts it, but Traefik ignores it, so unknown hosts get a 404.
+**Common trap:** `Prefix` for `/dashboard`: then `/dashboard/settings` also reaches `admin`. Second trap: ingress-nginx serves a request for `admin.local` only from the paths of `admin.local`; a host-less rule does not catch `/dashboard/settings` there, so `admin.local` needs its own `/` (Prefix) path to `fallback`. Exact matches win over Prefix, so `/dashboard` still reaches `admin`.

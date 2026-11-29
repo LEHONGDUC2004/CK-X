@@ -649,7 +649,7 @@
       "id": "19",
       "namespace": "secure",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nNamespace `secure` runs the Services `app` and `docs` (both port `80`). A certificate and key for `secure.local` are in `/opt/course/19/tls.crt` and `/opt/course/19/tls.key`.\n\n1. Create a TLS Secret named `secure-tls` in namespace `secure` from these files.\n2. Create an Ingress named `secure` in namespace `secure` with IngressClass `traefik` for host `secure.local` that:\n   - terminates TLS for `secure.local` with Secret `secure-tls`\n   - routes path `/app` to Service `app` and path `/docs` to Service `docs`, both on port `80` with path type `Prefix`",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `secure` runs the Services `app` and `docs` (both port `80`). A certificate and key for `secure.local` are in `/opt/course/19/tls.crt` and `/opt/course/19/tls.key`.\n\n1. Create a TLS Secret named `secure-tls` in namespace `secure` from these files.\n2. Create an Ingress named `secure` in namespace `secure` with IngressClass `nginx` for host `secure.local` that:\n   - terminates TLS for `secure.local` with Secret `secure-tls`\n   - routes path `/app` to Service `app` and path `/docs` to Service `docs`, both on port `80` with path type `Prefix`",
       "concepts": [
         "ingress",
         "tls",

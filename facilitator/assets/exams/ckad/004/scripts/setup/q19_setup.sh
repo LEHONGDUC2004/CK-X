@@ -71,7 +71,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: blog-old, namespace: blog}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: blog.local
     http:

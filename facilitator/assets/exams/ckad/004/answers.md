@@ -87,7 +87,7 @@ kind: PersistentVolumeClaim
 metadata: {name: shared-pvc, namespace: shared}
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: local-path
+  storageClassName: standard
   resources: {requests: {storage: 100Mi}}
 ---
 apiVersion: v1
@@ -487,7 +487,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: blog, namespace: blog}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: blog.local
     http:

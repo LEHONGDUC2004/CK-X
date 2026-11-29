@@ -6,7 +6,7 @@
       "name": "01 · CKAD Real-Exam Simulation 1 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -16,7 +16,7 @@
       "name": "02 · CKAD Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -26,7 +26,7 @@
       "name": "03 · CKAD Real-Exam Simulation 3 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -36,7 +36,7 @@
       "name": "04 · CKAD Real-Exam Simulation 4 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -46,7 +46,7 @@
       "name": "05 · CKAD Real-Exam Simulation 5 · [Very Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Harder than the real exam: 20 tasks across 3 servers, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
@@ -56,7 +56,7 @@
       "name": "06 · CKAD Real-Exam Simulation 6 · [Very Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Harder than the real exam: 20 tasks across 3 servers, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 600,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },

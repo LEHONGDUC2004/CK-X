@@ -456,9 +456,9 @@ kubectl -n ledger exec deploy/ledger -- nslookup ledger-headless    # two Pod IP
 
 ```bash
 kubectl -n secure create secret tls secure-tls --cert=/opt/course/19/tls.crt --key=/opt/course/19/tls.key
-kubectl -n secure create ingress secure --class=traefik \
+kubectl -n secure create ingress secure --class=nginx \
   --rule='secure.local/app*=app:80,tls=secure-tls' --rule='secure.local/docs*=docs:80,tls=secure-tls'
 kubectl -n secure get ingress secure -o yaml | grep -A4 tls
 ```
 
-**Common trap:** no `tls:` section. Traefik still answers on HTTPS, but with its own default certificate.
+**Common trap:** no `tls:` section. ingress-nginx still answers on HTTPS, but with its own default certificate.

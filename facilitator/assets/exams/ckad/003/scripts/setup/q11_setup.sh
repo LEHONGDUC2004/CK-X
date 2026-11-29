@@ -12,7 +12,7 @@ metadata:
   name: legacy
   namespace: legacy-apps
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: legacy.local
     http:

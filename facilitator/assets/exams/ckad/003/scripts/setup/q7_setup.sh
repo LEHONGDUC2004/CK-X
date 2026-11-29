@@ -8,7 +8,7 @@ kind: PersistentVolumeClaim
 metadata: {name: reports-data, namespace: reports-db}
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: local-path
+  storageClassName: standard
   resources: {requests: {storage: 100Mi}}
 ---
 apiVersion: apps/v1

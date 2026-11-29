@@ -457,7 +457,7 @@
       "id": "16",
       "namespace": "storefront",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nThe shop in namespace `storefront` is published by Ingress `storefront` (host `shop.local`). The `frontend` Pods serve `/` and forward `/api/` to the `api` Pods. Nothing works.\n\nFind and fix all problems, so that `curl -H 'Host: shop.local' http://traefik.kube-system/api/items` from any Pod answers `items-ok`.\n\n- Do not change the ConfigMaps or the Ingress\n- NetworkPolicy `api-allow` must stay in place: only the frontend Pods may reach the api Pods",
+      "question": "Use: `ssh ckad9999`\n\nThe shop in namespace `storefront` is published by Ingress `storefront` (host `shop.local`). The `frontend` Pods serve `/` and forward `/api/` to the `api` Pods. Nothing works.\n\nFind and fix all problems, so that `curl -H 'Host: shop.local' http://ingress-nginx-controller.ingress-nginx/api/items` from any Pod answers `items-ok`.\n\n- Do not change the ConfigMaps or the Ingress\n- NetworkPolicy `api-allow` must stay in place: only the frontend Pods may reach the api Pods",
       "concepts": [
         "troubleshooting",
         "services",

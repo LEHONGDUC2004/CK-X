@@ -115,7 +115,7 @@ metadata:
   namespace: catalog
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: local-path
+  storageClassName: standard
   resources:
     requests:
       storage: 1Gi
@@ -152,7 +152,7 @@ kubectl -n catalog rollout status deploy catalog
 kubectl -n catalog exec deploy/catalog -c web -- wget -qO- http://localhost   # catalog ready
 ```
 
-**Common trap:** a PVC with `local-path` stays `Pending` until a Pod uses it (`WaitForFirstConsumer`). That is normal; it turns `Bound` once the Deployment mounts it.
+**Common trap:** a PVC with `standard` stays `Pending` until a Pod uses it (`WaitForFirstConsumer`). That is normal; it turns `Bound` once the Deployment mounts it.
 
 ---
 
@@ -552,11 +552,11 @@ kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- http:
 > Server: `ssh ckad9999`
 
 ```bash
-kubectl -n shop create ingress shop --class=traefik \
+kubectl -n shop create ingress shop --class=nginx \
   --rule='shop.local/api*=api:8080' --rule='shop.local/*=web:80'
 kubectl -n shop describe ingress shop
 kubectl run tmp --rm -it --restart=Never --image=curlimages/curl:8.11.0 -- \
-  curl -s -H 'Host: shop.local' http://traefik.kube-system/api/orders      # api-ok
+  curl -s -H 'Host: shop.local' http://ingress-nginx-controller.ingress-nginx/api/orders      # api-ok
 ```
 
 A trailing `*` in `--rule` creates `pathType: Prefix`; without it the path type is `Exact`.

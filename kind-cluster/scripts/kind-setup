@@ -8,8 +8,10 @@
 #                  <name>-worker, <name>-worker2 ...
 #     INDEX        cluster index; the API is published on port 6443+INDEX
 #     VERSION      Kubernetes version of the kindest/node image (default v1.37.0)
-#     CNI          "default" (kindnet, supports NetworkPolicy) or "none"
+#     CNI          "default" (kindnet, supports NetworkPolicy), "none"
 #                  (no CNI: nodes stay NotReady until the candidate installs one)
+#                  or "ckad" (kindnet plus ingress-nginx, IngressClass "nginx",
+#                  and metrics-server: what an application-level exam expects)
 #
 #   Unlike k3d, every node is a real kubeadm node: kubelet runs under systemd,
 #   the control plane runs as static pods from /etc/kubernetes/manifests and
@@ -185,4 +187,23 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 log "Nodes provisioned: $(kind get nodes --name "$CLUSTER_NAME" | tr '\n' ' ')"
+
+# -------------------------------------------------------------------------------
+# CNI profile "ckad": ingress-nginx + metrics-server, applied with the kubectl of
+# the control-plane node (this container has none). A READY exam without them is broken.
+# -------------------------------------------------------------------------------
+if [ "$CNI" = "ckad" ]; then
+  CP="$CLUSTER_NAME-control-plane"
+  kc() { docker exec -i "$CP" kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
+  kc apply -f - < /opt/ckx-addons/ingress-nginx.yaml >/dev/null || { log "ERROR: ingress-nginx apply failed"; exit 1; }
+  kc apply -f - < /opt/ckx-addons/metrics-server.yaml >/dev/null || { log "ERROR: metrics-server apply failed"; exit 1; }
+  kc -n kube-system patch deployment metrics-server --type=json \
+    -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' >/dev/null
+  # The controller mounts the webhook certificate the admission Jobs create, so its rollout covers them.
+  kc -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=300s >/dev/null \
+    || { log "ERROR: ingress-nginx did not become ready"; exit 1; }
+  kc -n kube-system rollout status deployment/metrics-server --timeout=300s >/dev/null \
+    || { log "ERROR: metrics-server did not become ready"; exit 1; }
+  log "Add-ons ready: ingress-nginx (IngressClass nginx), metrics-server"
+fi
 exit 0

@@ -38,7 +38,7 @@
       "id": "2",
       "namespace": "kvstore",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nCreate a key-value store in namespace `kvstore`:\n\n1. A headless Service named `kv` on port `80` for Pods with label `app: kv`.\n2. A StatefulSet named `kv` that uses this Service, runs `3` replicas of `nginx:1.25-alpine` with label `app: kv`, and gives every Pod its own volume from a volume claim template named `data` (`100Mi`, `ReadWriteOnce`, StorageClass `local-path`) mounted at `/usr/share/nginx/html`.\n\nMake sure all 3 Pods are running and `kv-0.kv.kvstore.svc.cluster.local` resolves to Pod `kv-0`.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a key-value store in namespace `kvstore`:\n\n1. A headless Service named `kv` on port `80` for Pods with label `app: kv`.\n2. A StatefulSet named `kv` that uses this Service, runs `3` replicas of `nginx:1.25-alpine` with label `app: kv`, and gives every Pod its own volume from a volume claim template named `data` (`100Mi`, `ReadWriteOnce`, StorageClass `standard`) mounted at `/usr/share/nginx/html`.\n\nMake sure all 3 Pods are running and `kv-0.kv.kvstore.svc.cluster.local` resolves to Pod `kv-0`.",
       "concepts": [
         "statefulsets",
         "headless-services",
@@ -621,7 +621,7 @@
       "id": "19",
       "namespace": "multi",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `traefik`:\n\n1. host `api.local`: every path (path `/`, type `Prefix`) goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` (type `Exact`) goes to Service `admin`\n3. every other request goes to Service `fallback`: any other host, and any path on `admin.local` that item 2 does not match\n\nNote: this cluster's Ingress controller (Traefik) ignores `spec.defaultBackend` on an Ingress that also has `rules`. For item 3, either add a rule without a `host` to Ingress `multi`, or create a second Ingress `multi-default` (IngressClass `traefik`) that has only a default backend.",
+      "question": "Use: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `nginx`:\n\n1. host `api.local`: every path (path `/`, type `Prefix`) goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` (type `Exact`) goes to Service `admin`; every other path on `admin.local` goes to Service `fallback`\n3. requests for any other host go to Service `fallback`",
       "concepts": [
         "ingress",
         "default-backend",

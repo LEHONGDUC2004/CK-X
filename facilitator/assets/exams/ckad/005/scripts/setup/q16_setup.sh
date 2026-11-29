@@ -86,7 +86,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: storefront, namespace: storefront}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   rules:
   - host: shop.local
     http:

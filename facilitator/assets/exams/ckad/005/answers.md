@@ -371,14 +371,14 @@ kubectl -n checkout scale deploy checkout-blue --replicas=0
 
 > Server: `ssh ckad9988`
 
-Faults to find: the PVC uses StorageClass `local-pathh`; env `TOKEN` uses key `api-token` (the key is `token`); the command is `/bin/bash`, which busybox does not have.
+Faults to find: the PVC uses StorageClass `standardd`; env `TOKEN` uses key `api-token` (the key is `token`); the command is `/bin/bash`, which busybox does not have.
 
 ```bash
 kubectl -n reports get job nightly-report -o yaml > /tmp/job.yaml
 kubectl -n reports get pvc report-data -o yaml > /tmp/pvc.yaml
 kubectl -n reports delete job nightly-report --wait=true
 kubectl -n reports delete pvc report-data --wait=true
-sed -i 's/storageClassName: local-pathh/storageClassName: local-path/' /tmp/pvc.yaml
+sed -i 's/storageClassName: standardd/storageClassName: standard/' /tmp/pvc.yaml
 sed -i -e 's#/bin/bash#/bin/sh#' -e 's/key: api-token/key: token/' /tmp/job.yaml
 kubectl apply -f - <<'YAML'
 apiVersion: v1
@@ -386,7 +386,7 @@ kind: PersistentVolumeClaim
 metadata: {name: report-data, namespace: reports}
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: local-path
+  storageClassName: standard
   resources: {requests: {storage: 50Mi}}
 ---
 apiVersion: batch/v1

@@ -42,7 +42,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: {name: shop, namespace: secure16}
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   tls:
   - hosts: [secure.shop.local]
     secretName: shop-tls-cert

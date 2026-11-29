@@ -183,8 +183,8 @@ Chưa tìm được báo cáo tận tay nào của CKS năm 2026 mà đọc đư
 
 | Mục | Đề thật | CK-X hiện tại | Đánh giá |
 |---|---|---|---|
-| Phiên bản K8s | v1.37 | **Đã nâng (29/11/2026).** CKA: kind `v1.37.0` (kubeadm). CKAD: k3d/k3s `v1.37.2+k3s1` (trước đó là v1.31.5). cks-002 vẫn ghim `v1.35.8`, vì câu nâng cấp node gắn với v1.35 | ✓ e2e 100/100 trên cả 11 lab có bộ đáp án; cka-004 dựng và setup không lỗi |
-| Kiểu cluster | kubeadm | CKA: kind (kubeadm thật). **CKAD: k3s** (có sẵn Traefik, local-path, metrics-server, servicelb) | ℹ CKAD trên k3s hơi khác đề thật, ví dụ ingress class và các thành phần cài sẵn |
+| Phiên bản K8s | v1.37 | **Đã nâng (29/11/2026).** CKA và CKAD: kind `v1.37.0` (kubeadm). cks-002 vẫn ghim `v1.35.8` vì câu nâng cấp node; cks-001 chạy k3s `v1.37.2` | ✓ e2e 100/100 trên cả 11 lab có bộ đáp án |
+| Kiểu cluster | kubeadm | **CKA và CKAD đều chạy kind (kubeadm thật).** CKAD dùng profile `ckad`: kindnet, **ingress-nginx v1.15.1** (IngressClass `nginx`, Service NodePort), **metrics-server v0.9.1**, StorageClass `standard`. Không có Traefik, LoadBalancer không có IP (giống đề thật) | ✓ |
 | Thời gian | 120 phút | 120 phút cho mọi lab | ✓ |
 | Số câu | 15–20 | CKA 16/16/16/18/20/20; CKAD 19/19/19/19/20/20; CKS 12 (cks-001), 18 (cks-002) | ✓ (cks-001 thiếu: 12 câu) |
 | Trọng số câu | không hiện | đã bỏ (commit `231bb06`) | ✓ |
@@ -197,7 +197,7 @@ Chưa tìm được báo cáo tận tay nào của CKS năm 2026 mà đọc đư
 | `kustomize` riêng | không nhắc (dùng `kubectl kustomize`/`-k`) | không có binary riêng, có `kubectl kustomize` (v5.8.1) | ✓ |
 | `trivy`, `bom` | CKS: theo câu | có trên jumphost | ✓ cho CKS |
 | `falco`, `kube-bench`, `crictl`, `etcdctl` | CKS/CKA: theo câu, thường cài trên node | không có trên jumphost (có thể có trên node) | ⚠ kiểm tra lại khi làm CKS |
-| CNI | không công bố | CKA: kindnet (bản hiện tại có thực thi NetworkPolicy, ví dụ cka-004 Q6 chấm bằng traffic thật); một số câu yêu cầu tự cài CNI. CKAD: flannel kèm policy controller của k3s | ✓ NetworkPolicy được thực thi ở cả hai loại |
+| CNI | không công bố | kindnet, có thực thi NetworkPolicy (ví dụ cka-004 Q6 chấm bằng traffic thật). Một số câu CKA yêu cầu tự cài CNI | ✓ |
 | Tài liệu được mở | danh sách ở mục 5 | trình duyệt trong remote desktop mở tự do | ℹ tự giới hạn khi luyện |
 
 ### 8.2 Độ phủ chủ đề mới

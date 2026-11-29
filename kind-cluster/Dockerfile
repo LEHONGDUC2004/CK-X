@@ -32,6 +32,15 @@ ARG KIND_VERSION=v0.33.0
 RUN curl -fsSLo /usr/local/bin/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-${TARGETARCH:-amd64}" \
     && chmod +x /usr/local/bin/kind
 
+# Add-ons for kind clusters created with CNI profile "ckad" (see kind-setup): fetched at
+# build time so a lab start does not depend on GitHub. ingress-nginx is the bare-metal
+# variant (NodePort Service), metrics-server is patched for kind's self-signed kubelet certs.
+ARG INGRESS_NGINX_VERSION=controller-v1.15.1
+ARG METRICS_SERVER_VERSION=v0.9.1
+RUN mkdir -p /opt/ckx-addons \
+    && curl -fsSLo /opt/ckx-addons/ingress-nginx.yaml "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSION}/deploy/static/provider/baremetal/deploy.yaml" \
+    && curl -fsSLo /opt/ckx-addons/metrics-server.yaml "https://github.com/kubernetes-sigs/metrics-server/releases/download/${METRICS_SERVER_VERSION}/components.yaml"
+
 RUN apk add --no-cache openssh-server
 RUN apk add bash 
 RUN apk add openssh-server-pam

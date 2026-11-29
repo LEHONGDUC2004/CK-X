@@ -9,7 +9,7 @@ kind: PersistentVolumeClaim
 metadata: {name: report-data, namespace: reports}
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: local-pathh
+  storageClassName: standardd
   resources: {requests: {storage: 50Mi}}
 ---
 apiVersion: batch/v1

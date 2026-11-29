@@ -10,15 +10,24 @@
   "clusters": [
     {
       "name": "cluster1",
-      "workerNodes": 1
+      "workerNodes": 1,
+      "provider": "kind",
+      "version": "v1.37.0",
+      "cni": "ckad"
     },
     {
       "name": "cluster2",
-      "workerNodes": 0
+      "workerNodes": 0,
+      "provider": "kind",
+      "version": "v1.37.0",
+      "cni": "ckad"
     },
     {
       "name": "cluster3",
-      "workerNodes": 0
+      "workerNodes": 0,
+      "provider": "kind",
+      "version": "v1.37.0",
+      "cni": "ckad"
     }
   ],
   "servers": [

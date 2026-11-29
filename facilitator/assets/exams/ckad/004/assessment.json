@@ -65,7 +65,7 @@
       "id": "3",
       "namespace": "shared",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nIn namespace `shared`:\n\n1. Create a PersistentVolumeClaim `shared-pvc`: `100Mi`, access mode `ReadWriteOnce`, StorageClass `local-path`\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data` and appends the output of `date` to `/data/log.txt` every `5` seconds\n3. Create a Pod `reader` (image `busybox:1.36`) that mounts the same claim **read-only** at `/in` and runs `tail -f /in/log.txt`\n\nThe logs of Pod `reader` must show the lines that `writer` keeps adding.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `shared`:\n\n1. Create a PersistentVolumeClaim `shared-pvc`: `100Mi`, access mode `ReadWriteOnce`, StorageClass `standard`\n2. Create a Pod `writer` (image `busybox:1.36`) that mounts the claim at `/data` and appends the output of `date` to `/data/log.txt` every `5` seconds\n3. Create a Pod `reader` (image `busybox:1.36`) that mounts the same claim **read-only** at `/in` and runs `tail -f /in/log.txt`\n\nThe logs of Pod `reader` must show the lines that `writer` keeps adding.",
       "concepts": [
         "persistent-volume-claims",
         "volumes",
@@ -74,7 +74,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "PVC shared-pvc is Bound with 100Mi, RWO, local-path",
+          "description": "PVC shared-pvc is Bound with 100Mi, RWO, standard",
           "verificationScriptFile": "q3_s1_pvc.sh",
           "expectedOutput": "0",
           "weightage": 1
@@ -620,7 +620,7 @@
       "id": "19",
       "namespace": "blog",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Service `blog-api` (port `8080`) has no working backend: its Pods listen on port `8080`. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `traefik` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://traefik.kube-system/api/posts` from any Pod must answer `blog-api`.",
+      "question": "Use: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Service `blog-api` (port `8080`) has no working backend: its Pods listen on port `8080`. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `nginx` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://ingress-nginx-controller.ingress-nginx/api/posts` from any Pod must answer `blog-api`.",
       "concepts": [
         "ingress",
         "services",

@@ -134,7 +134,7 @@
       "id": "4",
       "namespace": "catalog",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nThe Deployment `catalog` in namespace `catalog` serves static files with nginx, but its content is lost on every restart.\n\n1. Create a PersistentVolumeClaim named `catalog-data` in namespace `catalog`: `1Gi`, access mode `ReadWriteOnce`, StorageClass `local-path`.\n2. Mount the claim at `/usr/share/nginx/html` in container `web` of Deployment `catalog`.\n3. Add an initContainer named `seed` with image `busybox:1.36` that mounts the same claim at `/data` and runs `sh -c 'echo \"catalog ready\" > /data/index.html'`.\n4. Make sure the Deployment is rolled out and nginx serves `catalog ready`.",
+      "question": "Use: `ssh ckad9999`\n\nThe Deployment `catalog` in namespace `catalog` serves static files with nginx, but its content is lost on every restart.\n\n1. Create a PersistentVolumeClaim named `catalog-data` in namespace `catalog`: `1Gi`, access mode `ReadWriteOnce`, StorageClass `standard`.\n2. Mount the claim at `/usr/share/nginx/html` in container `web` of Deployment `catalog`.\n3. Add an initContainer named `seed` with image `busybox:1.36` that mounts the same claim at `/data` and runs `sh -c 'echo \"catalog ready\" > /data/index.html'`.\n4. Make sure the Deployment is rolled out and nginx serves `catalog ready`.",
       "concepts": [
         "persistent-volumes",
         "init-containers",
@@ -727,7 +727,7 @@
       "id": "19",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nNamespace `shop` runs the Services `web` (port `80`) and `api` (port `8080`).\n\nCreate an Ingress named `shop` in namespace `shop` with IngressClass `traefik` for the host `shop.local`:\n\n1. requests to path `/api` and everything below it go to Service `api` on port `8080`\n2. all other requests (path `/`) go to Service `web` on port `80`\n\nUse path type `Prefix` for both paths.",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `shop` runs the Services `web` (port `80`) and `api` (port `8080`).\n\nCreate an Ingress named `shop` in namespace `shop` with IngressClass `nginx` for the host `shop.local`:\n\n1. requests to path `/api` and everything below it go to Service `api` on port `8080`\n2. all other requests (path `/`) go to Service `web` on port `80`\n\nUse path type `Prefix` for both paths.",
       "concepts": [
         "ingress",
         "services",
@@ -736,7 +736,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "Ingress shop uses class traefik and host shop.local",
+          "description": "Ingress shop uses class nginx and host shop.local",
           "verificationScriptFile": "q19_s1_class_host.sh",
           "expectedOutput": "0",
           "weightage": 1
