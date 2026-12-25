@@ -53,6 +53,11 @@ fi
 # ---------------------------------------------------------------------------
 # Provision cluster(s) on the k8s-api-server host
 # ---------------------------------------------------------------------------
+# Right after `docker compose up` that host is still starting: it opens SSH once its Docker daemon is ready.
+for _ in $(seq 1 60); do
+  ssh -n -q -o ConnectTimeout=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server true && break
+  sleep 2
+done
 MULTI=0
 if [ -z "$CLUSTER_SPEC" ]; then
   # Legacy single-cluster path (unchanged)
@@ -66,6 +71,7 @@ else
   MULTI=1
   idx=0
   CLUSTER_NAMES=""
+  pids=""
   OLDIFS=$IFS
   IFS=','
   for pair in $CLUSTER_SPEC; do
@@ -79,13 +85,16 @@ else
     cversion=${cversion:--}                  # "-" = provider default (keeps positional args aligned)
     ccni=${ccni:-default}
     log "Creating cluster '$cname' (provider=$cprovider${cversion:+ $cversion}${ccni:+ cni=$ccni}, workers=$cworkers, index=$idx, server=$cserver)"
-    if ! ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $cworkers $cname $idx $cserver $cprovider $cversion $ccni"; then
-      log "ERROR: creating cluster '$cname' failed on k8s-api-server (details: docker compose logs k8s-api-server)"
-      exit 1
-    fi
+    # The clusters are independent, so they are created side by side.
+    ( ssh -n -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $cworkers $cname $idx $cserver $cprovider $cversion $ccni" \
+        || { log "ERROR: creating cluster '$cname' failed on k8s-api-server (details: docker compose logs k8s-api-server)"; exit 1; } ) &
+    pids="$pids $!"
     idx=$((idx+1))
   done
   IFS=$OLDIFS
+  failed=0
+  for pid in $pids; do wait "$pid" || failed=1; done
+  [ "$failed" -eq 0 ] || exit 1
 fi
 
 #Pull assets from URL (without them every check fails, so stop here)
@@ -95,6 +104,8 @@ if ! curl -fsS "facilitator:3000/api/v1/exams/$EXAM_ID/assets" -o assets.tar.gz;
 fi
 
 mkdir -p /tmp/exam-assets
+# An exam that was never terminated leaves its scripts on this volume
+rm -rf /tmp/exam-assets/*
 #Unzip assets (shared volume in multi-server deployments so every server sees them)
 if ! tar -xzf assets.tar.gz -C /tmp/exam-assets; then
   log "ERROR: unpacking the exam assets failed"

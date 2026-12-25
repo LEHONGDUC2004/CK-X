@@ -70,3 +70,44 @@ test('terminating the running exam cleans it up', async (t) => {
   assert.strictEqual(r.success, true);
   assert.strictEqual(cleanup.mock.callCount(), 1);
 });
+
+const twoServers = {
+  lowScore: 67,
+  clusters: [{ name: 'c1' }, { name: 'c2' }],
+  servers: [{ name: 'ckad9999', cluster: 'c1' }, { name: 'ckad9988', cluster: 'c2' }]
+};
+
+test('setups of different servers run side by side, those of one server in order', async (t) => {
+  trackStatus(t);
+  t.mock.method(remoteDesktopService, 'restartVncSession', async () => {});
+  const log = [];
+  t.mock.method(sshService, 'executeCommand', async (cmd) => {
+    const q = (cmd.match(/q(\d+)_setup/) || [])[1];
+    if (q) {
+      log.push(`start ${q}`);
+      await new Promise((r) => setTimeout(r, q === '1' ? 50 : 5));
+      log.push(`end ${q}`);
+    }
+    return { exitCode: 0, stdout: '', stderr: '' };
+  });
+  const r = await jumphostService.setupExamEnvironment('e1', 1, twoServers, [
+    { id: '1', machineHostname: 'ckad9999' }, { id: '2', machineHostname: 'ckad9988' }, { id: '3', machineHostname: 'ckad9999' }]);
+  assert.strictEqual(r.success, true);
+  assert.ok(log.indexOf('end 2') < log.indexOf('end 1'), 'the other server does not wait');
+  assert.ok(log.indexOf('start 3') > log.indexOf('end 1'), 'same server keeps the order');
+});
+
+test('grading keeps the question order and ranks against the pass mark of the lab', async (t) => {
+  t.mock.method(redisClient, 'persistExamResult', async () => {});
+  t.mock.method(redisClient, 'updateExamStatus', async () => {});
+  t.mock.method(sshService, 'executeCommand', async (cmd) => {
+    if (cmd.includes('q1_')) await new Promise((r) => setTimeout(r, 30));
+    return { exitCode: cmd.includes('q3_') ? 1 : 0, stdout: '', stderr: '' };
+  });
+  const q = (id, host, weightage) => ({ id, machineHostname: host, verification: [{ id: '1', verificationScriptFile: `q${id}_s1.sh`, weightage }] });
+  const { data } = await jumphostService.evaluateExamOnJumphost('e1', [q('1', 'ckad9999', 33), q('2', 'ckad9988', 33), q('3', 'ckad9988', 34)], twoServers);
+  assert.deepStrictEqual(data.evaluationResults.map((e) => e.id), ['1', '2', '3']);
+  assert.strictEqual(data.percentageScore, 66);
+  assert.strictEqual(data.passMark, 67);
+  assert.strictEqual(data.rank, 'low', '66% is not a pass when the lab needs 67%');
+});

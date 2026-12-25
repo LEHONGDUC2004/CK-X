@@ -44,6 +44,23 @@ function resolveTarget(question, examConfig) {
 }
 
 /**
+ * Run `fn(question, target)` for every question. Servers run side by side, because each has its
+ * own cluster. The questions of one server keep their order: a later task may break something
+ * that an earlier setup still needs.
+ */
+async function forEachByServer(questions, examConfig, fn) {
+  const queues = new Map();
+  for (const question of questions) {
+    const target = resolveTarget(question, examConfig);
+    if (!queues.has(target.host)) queues.set(target.host, []);
+    queues.get(target.host).push(() => fn(question, target));
+  }
+  await Promise.all([...queues.values()].map(async (jobs) => {
+    for (const job of jobs) await job();
+  }));
+}
+
+/**
  * Build the `name:workers[:server[:provider:version:cni]]` cluster spec string prepare-exam-env expects
  * from a lab config's `clusters` array. `server` is the exam server bound to
  * that cluster; the cluster pulls `localhost:5000/...` images from that
@@ -170,8 +187,7 @@ async function setupExamEnvironment(examId, nodeCount = 1, examConfig = {}, ques
 
       logger.info(`Running per-server setup for ${questions.length} questions`);
       const failedSetups = [];
-      for (const question of questions) {
-        const target = resolveTarget(question, examConfig);
+      await forEachByServer(questions, examConfig, async (question, target) => {
         const scriptPath = `/tmp/exam-assets/scripts/setup/q${question.id}_setup.sh`;
         // No setup script is fine; a setup script that fails leaves a broken question.
         const cmd = `${envPrefix(target.cluster)} && { [ ! -f ${scriptPath} ] || ${scriptPath}; }`;
@@ -187,7 +203,7 @@ async function setupExamEnvironment(examId, nodeCount = 1, examConfig = {}, ques
           }
         }
         if (!ok) failedSetups.push(question.id);
-      }
+      });
       if (failedSetups.length > 0) {
         logger.error(`Exam ${examId}: setup failed for question(s) ${failedSetups.join(', ')}`);
         await redisClient.persistExamStatus(examId, 'PREPARATION_FAILED');
@@ -337,7 +353,7 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
     logger.info(`Number of questions to evaluate: ${questions.length}`);
     
     // Process each question
-    for (const question of questions) {
+    await forEachByServer(questions, examConfig, async (question, target) => {
       logger.info(`Evaluating question ${question.id}`);
       const questionResult = {
         id: question.id,
@@ -352,9 +368,6 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
       logger.info(`Namespace: ${question.namespace}`);
       logger.info(`Question: ${question.question}`);
       logger.info(`Concepts: ${question.concepts ? question.concepts.join(', ') : 'None'}`);
-      // Resolve which server + cluster this question is evaluated on
-      // (defaults to the jumphost with the shared kubeconfig for single-server labs).
-      const target = resolveTarget(question, examConfig);
       logger.info(`Question ${question.id} evaluated on server '${target.host || 'jumphost'}'${target.cluster ? ` (cluster ${target.cluster})` : ''}`);
 
       // Process verification steps for the question
@@ -428,20 +441,21 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
         }
       }
 
-      console.log("################ question" + question.id + "done")
       // Add the question result to the evaluation results
       evaluationResults.push(questionResult);
-    }
+    });
+    evaluationResults.sort((a, b) => Number(a.id) - Number(b.id));
 
     // Calculate percentage score
     const percentageScore = totalPossibleScore > 0 ? 
       Math.round((totalScore / totalPossibleScore) * 100) : 0;
 
-    // Assign rank based on percentage score
+    // lowScore is the pass mark of the lab (real exams: CKA/CKAD 66%, CKS 67%); below it the rank is "low"
+    const passMark = examConfig.lowScore || 66;
     let rank = 'low';
-    if (percentageScore >= 80) {
+    if (percentageScore >= Math.max(80, passMark)) {
       rank = 'high';
-    } else if (percentageScore >= 60) {
+    } else if (percentageScore >= passMark) {
       rank = 'medium';
     }
 
@@ -452,6 +466,7 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
       totalScore,
       totalPossibleScore,
       percentageScore,
+      passMark,
       rank,
       evaluationResults,
       completedAt: new Date().toISOString()

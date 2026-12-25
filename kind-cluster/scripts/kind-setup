@@ -31,7 +31,6 @@ CNI=${5:-default}
 API_PORT=$((6443 + INDEX))
 KUBECONFIG_FILE=/home/candidate/.kube/kubeconfig
 PER_CLUSTER_FILE=/home/candidate/.kube/kubeconfig-$CLUSTER_NAME
-ETCD_TOOLS_VERSION=v3.6.6
 
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 log() { echo "$(ts) | [kind:$CLUSTER_NAME] $*"; }
@@ -85,21 +84,19 @@ CONFIG=/tmp/kind-$CLUSTER_NAME.yaml
 
 log "Creating kind cluster: image=$IMAGE workers=$NUM_WORKERS api=k8s-api-server:$API_PORT cni=$CNI"
 
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
-  log "Cluster already exists, skipping create"
-else
-  # Pull first (with retries) so a slow registry does not fail the create
-  n=0
-  until docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE" >/dev/null; do
-    n=$((n+1)); [ "$n" -ge 5 ] && { log "ERROR: cannot pull $IMAGE"; exit 1; }
-    log "Pull of $IMAGE failed, retrying ($n)..."; sleep 5
-  done
-  # --kubeconfig: keep kind away from ~/.kube/config (the shared kube-config volume);
-  # the per-cluster and merged files are written explicitly below.
-  if ! kind create cluster --config "$CONFIG" --image "$IMAGE" --retain=false --kubeconfig "/tmp/kind-$CLUSTER_NAME.kubeconfig"; then
-    log "ERROR: kind create cluster failed"
-    exit 1
-  fi
+# Pull first (with retries) so a slow registry does not fail the create
+n=0
+until docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE" >/dev/null; do
+  n=$((n+1)); [ "$n" -ge 5 ] && { log "ERROR: cannot pull $IMAGE"; exit 1; }
+  log "Pull of $IMAGE failed, retrying ($n)..."; sleep 5
+done
+# An exam starts on a new cluster: remove nodes a failed cleanup left behind
+kind delete cluster --name "$CLUSTER_NAME" --kubeconfig "/tmp/kind-$CLUSTER_NAME.kubeconfig" >/dev/null 2>&1
+# --kubeconfig: keep kind away from ~/.kube/config (the shared kube-config volume);
+# the per-cluster and merged files are written explicitly below.
+if ! kind create cluster --config "$CONFIG" --image "$IMAGE" --retain=false --kubeconfig "/tmp/kind-$CLUSTER_NAME.kubeconfig"; then
+  log "ERROR: kind create cluster failed"
+  exit 1
 fi
 
 # -------------------------------------------------------------------------------
@@ -113,30 +110,35 @@ fix_server() {
 }
 kind get kubeconfig --name "$CLUSTER_NAME" > "$PER_CLUSTER_FILE"
 fix_server "$PER_CLUSTER_FILE"
-kind export kubeconfig --name "$CLUSTER_NAME" --kubeconfig "$KUBECONFIG_FILE" >/dev/null 2>&1
-fix_server "$KUBECONFIG_FILE"
-chmod 644 "$PER_CLUSTER_FILE" "$KUBECONFIG_FILE" 2>/dev/null
+# flock: clusters are created side by side and share the merged file
+(
+  flock 9
+  kind export kubeconfig --name "$CLUSTER_NAME" --kubeconfig "$KUBECONFIG_FILE" >/dev/null 2>&1
+  fix_server "$KUBECONFIG_FILE"
+  chmod 644 "$PER_CLUSTER_FILE" "$KUBECONFIG_FILE" 2>/dev/null
+) 9>/tmp/kubeconfig.lock
 log "Kubeconfig written: $PER_CLUSTER_FILE (context kind-$CLUSTER_NAME)"
 
 # -------------------------------------------------------------------------------
 # Make every node feel like an exam node: editors, sudo, kubectl for root on the
 # control plane, etcdctl/etcdutl, crictl already present. Done in parallel.
 # -------------------------------------------------------------------------------
-# Docker Hub pull-through cache (compose service registry-cache), by IP: kind nodes
-# may not resolve compose names. Empty: nodes pull from Docker Hub directly.
+# Pull-through caches (compose services registry-cache and registry-cache-k8s), by IP: kind
+# nodes may not resolve compose names. Empty: nodes pull from the registry directly.
 CACHE_IP=$(getent hosts registry-cache 2>/dev/null | awk '{print $1; exit}')
+K8S_CACHE_IP=$(getent hosts registry-cache-k8s 2>/dev/null | awk '{print $1; exit}')
 
 provision_node() {
   node="$1"
-  docker exec -i "$node" bash -s "$ETCD_TOOLS_VERSION" "$CACHE_IP" <<'NODE_EOF'
-ETCD_V="$1"
-CACHE_IP="$2"
-# docker.io through registry-cache; containerd falls back to Docker Hub when the cache fails
-if [ -n "$CACHE_IP" ]; then
-  mkdir -p /etc/containerd/certs.d/docker.io
-  printf 'server = "https://registry-1.docker.io"\n\n[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' \
-    "$CACHE_IP" > /etc/containerd/certs.d/docker.io/hosts.toml
-fi
+  docker exec -i "$node" bash -s "$CACHE_IP" "$K8S_CACHE_IP" <<'NODE_EOF'
+# mirror REGISTRY UPSTREAM CACHE_IP: containerd falls back to UPSTREAM when the cache fails
+mirror() {
+  [ -n "$3" ] || return 0
+  mkdir -p "/etc/containerd/certs.d/$1"
+  printf 'server = "%s"\n\n[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$2" "$3" > "/etc/containerd/certs.d/$1/hosts.toml"
+}
+mirror docker.io https://registry-1.docker.io "$1"
+mirror registry.k8s.io https://registry.k8s.io "$2"
 export DEBIAN_FRONTEND=noninteractive
 for i in 1 2 3; do
   apt-get update -qq </dev/null >/dev/null 2>&1 && \
@@ -166,6 +168,7 @@ cat > /root/.bashrc <<'RC'
 [ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
 [ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
 export TERM=xterm EDITOR=vim
+umask 022 # docker exec starts with 0000
 [ -f /etc/kubernetes/admin.conf ] && export KUBECONFIG=/etc/kubernetes/admin.conf
 command -v kubectl >/dev/null && source <(kubectl completion bash) && alias k=kubectl && complete -o default -F __start_kubectl k
 PS1='\[\e[31m\]root@\h\[\e[0m\]:\w# '
@@ -173,25 +176,16 @@ RC
 cp /root/.bashrc /root/.bash_profile
 if [ -f /etc/kubernetes/admin.conf ]; then
   mkdir -p /root/.kube && cp /etc/kubernetes/admin.conf /root/.kube/config
-  ARCH=$(dpkg --print-architecture)
-  if ! command -v etcdctl >/dev/null 2>&1; then
-    for i in 1 2 3; do
-      curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_V}/etcd-${ETCD_V}-linux-${ARCH}.tar.gz" -o /tmp/etcd.tgz && break
-      sleep 5
-    done
-    tar xzf /tmp/etcd.tgz -C /tmp && cp /tmp/etcd-${ETCD_V}-linux-${ARCH}/etcdctl /tmp/etcd-${ETCD_V}-linux-${ARCH}/etcdutl /usr/local/bin/ \
-      && rm -rf /tmp/etcd.tgz /tmp/etcd-${ETCD_V}-linux-${ARCH}
-  fi
-fi
-# etcd backup/restore tasks need it; a READY exam without it is broken
-if [ -f /etc/kubernetes/admin.conf ] && ! command -v etcdctl >/dev/null 2>&1; then
-  echo "ERROR: etcdctl could not be installed on $(hostname)"; exit 1
 fi
 echo "provisioned $(hostname)"
 NODE_EOF
 }
 
 pids=""
+# etcdctl and etcdutl for the control plane, baked into this image
+for t in etcdctl etcdutl; do
+  docker cp "/opt/ckx-addons/$t" "$CLUSTER_NAME-control-plane:/usr/local/bin/$t" >/dev/null || { log "ERROR: cannot copy $t"; exit 1; }
+done
 for node in $(kind get nodes --name "$CLUSTER_NAME"); do
   provision_node "$node" &
   pids="$pids $!"

@@ -19,7 +19,7 @@ This guide provides instructions for deploying the CK-X Simulator on different o
 - **Minimum** is enough for the full stack and the standard single-cluster labs
   (CKAD / CKA / CKS / Docker / Helm).
 - **Recommended** is for the multi-cluster exams (the CKAD and CKA multi-cluster
-  labs start 2–3 k3d clusters at once), which need the extra RAM and CPU headroom.
+  labs start 2–3 Kubernetes clusters at once), which need the extra RAM and CPU headroom.
 
 ## Install (build from source)
 

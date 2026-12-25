@@ -33,6 +33,7 @@ services:
   # Web Application (not directly exposed to users)
   webapp:
     image: nishanb/ck-x-simulator-webapp:latest
+    init: true # PID 1 of the image ignores SIGTERM: without this every stop waits 10 s for SIGKILL
     build:
       context: ./app
     expose:
@@ -191,6 +192,7 @@ services:
   # socket and only ever recreates the services listed in RESET_SERVICES.
   resetter:
     image: ck-x-simulator-resetter:latest
+    init: true
     pull_policy: build
     build:
       context: ./resetter
@@ -237,6 +239,7 @@ services:
   # KIND Kubernetes Cluster
   k8s-api-server: # Service name that will be used for DNS resolution
     image: nishanb/ck-x-simulator-cluster:latest
+    init: true
     build:
       context: ./kind-cluster
     container_name: kind-cluster
@@ -306,9 +309,24 @@ services:
     networks:
       - ckx-network
 
+  # The same for registry.k8s.io (ingress-nginx, metrics-server, ...)
+  registry-cache-k8s:
+    image: registry:2
+    hostname: registry-cache-k8s
+    environment:
+      - REGISTRY_PROXY_REMOTEURL=https://registry.k8s.io
+    expose:
+      - "5000"
+    volumes:
+      - registry-cache-k8s:/var/lib/registry
+    restart: unless-stopped
+    networks:
+      - ckx-network
+
   # Facilitator Service
   facilitator:
     image: nishanb/ck-x-simulator-facilitator:latest
+    init: true
     build:
       context: ./facilitator
       dockerfile: Dockerfile
@@ -356,3 +374,4 @@ volumes:
   kube-config: # Shared volume for Kubernetes configuration
   exam-assets: # Shared volume so every exam server sees the unpacked setup/validation scripts
   registry-cache: # Docker Hub images cached by registry-cache, kept across restarts
+  registry-cache-k8s: # registry.k8s.io images cached by registry-cache-k8s

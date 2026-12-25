@@ -127,64 +127,9 @@ print_success "All Docker images built successfully"
 
 print_header "DOCKER COMPOSE DEPLOYMENT"
 
-print_progress "Starting Docker Compose services..."
-docker compose up -d --remove-orphans
+print_progress "Starting Docker Compose services and waiting until they are healthy..."
+docker compose up -d --remove-orphans --wait
 print_success "All services started successfully"
-
-# ===============================================================================
-# SERVICE AVAILABILITY CHECK
-# ===============================================================================
-
-print_header "SERVICE AVAILABILITY CHECK"
-
-print_progress "${CLOCK} Waiting for services to be ready..."
-sleep 15 # Give some time for services to start
-
-# Check if the VNC service is running
-if docker compose ps remote-desktop | grep "Up"; then
-  print_success "VNC service is running"
-else
-  print_warning "VNC service may not be running properly"
-fi
-
-# Check if the webapp service is running
-if docker compose ps webapp | grep "Up"; then
-  print_success "Webapp service is running"
-else
-  print_warning "Webapp service may not be running properly"
-fi
-
-# Check if the Nginx service is running
-if docker compose ps nginx | grep "Up"; then
-  print_success "Nginx service is running"
-else
-  print_warning "Nginx service may not be running properly"
-fi
-
-# Check if the jumphost service is running
-if docker compose ps jumphost | grep "Up"; then
-  print_success "Jump host service is running"
-else
-  print_warning "Jump host service may not be running properly"
-fi
-
-# Check if the Kubernetes cluster service is running
-if docker compose ps k8s-api-server | grep "Up"; then
-  print_success "Kubernetes cluster is running"
-  
-  # Wait for the KIND cluster to be fully ready
-  print_progress "${CLOCK} Waiting for Kubernetes cluster to be fully initialized..."
-  sleep 30
-  
-  # Check if cluster is accessible
-  if docker compose exec k8s-api-server kind get clusters | grep "kind-cluster"; then
-    print_success "KIND cluster is operational and accessible"
-  else
-    print_warning "KIND cluster may still be initializing"
-  fi
-else
-  print_warning "Kubernetes cluster may not be running properly"
-fi
 
 # ===============================================================================
 # DEPLOYMENT SUMMARY

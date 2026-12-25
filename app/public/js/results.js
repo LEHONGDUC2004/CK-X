@@ -371,9 +371,9 @@ document.addEventListener('DOMContentLoaded', function() {
         totalScoreElement.textContent = results.totalScore;
         totalPossibleScoreElement.textContent = results.totalPossibleScore;
         
-        // Update rank
-        rankTextElement.textContent = results.rank === 'high' ? 'High Score' : 
-                                    results.rank === 'medium' ? 'Medium Score' : 'Low Score';
+        // Pass or fail against the pass mark of the real exam (older results do not carry it)
+        rankTextElement.textContent = `${results.percentageScore}%` + (results.passMark
+            ? ` · ${results.percentageScore >= results.passMark ? 'Passed' : 'Not passed'} (pass mark ${results.passMark}%)` : '');
         
         // Apply rank class
         rankBadgeElement.className = 'rank-badge';

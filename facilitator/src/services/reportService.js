@@ -94,7 +94,7 @@ function renderReport({ examId, examInfo = {}, result, questions = [], answers =
   const out = [`# Exam report: ${examInfo.name || cfg.lab || 'exam'}${cfg.lab ? ` (${cfg.lab})` : ''}`, ''];
 
   out.push(result
-    ? `**Score: ${result.totalScore} / ${result.totalPossibleScore} (${result.percentageScore}%)**`
+    ? `**Score: ${result.totalScore} / ${result.totalPossibleScore} (${result.percentageScore}%)**${result.passMark ? `, pass mark ${result.passMark}%` : ''}`
     : '**Not graded**: the session was terminated without End Exam, so there is no score.', '');
   out.push(`- Exam ID: \`${examId}\``);
   if (events.examStartTime) out.push(`- Started: ${fmtTime(events.examStartTime)}`);

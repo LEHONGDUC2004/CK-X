@@ -42,38 +42,8 @@ if [ "$PROVIDER" = "kind" ]; then
     exec /usr/local/bin/kind-setup "$NUM_WORKERS" "$CLUSTER_NAME" "$INDEX" "$K8S_VERSION" "$CNI_MODE"
 fi
 
-# Check if k3d is installed, if not install it
-if ! command -v k3d &> /dev/null; then
-    echo "$(date '+%Y-%m-%d %H:%M:%S') | k3d not found. Attempting installation..."
-
-    # Retry k3d installation
-    INSTALL_ATTEMPTS=0
-    while [ $INSTALL_ATTEMPTS -lt 99999 ]; do
-        INSTALL_ATTEMPTS=$((INSTALL_ATTEMPTS+1))
-        echo "$(date '+%Y-%m-%d %H:%M:%S') | Installation attempt $INSTALL_ATTEMPTS"
-
-        # Use the same installation method as in entrypoint.sh
-        TAG=v5.8.3 bash /usr/local/bin/k3d-install.sh
-
-        # Check if installation was successful
-        if command -v k3d &> /dev/null; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') | k3d successfully installed"
-            break
-        else
-            echo "$(date '+%Y-%m-%d %H:%M:%S') | k3d installation failed. Retrying in 10 seconds..."
-            sleep 10
-        fi
-    done
-
-    # If k3d still not installed, exit with error
-    if ! command -v k3d &> /dev/null; then
-        echo "$(date '+%Y-%m-%d %H:%M:%S') | ERROR: Failed to install k3d"
-        exit 1
-    fi
-fi
-
 # Generate K3d config for this cluster
-cat <<EOF > /tmp/k3d-config.yaml
+cat <<EOF > /tmp/k3d-config-$CLUSTER_NAME.yaml
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
@@ -133,7 +103,7 @@ if [ -n "$CACHE_IP" ]; then
     echo "$(date '+%Y-%m-%d %H:%M:%S') | Registry mirror: docker.io -> registry-cache ($CACHE_IP:5000)"
 fi
 if [ -n "$MIRRORS" ]; then
-    cat <<EOF >> /tmp/k3d-config.yaml
+    cat <<EOF >> /tmp/k3d-config-$CLUSTER_NAME.yaml
 registries:
   config: |
     mirrors:$MIRRORS
@@ -149,7 +119,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') | └── Nodes:  $((NUM_WORKERS + 1)) (1 s
 if k3d cluster list | grep -q "^$CLUSTER_NAME "; then
     echo "$(date '+%Y-%m-%d %H:%M:%S') | Cluster '$CLUSTER_NAME' already exists, skipping create"
 else
-    if ! k3d cluster create --config /tmp/k3d-config.yaml; then
+    if ! k3d cluster create --config /tmp/k3d-config-$CLUSTER_NAME.yaml; then
         echo "$(date '+%Y-%m-%d %H:%M:%S') | ERROR: creating k3d cluster '$CLUSTER_NAME' failed (see the k3d messages above)"
         exit 1
     fi
@@ -176,11 +146,14 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') | ✅ K3d cluster '$CLUSTER_NAME' is up and r
 #   for a single cluster this is identical to the previous behaviour.
 # ===============================================================================
 mkdir -p /home/candidate/.kube
-k3d kubeconfig get --all > "$KUBECONFIG_FILE"
-
-# Point every server URL at the shared service name (keep each cluster's port)
-sed -i 's|server: https://127\.0\.0\.1:\([0-9]*\)|server: https://k8s-api-server:\1|' "$KUBECONFIG_FILE"
-sed -i 's|server: https://0\.0\.0\.0:\([0-9]*\)|server: https://k8s-api-server:\1|' "$KUBECONFIG_FILE"
+# flock: clusters are created side by side and share this file
+(
+  flock 9
+  k3d kubeconfig get --all > "$KUBECONFIG_FILE"
+  # Point every server URL at the shared service name (keep each cluster's port)
+  sed -i 's|server: https://127\.0\.0\.1:\([0-9]*\)|server: https://k8s-api-server:\1|' "$KUBECONFIG_FILE"
+  sed -i 's|server: https://0\.0\.0\.0:\([0-9]*\)|server: https://k8s-api-server:\1|' "$KUBECONFIG_FILE"
+) 9>/tmp/kubeconfig.lock
 
 # ===============================================================================
 #   Write this cluster's DEDICATED kubeconfig (single context, already selected

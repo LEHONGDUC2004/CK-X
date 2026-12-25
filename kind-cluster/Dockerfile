@@ -41,8 +41,15 @@ RUN mkdir -p /opt/ckx-addons \
     && curl -fsSLo /opt/ckx-addons/ingress-nginx.yaml "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSION}/deploy/static/provider/baremetal/deploy.yaml" \
     && curl -fsSLo /opt/ckx-addons/metrics-server.yaml "https://github.com/kubernetes-sigs/metrics-server/releases/download/${METRICS_SERVER_VERSION}/components.yaml"
 
+# etcdctl/etcdutl for the control-plane nodes, and k3d for the single-server labs: baked in,
+# so neither a container start nor a lab start downloads them.
+ARG ETCD_VERSION=v3.6.6
+RUN curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-${TARGETARCH:-amd64}.tar.gz" \
+      | tar -xz -C /opt/ckx-addons --strip-components=1 "etcd-${ETCD_VERSION}-linux-${TARGETARCH:-amd64}/etcdctl" "etcd-${ETCD_VERSION}-linux-${TARGETARCH:-amd64}/etcdutl"
+
 RUN apk add --no-cache openssh-server
-RUN apk add bash 
+RUN apk add bash
+RUN TAG=v5.8.3 bash /usr/local/bin/k3d-install.sh && k3d version
 RUN apk add openssh-server-pam
 
 RUN ssh-keygen -A

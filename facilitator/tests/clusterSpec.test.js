@@ -17,7 +17,7 @@ test('legacy k3d spec is unchanged', () => {
 test('kind spec: name:workers:server:provider:version:cni', () => {
   // String the shell side was verified against end to end
   assert.strictEqual(buildClusterSpec(cka004),
-    'cluster1:2:ckad9999:kind:v1.35.8:default,cluster2:1:ckad9988:kind:v1.35.8:default,cluster3:1:ckad9977:kind:v1.35.8:none');
+    'cluster1:2:ckad9999:kind:v1.37.0:default,cluster2:1:ckad9988:kind:v1.37.0:default,cluster3:1:ckad9977:kind:v1.37.0:none');
   assert.strictEqual(buildClusterSpec({ clusters: [{ name: 'c1', provider: 'kind' }] }), 'c1:0:ckad9999:kind:-:default');
 });
 

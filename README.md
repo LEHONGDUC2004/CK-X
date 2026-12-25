@@ -126,7 +126,7 @@ While a session is still open, the same report is at `http://localhost:30080/fac
 | Free disk | 20 GB   | 40 GB       |
 
 - **Minimum** runs the full stack and the standard single-cluster labs (CKAD / CKA / CKS / Docker / Helm).
-- **Recommended** is for the multi-cluster exams: the CKAD and CKA multi-cluster labs start **2–3 k3d clusters at once** (each such exam declares its clusters/servers in its `config.json`), so they need the extra RAM and CPU headroom.
+- **Recommended** is for the multi-cluster exams: the CKAD and CKA multi-cluster labs start **2–3 Kubernetes clusters at once** (each such exam declares its clusters/servers in its `config.json`), so they need the extra RAM and CPU headroom.
 - Also needs outbound internet access (to pull images/charts) and host port `30080` free.
 
 ### Detailed deployment

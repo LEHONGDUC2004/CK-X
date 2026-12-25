@@ -10,7 +10,8 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') | Executing container startup script..."
 
 # Execute current entrypoint script
 if [ -f /usr/local/bin/startup.sh ]; then
-    sh /usr/local/bin/startup.sh &
+    # Docker's own pulls (node images, the docker labs) go through the cache; Docker Hub is the fallback
+    sh /usr/local/bin/startup.sh --registry-mirror=http://registry-cache:5000 &
 else
     echo "$(date '+%Y-%m-%d %H:%M:%S') | [INFO] Default startup script not found at /usr/local/bin/startup.sh"
 fi
@@ -40,11 +41,6 @@ adduser -S -D -H -s /sbin/nologin -G sshd sshd
 #start ssh service
 /usr/sbin/sshd -D &
 
-#install k3d
-echo "$(date '+%Y-%m-%d %H:%M:%S') | [INFO] Installing k3d"
-TAG=v5.8.3 bash /usr/local/bin/k3d-install.sh
-
-sleep 10
 touch /ready
 
 # Keep container running
