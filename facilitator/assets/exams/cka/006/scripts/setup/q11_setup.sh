@@ -12,7 +12,7 @@ spec:
   template:
     metadata: {labels: {app: collector}}
     spec:
-      nodeSelector: {kubernetes.io/hostname: cluster2-worker}
+      nodeSelector: {kubernetes.io/hostname: cluster1-worker}
       volumes: [{name: out, hostPath: {path: /var/lib/collector, type: DirectoryOrCreate}}]
       containers:
       - name: collector

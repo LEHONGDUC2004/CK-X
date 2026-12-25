@@ -1,79 +1,41 @@
 #!/bin/bash
-# Setup for Question 1: Network Policies for Backend Services
-
-# Create namespace if it doesn't exist
-kubectl create namespace network-security 2>/dev/null || true
-
-# Create sample pods to demonstrate the need for the network policy
-# Create a frontend pod
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: frontend
-  namespace: network-security
-  labels:
-    app: frontend
+# Q1: api pods in team-a open to everyone (allow-all policy); namespaces for the allowed / blocked sources.
+for n in team-a frontend-ns other; do kubectl delete namespace $n --ignore-not-found --wait=true >/dev/null 2>&1; done
+kubectl create namespace team-a >/dev/null
+kubectl create namespace frontend-ns >/dev/null
+kubectl label namespace frontend-ns team=frontend >/dev/null
+kubectl create namespace other >/dev/null
+kubectl label namespace other team=other >/dev/null
+for n in team-a frontend-ns other; do for _ in $(seq 1 30); do kubectl -n $n get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done; done
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api, namespace: team-a}
 spec:
-  containers:
-  - name: nginx
-    image: nginx
-    ports:
-    - containerPort: 80
-EOF
-
-# Create a backend pod
-kubectl apply -f - <<EOF
+  replicas: 1
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api, role: api}}
+    spec:
+      containers:
+      - name: api
+        image: busybox:1.37
+        command: ["sh", "-c", "mkdir -p /www; echo api-ok > /www/index.html; httpd -p 9090 -h /www; exec httpd -f -p 8080 -h /www"]
+---
 apiVersion: v1
-kind: Pod
-metadata:
-  name: backend
-  namespace: network-security
-  labels:
-    app: backend
+kind: Service
+metadata: {name: api, namespace: team-a}
 spec:
-  containers:
-  - name: nginx
-    image: nginx
-    ports:
-    - containerPort: 8080
-EOF
-
-# Create a database pod
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: database
-  namespace: network-security
-  labels:
-    app: database
+  selector: {app: api}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-all, namespace: team-a}
 spec:
-  containers:
-  - name: postgres
-    image: postgres:13
-    env:
-    - name: POSTGRES_PASSWORD
-      value: "password"
-    ports:
-    - containerPort: 5432
-EOF
-
-# Create a test pod
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: test-pod
-  namespace: network-security
-  labels:
-    app: test
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-EOF
-
-echo "Setup completed for Question 1"
-exit 0 
+  podSelector: {matchLabels: {role: api}}
+  policyTypes: [Ingress]
+  ingress: [{}]
+YAML
+kubectl -n team-a rollout status deploy/api --timeout=120s >/dev/null 2>&1
+exit 0

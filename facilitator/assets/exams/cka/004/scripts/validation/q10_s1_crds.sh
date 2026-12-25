@@ -8,4 +8,4 @@ for c in certificaterequests.cert-manager.io certificates.cert-manager.io challe
   grep -q "$c" "$f" || fail "$c not listed"
 done
 grep -E '\.(gateway\.networking\.k8s\.io|argoproj\.io)' "$f" && fail "contains non cert-manager CRDs"
-grep -qE 'cert-manager\.io +[0-9]{4}-[0-9]{2}-[0-9]{2}T' "$f" && ok "default format, cert-manager only" || fail "not kubectl default output (NAME / CREATED AT columns)"
+grep -qE 'cert-manager\.io +(.* )?[0-9]{4}-[0-9]{2}-[0-9]{2}T' "$f" && ok "default format, cert-manager only" || fail "not kubectl default output (NAME ... CREATED AT columns)"

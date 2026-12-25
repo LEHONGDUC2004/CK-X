@@ -1,53 +1,28 @@
 #!/bin/bash
 # Validate script for Question 12, Step 3: Check if report contains all required details
 
-# Check if the report file exists
-if [ ! -f /tmp/exam/q12/image-report.txt ]; then
-  echo "❌ Image report file does not exist at /tmp/exam/q12/image-report.txt"
+F=/tmp/exam/q12/image-report.txt
+if [ ! -f "$F" ]; then
+  echo "❌ Image report file does not exist at $F"
   exit 1
 fi
 
-# Initialize a score
-score=0
-total_checks=4
-
-# Check for layers information
-if grep -i "layers\|layer" /tmp/exam/q12/image-report.txt > /dev/null; then
-  echo "✅ Report contains information about layers"
-  ((score++))
-else
-  echo "❌ Report is missing information about the number of layers"
+layers=$(docker image inspect -f '{{len .RootFS.Layers}}' webapp:latest 2>/dev/null)
+if [ -z "$layers" ]; then
+  echo "❌ Image webapp:latest not found"
+  exit 1
 fi
 
-# Check for ports information
-if grep -i "port\|expose" /tmp/exam/q12/image-report.txt > /dev/null; then
-  echo "✅ Report contains information about exposed ports"
-  ((score++))
-else
-  echo "❌ Report is missing information about exposed ports"
-fi
+missing=""
+grep -i -A1 'layer' "$F" | grep -qw -- "$layers" || missing="$missing number-of-layers"
+grep -qw '3000' "$F" || missing="$missing exposed-port"
+grep -Eq 'NODE_ENV[^[:alnum:]]{1,6}production' "$F" || missing="$missing environment"
+grep -Eq 'index\.js|docker-entrypoint\.sh' "$F" || missing="$missing entrypoint"
 
-# Check for environment variables
-if grep -i "environment\|env" /tmp/exam/q12/image-report.txt > /dev/null; then
-  echo "✅ Report contains information about environment variables"
-  ((score++))
-else
-  echo "❌ Report is missing information about environment variables"
-fi
-
-# Check for entrypoint
-if grep -i "entrypoint\|cmd\|command" /tmp/exam/q12/image-report.txt > /dev/null; then
-  echo "✅ Report contains information about entrypoint/command"
-  ((score++))
-else
-  echo "❌ Report is missing information about entrypoint/command"
-fi
-
-# Check overall score (require at least 3 of 4 checks to pass)
-if [ $score -ge 3 ]; then
-  echo "✅ Report contains most of the required information ($score/$total_checks checks passed)"
+if [ -z "$missing" ]; then
+  echo "✅ Report contains layers, port, environment and entrypoint of the image"
   exit 0
 else
-  echo "❌ Report is missing too much required information (only $score/$total_checks checks passed)"
+  echo "❌ Report is missing or has wrong values for:$missing"
   exit 1
-fi 
+fi

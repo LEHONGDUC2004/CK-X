@@ -7,6 +7,12 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
+# a retagged base image is small too
+if [ "$(docker image inspect -f '{{len .Config.Entrypoint}}' multi-stage:latest)" -eq 0 ]; then
+  echo "❌ Image 'multi-stage:latest' has no ENTRYPOINT"
+  exit 1
+fi
+
 # Size in bytes, compared with integer math (the jumphost has no bc)
 image_size=$(docker image inspect multi-stage:latest --format='{{.Size}}')
 image_size_mb=$(awk -v s="${image_size:-0}" 'BEGIN { printf "%.2f", s / 1048576 }')

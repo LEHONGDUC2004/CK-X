@@ -34,6 +34,12 @@ rollout_ok() {
     return 1
 }
 
+# True when the containers (JSON array on stdin) are exactly the one of /opt/course/2/job.yaml.
+report_container() {
+    jq -e '[.[]? | {name, image, run: ((.command // []) + (.args // []))}] ==
+      [{name: "report", image: "busybox:1.36", run: ["sh", "-c", "echo report generated at $(date)"]}]' >/dev/null
+}
+
 pod_ready() { kubectl wait --for=condition=Ready "pod/$1" -n "$2" --timeout=60s >/dev/null 2>&1; }
 
 # Names of the Deployment's pods that are not being deleted (selector taken from the Deployment).

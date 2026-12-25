@@ -31,7 +31,7 @@
       "id": "2",
       "namespace": "team2",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nNamespace `team2` has a ResourceQuota `compute`. Deployment `burst` in that namespace should run `3` Pods but has none.\n\n1. Write the reason why no Pod is created, as the ReplicaSet of `burst` reports it in its events, to `/opt/course/2/reason.txt`\n2. Without changing the ResourceQuota or the Deployment, make sure that every new Pod in `team2` gets a memory limit of `128Mi` and a memory request of `64Mi` when it does not set them. `burst` must then run its `3` Pods.",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `team2` has a ResourceQuota `compute`. Deployment `burst` in that namespace should run `3` Pods but has none.\n\n1. Write the error message that keeps the Pods from being created to `/opt/course/2/reason.txt`\n2. Without changing the ResourceQuota or the containers of the Deployment, make sure that every new Pod in `team2` gets a memory limit of `128Mi` and a memory request of `64Mi` when it does not set them. `burst` must then run its `3` Pods.",
       "concepts": [
         "resource-quotas",
         "limit-ranges",
@@ -58,7 +58,7 @@
       "id": "3",
       "namespace": "topo3",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\n1. Create a StorageClass `worker1-only` with provisioner `rancher.io/local-path`, volume binding mode `WaitForFirstConsumer`, whose volumes can only be created on node `cluster1-worker` (use the topology label `kubernetes.io/hostname`)\n2. In namespace `topo3`, create a PVC `pinned` (`32Mi`, `ReadWriteOnce`, StorageClass `worker1-only`) and a Pod `pinned` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) that mounts it at `/data`. Do not set a node selector or node affinity on the Pod.",
+      "question": "Use: `ssh ckad9999`\n\n1. Create a StorageClass `worker1-only` with provisioner `rancher.io/local-path`, volume binding mode `WaitForFirstConsumer`, whose volumes can only be created on node `cluster1-worker`\n2. In namespace `topo3`, create a PVC `pinned` (`32Mi`, `ReadWriteOnce`, StorageClass `worker1-only`) and a Pod `pinned` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) that mounts it at `/data`. Do not set a node selector or node affinity on the Pod.",
       "concepts": [
         "storageclasses",
         "topology"
@@ -84,7 +84,7 @@
       "id": "4",
       "namespace": "gw4",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `gw4` has the Service `web` (port `80`) and the TLS Secret `web-tls`.\n\n1. Create a Gateway `edge` in namespace `gw4` (GatewayClass `nginx`) for hostname `secure.example.com` with two listeners: `http` (HTTP, port `80`) and `https` (HTTPS, port `443`, terminating TLS with Secret `web-tls`)\n2. Create an HTTPRoute `redirect` attached only to listener `http` that redirects every request to `https` with status code `301`\n3. Create an HTTPRoute `app` attached only to listener `https` that sends every request to Service `web` port `80`",
+      "question": "Use: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `gw4` has the Service `web` (port `80`) and the TLS Secret `web-tls`.\n\n1. Create a Gateway `edge` in namespace `gw4` (GatewayClass `nginx`) for hostname `secure.example.com` with two listeners: `http` (HTTP, port `80`) and `https` (HTTPS, port `443`, terminating TLS with Secret `web-tls`)\n2. Create an HTTPRoute `redirect` attached only to listener `http` that redirects every request to `https` with status code `301`\n3. Create an HTTPRoute `app` attached only to listener `https` that sends every request to Service `web` port `80`\n\nNo Gateway controller runs in this cluster, so the objects do not report a status and traffic cannot be tested.",
       "concepts": [
         "gateway-api",
         "tls",
@@ -133,7 +133,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "crawler still reaches other Pods and DNS",
+          "description": "crawler still reaches other IPs and DNS",
           "verificationScriptFile": "q5_s1_allowed.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -203,7 +203,7 @@
       "id": "8",
       "namespace": "shop8",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nService `shop` in namespace `shop8` (type `NodePort`, node port `30500`) should answer `shop-ok` on every node of cluster1. It does not.\n\nFind and fix all problems. Keep the Service type, the node port and the readiness probe of the Pods.",
+      "question": "Use: `ssh ckad9999`\n\nService `shop` in namespace `shop8` (type `NodePort`, node port `30500`) should answer `shop-ok` on every node of cluster1. It does not.\n\nFind and fix all problems. Keep the Service type and the node port. The Pods must keep an HTTP readiness probe. Do not change the application or its configuration.",
       "concepts": [
         "troubleshooting",
         "services",
@@ -245,7 +245,7 @@
       "id": "9",
       "namespace": "reports9",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nDeployment `reports` in namespace `reports9` should run `2` Pods. None of them runs.\n\nFind and fix all problems. The Pods must keep the PriorityClass name they ask for, and the image `nginx:1.25-alpine`.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `reports` in namespace `reports9` should run `2` Pods. None of them runs.\n\nFind and fix all problems. Do not change the priority the Pods ask for. The application is nginx `1.25`, in the Alpine variant.",
       "concepts": [
         "troubleshooting",
         "priorityclass",
@@ -312,7 +312,7 @@
       "id": "11",
       "namespace": "prod11",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nNamespace `prod11` will be deleted soon, but the data of its PersistentVolumeClaims must survive.\n\nChange the reclaim policy of every PersistentVolume that is bound to a claim in namespace `prod11` to `Retain`. Do not change any other PersistentVolume.",
+      "question": "Use: `ssh ckad9988`\n\nNamespace `prod11` will be deleted soon.\n\nMake sure that the data of all its PersistentVolumeClaims survives the deletion. Do not delete anything yourself, and do not change the PersistentVolumes of other namespaces.",
       "concepts": [
         "persistent-volumes",
         "reclaim-policy"
@@ -389,7 +389,7 @@
       "id": "14",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nNo Pod of cluster2 can resolve any name. Find and fix all problems.\n\nDo not delete NetworkPolicies, change them if needed.",
+      "question": "Use: `ssh ckad9988`\n\nNo Pod of cluster2 can resolve any name. Find and fix all problems.\n\nDo not delete existing objects to work around a problem.",
       "concepts": [
         "troubleshooting",
         "coredns",
@@ -428,25 +428,26 @@
     },
     {
       "id": "15",
-      "namespace": "kube-system",
-      "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn `cluster3-control-plane`:\n\n1. Save a snapshot of etcd to `/opt/cka/c3-snapshot.db`\n2. Write the member list of etcd in table format to `/opt/cka/members.txt`\n\nThe API server of cluster3 may not respond while you do this; etcd does.",
+      "namespace": "metrics15",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`\n\nSince the last upgrade of the Helm release `exporter` in namespace `metrics15`, its Pods are not updated any more.\n\n1. Use Helm to bring the release back to the state it had before that upgrade\n2. Then set the chart value `config.interval` to `15s` in the release. All other values must stay as they were before the failed upgrade. The chart is in `/opt/course/15/exporter`; do not change it.",
       "concepts": [
-        "etcd",
-        "backup"
+        "helm",
+        "rollback",
+        "values"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "A new valid snapshot is at /opt/cka/c3-snapshot.db",
-          "verificationScriptFile": "q15_s1_snapshot.sh",
+          "description": "Release exporter runs with the values from before the failed upgrade",
+          "verificationScriptFile": "q15_s1_values.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "members.txt holds the member table",
-          "verificationScriptFile": "q15_s2_members.sh",
+          "description": "config.interval is 15s in the release and in the Pods, nothing else changed",
+          "verificationScriptFile": "q15_s2_interval.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -535,7 +536,7 @@
       "id": "19",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe kubelet of node `cluster3-worker` does not run, and it would not start after a reboot either.\n\nFind and fix all problems, so that the kubelet runs, stays running after a reboot, and can talk to the API server of cluster3. Keep the kubelet's own configuration files; repair them where they are wrong.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe kubelet of node `cluster3-worker` does not run.\n\nFind and fix all problems, so that the kubelet runs, can talk to the API server of cluster3, and also runs after a reboot of the node. Keep the kubelet's own configuration files; repair them where they are wrong.",
       "concepts": [
         "troubleshooting",
         "kubelet"
@@ -575,7 +576,7 @@
       "id": "20",
       "namespace": "canary20",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nThe API server of cluster3 does not respond.\n\n1. Find and fix all problems in the control plane of cluster3\n2. Then scale Deployment `canary20` in namespace `canary20` to `2` replicas. Both must run.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nThe API server of cluster3 does not respond.\n\n1. Find and fix all problems in the control plane of cluster3. All its components must run again\n2. Then scale Deployment `canary20` in namespace `canary20` to `2` replicas. Both must run.",
       "concepts": [
         "troubleshooting",
         "kube-apiserver",

@@ -1,10 +1,9 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
+. "$(dirname "$0")/_lib.sh"
+wait_api || fail "API server not ready"
 [ "$(kubectl -n apps get deploy cache-warmer -o jsonpath='{.spec.replicas}' 2>/dev/null)" = "0" ] || fail "culprit not handled yet"
 for d in metrics-agent log-shipper; do
-  r=$(kubectl -n apps get deploy $d -o jsonpath='{.spec.replicas}' 2>/dev/null)
-  [ "$r" = "1" ] || fail "$d replicas=$r"
+  rollout_ok $d apps || fail "$d is not running with its original 1 replica"
+  [ "$(kubectl -n apps get deploy $d -o jsonpath='{.spec.replicas}')" = "1" ] || fail "$d replicas changed"
 done
-ok "others still running"
+ok "other Deployments untouched and running"

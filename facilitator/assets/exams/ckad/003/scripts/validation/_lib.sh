@@ -34,6 +34,20 @@ rollout_ok() {
     return 1
 }
 
+# Label selector object (stdin) -> string for `kubectl -l`; empty for an empty selector.
+selector_str() {
+    jq -r '[(.matchLabels // {} | to_entries[] | "\(.key)=\(.value)"),
+      (.matchExpressions // [] | .[] | if .operator=="In" then "\(.key) in (\(.values|join(",")))" elif .operator=="NotIn" then "\(.key) notin (\(.values|join(",")))" elif .operator=="Exists" then .key else "!\(.key)" end)] | join(",")'
+}
+
+# client gets an answer from the api Pod in backend on 8080.
+api_reachable() {
+    kubectl wait --for=condition=Ready pod/client -n frontend --timeout=60s >/dev/null 2>&1
+    local ip
+    ip=$(kubectl get pod api -n backend -o jsonpath='{.status.podIP}')
+    kubectl exec client -n frontend -- wget -qO- -T 3 "http://$ip:8080" 2>/dev/null | grep -q api-ok
+}
+
 pod_ready() { kubectl wait --for=condition=Ready "pod/$1" -n "$2" --timeout=60s >/dev/null 2>&1; }
 
 # Names of the Deployment's pods that are not being deleted (selector taken from the Deployment).

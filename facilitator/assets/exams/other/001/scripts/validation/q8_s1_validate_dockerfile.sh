@@ -13,11 +13,12 @@ grep -q "HEALTHCHECK" /tmp/exam/q8/Dockerfile
 if [ $? -eq 0 ]; then
   echo "✅ Dockerfile contains HEALTHCHECK instruction"
   
-  # Check that it has appropriate parameters
-  if grep -q "HEALTHCHECK.*--interval=30s" /tmp/exam/q8/Dockerfile && \
-     grep -q "HEALTHCHECK.*--timeout=10s" /tmp/exam/q8/Dockerfile && \
-     grep -q "HEALTHCHECK.*--start-period=5s" /tmp/exam/q8/Dockerfile && \
-     grep -q "HEALTHCHECK.*--retries=3" /tmp/exam/q8/Dockerfile; then
+  # Check that it has appropriate parameters (continuation lines joined first)
+  joined=$(sed -e 's/\r$//' /tmp/exam/q8/Dockerfile | sed -e ':a' -e '/\\$/N; s/\\\n//; ta')
+  if grep -q "HEALTHCHECK.*--interval=30s" <<< "$joined" && \
+     grep -q "HEALTHCHECK.*--timeout=10s" <<< "$joined" && \
+     grep -q "HEALTHCHECK.*--start-period=5s" <<< "$joined" && \
+     grep -q "HEALTHCHECK.*--retries=3" <<< "$joined"; then
     echo "✅ HEALTHCHECK includes all required parameters"
     exit 0
   else

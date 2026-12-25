@@ -46,3 +46,12 @@ live_pods() {
 
 # jq -e that fails on empty input (a failed kubectl before the pipe gives no JSON at all)
 ckx_jq() { local in; in=$(cat); [[ -n $in ]] || in=null; jq "$@" <<<"$in"; }
+
+# Exits the check unless a corp.internal server block in the Corefile forwards to Service corp-dns.
+need_corp_forward() {
+    local ip c
+    ip=$(kubectl get svc corp-dns -n corp-dns -o jsonpath='{.spec.clusterIP}')
+    c=$(kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')
+    [[ -n $ip ]] && awk '/^[[:space:]]*corp\.internal\.?(:53)?[[:space:]]*\{/{b=1} b' <<<"$c" | grep -qE "forward +(\.|corp\.internal\.?) +$ip" \
+        || fail "CoreDNS has no server block for corp.internal that forwards to $ip"
+}

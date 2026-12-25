@@ -1,10 +1,7 @@
-{
-  "lab": "cks-001",
-  "workerNodes": 1,
-  "answers": "assets/exams/cks/001/answers.md",
-  "questions": "assessment.json",
-  "totalMarks": 100,
-  "lowScore": 40,
-  "mediumScore": 60,
-  "highScore": 90
-} 
+{"lab":"cks-001","workerNodes":1,
+ "clusters":[{"name":"cluster1","workerNodes":1,"provider":"kind","version":"v1.37.0","cni":"ckad"},
+             {"name":"cluster2","workerNodes":1,"provider":"kind","version":"v1.37.0","cni":"default"},
+             {"name":"cluster3","workerNodes":1,"provider":"kind","version":"v1.37.0","cni":"default"}],
+ "servers":[{"name":"ckad9999","cluster":"cluster1"},{"name":"ckad9988","cluster":"cluster2"},{"name":"ckad9977","cluster":"cluster3"}],
+ "answers":"assets/exams/cks/001/answers.md","questions":"assessment.json",
+ "totalMarks":100,"lowScore":67,"mediumScore":80,"highScore":90}

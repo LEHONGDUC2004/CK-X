@@ -24,7 +24,7 @@ if ! grep -E -i "(error|issue|problem|failed|debug|helm|not found|missing|incorr
 fi
 
 # Check if the diagnosis contains helm debug commands or output
-if ! grep -E -i "(helm get|helm status|helm debug|helm history|kubectl describe)" /tmp/exam/q12/diagnosis.txt > /dev/null; then
+if ! grep -E -i "(helm (get|status|debug|history|template|install|upgrade)|kubectl (describe|get|logs|events))" /tmp/exam/q12/diagnosis.txt > /dev/null; then
   echo "❌ Diagnosis does not show evidence of using Helm debugging commands"
   echo "Expected to find mentions of 'helm get', 'helm status', etc."
   echo "File content:"

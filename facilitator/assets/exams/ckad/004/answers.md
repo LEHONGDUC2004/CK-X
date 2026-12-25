@@ -196,7 +196,7 @@ helm uninstall old-cache -n web-apps
 kubectl -n web-apps rollout status deploy/web-webapp --timeout=120s
 ```
 
-**Common trap:** `--set` always wins over `-f`. Without it the release gets 4 replicas from the file. `helm install web` fails because the release already exists, so use `upgrade --install`.
+**Common trap:** `--set` always wins over `-f`. Without it the release gets 4 replicas from the file, and editing the file is not allowed. `helm install web` fails because the release already exists: upgrade it, which also keeps its history.
 
 ---
 
@@ -436,7 +436,7 @@ YAML
 sleep 5; kubectl -n vault exec web -- curl -s -m 5 http://db:5432/
 ```
 
-**Common trap:** forgetting DNS egress. Then `curl http://db:5432` fails on name resolution even though the db rule is right. Egress on the web side and ingress on the db side are both needed under a default deny.
+**Common trap:** forgetting DNS egress. Then `curl http://db:5432` fails on name resolution even though the db rule is right. Egress on the web side and ingress on the db side are both needed under a default deny. A port rule without `to:` opens that port to every destination (only the DNS rule is written that way here), and `db` needs no egress rule at all.
 
 ---
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 . "$(dirname "$0")/_lib.sh"
-s=$(helm list -n team-b -o json 2>/dev/null | jq -c '.[] | select(.name=="payments")')
-[[ -n $s ]] || fail "release payments not found in namespace team-b"
-jq -e '.chart=="api-0.2.0" and .status=="deployed"' <<<"$s" >/dev/null || fail "release team-b/payments is $(jq -r '"\(.chart) \(.status)"' <<<"$s") (expected api-0.2.0 deployed)"
-v=$(helm get values payments -n team-b -o json 2>/dev/null)
-jq -e '.replicaCount==2 and .podLabels.team=="payments" and .podLabels.version=="v2"' <<<"$v" >/dev/null || fail "release payments does not have its old values plus podLabels.version=v2: $(jq -c . <<<"$v")"
+s=$(helm list -n colors -o json 2>/dev/null | jq -c '.[] | select(.name=="color")')
+[[ -n $s ]] || fail "release color not found in namespace colors"
+jq -e '.status=="deployed"' <<<"$s" >/dev/null || fail "release colors/color is $(jq -r .status <<<"$s") (expected deployed)"
+a=$(jq -r .app_version <<<"$s"); [[ $a == 1.20.0 ]] || fail "release color has appVersion $a (expected 1.20.0)"
+v=$(helm get values color -n colors -o json 2>/dev/null)
+[[ $v == null || $v == '{}' ]] || fail "release color was installed with values on the command line ($v); put them into the chart's values.yaml"

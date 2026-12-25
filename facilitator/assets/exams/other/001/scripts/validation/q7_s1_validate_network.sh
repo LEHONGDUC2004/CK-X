@@ -8,11 +8,11 @@ if [ $? -eq 0 ]; then
   # Get subnet information
   subnet=$(docker network inspect --format='{{range .IPAM.Config}}{{.Subnet}}{{end}}' app-network)
   
-  if [[ "$subnet" == "172.18.0.0/16" ]]; then
+  if [[ "$subnet" == "10.20.0.0/16" ]]; then
     echo "✅ Network 'app-network' exists with correct subnet: $subnet"
     exit 0
   else
-    echo "❌ Network 'app-network' exists but has incorrect subnet: $subnet (expected: 172.18.0.0/16)"
+    echo "❌ Network 'app-network' exists but has incorrect subnet: $subnet (expected: 10.20.0.0/16)"
     exit 1
   fi
 else

@@ -127,17 +127,49 @@ kubectl -n billing rollout status deploy/billing --timeout=120s
 
 ---
 
-## Question 6: Find a Helm release and upgrade it (4%)
+## Question 6: Fix a broken Helm chart (4%)
 
 > Server: `ssh ckad9977`
 
 ```bash
-helm list -A
-helm upgrade payments course/api --version 0.2.0 -n team-b --reuse-values --set podLabels.version=v2
-kubectl -n team-b rollout status deploy/payments-api --timeout=120s
+cd /opt/course/6/webapp
+helm lint .                      # values.yaml: "tag" is indented one space too little
+helm template t . | less         # renders, but the install still fails:
+helm install color . -n colors --create-namespace --dry-run=server   # no matches for kind "Deployment" in version "apps/v1beta2"
 ```
 
-**Common trap:** `helm upgrade` with any `--set` and without `--reuse-values` drops the values from the install (`replicaCount=2`, `podLabels.team`). `helm list -A` shows every namespace.
+Three faults in the chart:
+
+| File | Fault | Fix |
+|---|---|---|
+| `values.yaml` | ` tag: ""` is not under `image:` | indent it two spaces, and set it to `"1.25-alpine"` |
+| `templates/deployment.yaml` | `apiVersion: apps/v1beta2` was removed in v1.16 | `apiVersion: apps/v1` |
+| `templates/deployment.yaml` | `replicas: {{ .Values.replicas }}`, but the value is called `replicaCount` | `replicas: {{ .Values.replicaCount }}` |
+
+```yaml
+# values.yaml
+replicaCount: 3
+image:
+  repository: nginx
+  tag: "1.25-alpine"
+  pullPolicy: IfNotPresent
+service:
+  type: NodePort
+  port: 80
+```
+
+```bash
+sed -i 's/^appVersion: .*/appVersion: "1.20.0"/' Chart.yaml
+sed -i -e 's#apps/v1beta2#apps/v1#' -e 's/\.Values\.replicas }}/.Values.replicaCount }}/' templates/deployment.yaml
+helm install color . -n colors --create-namespace
+helm list -n colors              # APP VERSION 1.20.0
+kubectl -n colors get deploy,svc -o wide
+```
+
+**Common traps:**
+- changing `appVersion` without setting `image.tag`: the template falls back to `.Chart.AppVersion`, so the Pods would run `nginx:1.20.0`.
+- setting `replicaCount: 3` and not looking at the template: `{{ .Values.replicas }}` renders empty, and the Deployment runs 1 Pod.
+- hard-coding `replicas: 3` or `type: NodePort` in a template: the settings must come from `values.yaml`.
 
 ---
 
@@ -167,7 +199,7 @@ kubectl -n slowapi patch deploy slowapi --type=json -p '[{"op":"replace","path":
 kubectl -n slowapi rollout status deploy/slowapi --timeout=120s
 ```
 
-**Common trap:** the endpoint needs 2s and `timeoutSeconds` defaults to 1. Raising `failureThreshold` or switching the path to `/` hides the symptom but breaks the rules of the task.
+**Common trap:** the endpoint needs 2s and `timeoutSeconds` defaults to 1. A very high `failureThreshold` or `initialDelaySeconds` only postpones the restarts, and switching the path to `/` breaks the rules of the task: give the probe a `timeoutSeconds` of 3 or more.
 
 ---
 
@@ -242,7 +274,7 @@ kubectl -n metrics create rolebinding reader-pods --role=pod-lister --serviceacc
 
 Also accepted: a ClusterRole bound with a RoleBinding in namespace `metrics` (a RoleBinding limits a ClusterRole to its namespace).
 
-**Common trap:** without `resourceNames: [app-config]` the Role grants every Secret. `list` cannot be limited by `resourceNames`, so do not add it.
+**Common trap:** without `resourceNames: [app-config]` the Role grants every Secret. `list` cannot be limited by `resourceNames`, so do not add it. "Nothing more" is checked: the usual `--verb=get,list,watch` on Pods, or `get` on ConfigMaps, fails.
 
 ---
 
@@ -287,7 +319,7 @@ kubectl -n tokens rollout status deploy/api --timeout=120s
 kubectl -n tokens rollout status deploy/worker --timeout=120s
 ```
 
-**Common trap:** the Pod-level `automountServiceAccountToken: true` overrides the ServiceAccount's `false`. Running Pods keep their token until they are recreated: restart `worker`.
+**Common trap:** the Pod-level `automountServiceAccountToken: true` overrides the ServiceAccount's `false`. Running Pods keep their token until they are recreated: restart `worker`. A projected `serviceAccountToken` volume mounted at the default path on `api` also works.
 
 ---
 
@@ -306,7 +338,7 @@ kubectl -n storefront patch networkpolicy api-allow --type=json -p '[{"op":"repl
 
 Also accepted: adding the label `role: frontend` to the frontend Pod template instead of changing the policy.
 
-**Common trap:** deleting the NetworkPolicy makes it work but breaks the requirement. Check each hop on its own: `kubectl get ep`, then `wget` from a frontend Pod to the api Pod IP.
+**Common trap:** deleting the NetworkPolicy makes it work but breaks the requirement. Check each hop on its own: `kubectl get ep`, then `wget` from a frontend Pod to the api Pod IP. An empty `podSelector` in `from` lets every Pod of `storefront` in, which also fails.
 
 ---
 
@@ -343,7 +375,7 @@ kubectl -n edge patch networkpolicy client-egress --type=json -p '[{"op":"add","
 sleep 5; kubectl -n edge exec client -- curl -s -m 5 http://api.core
 ```
 
-**Common trap:** an Endpoints object without ports or addresses means the targetPort name does not match. Deleting a policy instead of fixing it fails the task.
+**Common trap:** an Endpoints object without ports or addresses means the targetPort name does not match. Deleting a policy instead of fixing it fails the task. Open only port 53 without `to:`: a rule that also opens 8080 everywhere lets `client` reach other Pods.
 
 ---
 
@@ -374,12 +406,8 @@ kubectl -n checkout scale deploy checkout-blue --replicas=0
 Faults to find: the PVC uses StorageClass `standardd`; env `TOKEN` uses key `api-token` (the key is `token`); the command is `/bin/bash`, which busybox does not have.
 
 ```bash
-kubectl -n reports get job nightly-report -o yaml > /tmp/job.yaml
-kubectl -n reports get pvc report-data -o yaml > /tmp/pvc.yaml
 kubectl -n reports delete job nightly-report --wait=true
 kubectl -n reports delete pvc report-data --wait=true
-sed -i 's/storageClassName: standardd/storageClassName: standard/' /tmp/pvc.yaml
-sed -i -e 's#/bin/bash#/bin/sh#' -e 's/key: api-token/key: token/' /tmp/job.yaml
 kubectl apply -f - <<'YAML'
 apiVersion: v1
 kind: PersistentVolumeClaim

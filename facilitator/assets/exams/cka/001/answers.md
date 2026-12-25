@@ -54,7 +54,7 @@ YAML
 sleep 5; kubectl -n pay exec checkout -- curl -s -m 5 http://ledger.bank
 ```
 
-**Common trap:** without the DNS rule, `curl http://ledger.bank` fails on name resolution although the ledger rule is right. A `to` entry with both `namespaceSelector` and `podSelector` means both must match.
+**Common trap:** without the DNS rule, `curl http://ledger.bank` fails on name resolution although the ledger rule is right. A `to` entry with both `namespaceSelector` and `podSelector` means both must match; two separate list entries mean either one, which is too wide.
 
 ---
 
@@ -149,7 +149,7 @@ kubectl -n fast wait --for=condition=Ready pod/fast-app --timeout=120s
 kubectl -n kube-system logs deploy/metrics-server --tail=5
 kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
 kubectl -n kube-system rollout status deploy/metrics-server --timeout=180s
-for i in $(seq 1 30); do kubectl top pod -n load --no-headers 2>/dev/null | grep -q burner && break; sleep 5; done
+for i in $(seq 1 30); do kubectl top pod -n load --no-headers 2>/dev/null | grep -q app-b && break; sleep 5; done
 kubectl top pod -n load --sort-by=cpu --no-headers | head -1 | awk '{print $1}' > /opt/course/6/top-pod.txt
 cat /opt/course/6/top-pod.txt
 ```
@@ -207,7 +207,7 @@ spec:
 YAML
 ```
 
-**Common trap:** attaching to a listener needs `sectionName: http` in `parentRefs`. The more specific `/beta` rule wins over `/` regardless of the order.
+**Common trap:** name the listener with `sectionName: http` in `parentRefs` (without it the route attaches to every listener of the Gateway). The more specific `/beta` rule wins over `/` regardless of the order.
 
 ---
 
@@ -238,21 +238,29 @@ for i in $(seq 1 30); do kubectl get pod ping-static-cluster2-control-plane 2>/d
 
 ---
 
-## Question 10: etcd snapshot (6%)
+## Question 10: Upgrade a worker node with kubeadm (6%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-node-exec cluster2-control-plane <<'NODE'
-grep -E 'listen-client-urls|cert-file|key-file|trusted-ca-file' /etc/kubernetes/manifests/etcd.yaml
-ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-  --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /opt/cka/etcd-backup.db
-etcdutl snapshot status /opt/cka/etcd-backup.db -w table > /opt/cka/etcd-status.txt
-cat /opt/cka/etcd-status.txt
-NODE
+kubectl drain cluster2-worker --ignore-daemonsets --delete-emptydir-data --force
+ssh cluster2-worker
+sed -i 's|/v1.36/|/v1.37/|' /etc/apt/sources.list.d/kubernetes.list    # one repository per minor version
+apt-mark unhold kubeadm kubelet
+apt-get update
+apt-get install -y kubeadm=1.37.0-1.1
+kubeadm upgrade node                                                    # worker: updates the kubelet configuration only
+apt-get install -y kubelet=1.37.0-1.1
+apt-mark hold kubeadm kubelet
+systemctl daemon-reload && systemctl restart kubelet
+exit
+kubectl uncordon cluster2-worker
+kubectl get nodes
 ```
 
-**Common trap:** the endpoint and certificate paths are in `/etc/kubernetes/manifests/etcd.yaml`. `etcdutl snapshot status ... -w table`, not json.
+`apt-cache madison kubeadm` lists the exact package versions. When `apt-get` asks about a changed configuration file, keep the current one.
+
+**Common trap:** the repository on the node only offers v1.36. Without changing its URL, `apt-get` reports that version `1.37.0` was not found. Also often forgotten: `systemctl restart kubelet` (the node keeps reporting v1.36.7) and `kubectl uncordon`.
 
 ---
 
@@ -286,7 +294,7 @@ kubectl -n dev create rolebinding ana-pod-reader --role=pod-reader --user=ana
 kubectl --kubeconfig=ana.kubeconfig get pods -n dev
 ```
 
-**Common trap:** `spec.request` is the base64 of the CSR file in one line (`base64 -w0`). `--embed-certs=true` is needed, or the kubeconfig only points at files. The group `dev` from O= is not what the RoleBinding binds: bind the user `ana`.
+**Common trap:** `spec.request` is the base64 of the CSR file in one line (`base64 -w0`). `--embed-certs=true` is needed, or the kubeconfig only points at files. The group `dev` from O= is not what the RoleBinding binds: bind the user `ana`. "Nothing else" means exactly `get,list,watch` on pods, in a Role named `pod-reader` bound by `ana-pod-reader`.
 
 ---
 

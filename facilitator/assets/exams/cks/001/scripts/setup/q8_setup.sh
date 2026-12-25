@@ -1,35 +1,12 @@
 #!/bin/bash
-# Setup for Question 8: API Server Access Restriction
-
-# Create namespace if it doesn't exist
-kubectl create namespace api-restrict 2>/dev/null || true
-
-# Create a ConfigMap containing API server IP for reference
-# Note: In a Kind setup, the API server is typically available at 10.96.0.1
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: api-server-info
-  namespace: api-restrict
-data:
-  api-server-ip: "10.96.0.1"
-  api-server-port: "443"
-EOF
-
-# Create a pod to test API server access
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: api-tester
-  namespace: api-restrict
-spec:
-  containers:
-  - name: curl
-    image: curlimages/curl:7.78.0
-    command: ["sleep", "3600"]
-EOF
-
-echo "Setup completed for Question 8"
-exit 0 
+# Q8: SA ci-bot in cicd is cluster-admin through a ClusterRoleBinding.
+wait_api(){ for i in $(seq 1 80); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+wait_api
+kubectl delete clusterrolebinding ci-bot-admin --ignore-not-found >/dev/null 2>&1
+kubectl delete namespace cicd --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace cicd >/dev/null
+for _ in $(seq 1 30); do kubectl -n cicd get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done
+kubectl -n cicd create serviceaccount ci-bot >/dev/null
+kubectl create clusterrolebinding ci-bot-admin --clusterrole=cluster-admin --serviceaccount=cicd:ci-bot >/dev/null
+kubectl -n cicd create deployment web --image=nginx:1.27-alpine >/dev/null
+exit 0

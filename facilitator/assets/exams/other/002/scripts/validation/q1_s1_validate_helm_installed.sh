@@ -14,7 +14,7 @@ if [ ! -s /tmp/exam/q1/helm-version.txt ]; then
 fi
 
 # Check if the file contains Helm version information
-if ! grep -q "version.BuildInfo" /tmp/exam/q1/helm-version.txt; then
+if ! grep -Eq 'version\.BuildInfo|^v3\.[0-9]+' /tmp/exam/q1/helm-version.txt; then
   echo "❌ Helm version file does not contain client version information"
   echo "File content:"
   cat /tmp/exam/q1/helm-version.txt

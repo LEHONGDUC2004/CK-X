@@ -40,10 +40,13 @@ if [ -z "$replicas" ]; then
   exit 1
 fi
 
-# If we rolled back to revision 1, we expect the replicas to be 1
-# If not, we check that it's different from 3 (the value set in question 7)
-if [ "$replicas" -eq 3 ]; then
-  echo "❌ Replica count is still 3, rollback did not reset the configuration"
+# Rolled back to revision 1: the history says so and the original replica count (1) is back
+if ! helm history web-server -n default | grep -Eq "Rollback to 1[[:space:]]*$"; then
+  echo "❌ Release 'web-server' was never rolled back to revision 1"
+  exit 1
+fi
+if [ "$replicas" -ne 1 ]; then
+  echo "❌ Replica count is $replicas, expected the original value 1"
   exit 1
 fi
 

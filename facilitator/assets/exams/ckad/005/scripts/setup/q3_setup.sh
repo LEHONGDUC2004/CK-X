@@ -27,4 +27,6 @@ spec:
         command: ["sh", "-c", "sleep 3; exec httpd -f -p 8080 -h /www"]
         volumeMounts: [{name: www, mountPath: /www}]
 YAML
+mkdir -p /var/lib/ckx
+kubectl -n sidecar get deploy app -o json | jq -cS '.spec.template.spec.containers | map({(.name): [.command, .args]}) | add' > /var/lib/ckx/q3-cmd.json
 exit 0

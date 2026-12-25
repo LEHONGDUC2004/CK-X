@@ -12,7 +12,9 @@ From a server, `ssh <node-name>` opens a root shell on that node (`ssh controlpl
 
 ---
 
-## Q1 — HPA (cluster1)
+## Question 1: HPA (4%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n autoscale autoscale deployment apache-server --name apache-server --cpu=50% --min=1 --max=4
@@ -50,7 +52,9 @@ spec:
 
 ---
 
-## Q2 — Argo CD with Helm (cluster1)
+## Question 2: Argo CD with Helm (6%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 helm repo add argo https://argoproj.github.io/argo-helm
@@ -64,7 +68,9 @@ helm install argocd argo/argo-cd --version 7.7.3 -n argocd --set crds.install=fa
 
 ---
 
-## Q3 — Divide node resources (cluster1)
+## Question 3: Divide node resources (4%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n relative-fawn scale deploy wordpress --replicas=0
@@ -90,7 +96,9 @@ An init container's requests count against scheduling just like the main contain
 
 ---
 
-## Q4 — PriorityClass (cluster1)
+## Question 4: PriorityClass (4%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl get priorityclass          # ignore system-* classes; highest user-defined is user-critical = 1000000
@@ -103,7 +111,9 @@ kubectl -n priority rollout status deploy busybox-logger
 
 ---
 
-## Q5 — Ingress → Gateway API (cluster1)
+## Question 5: Ingress → Gateway API (8%)
+
+> Server: `ssh ckad9999`
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -153,7 +163,9 @@ kubectl -n gw-migrate delete ingress web
 
 ---
 
-## Q6 — Least-permissive NetworkPolicy (cluster1)
+## Question 6: Least-permissive NetworkPolicy (6%)
+
+> Server: `ssh ckad9999`
 
 - `network-policy-1.yaml`: any Pod from **any** namespace → too open
 - `network-policy-2.yaml`: every Pod of namespaces labelled `team=web` **or** `team=ops` → too open
@@ -168,7 +180,9 @@ kubectl -n frontend exec deploy/frontend -- wget -qO- -T2 backend.backend
 
 ---
 
-## Q7 — Sidecar for logs (cluster1)
+## Question 7: Sidecar for logs (7%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl edit deploy synergy-leverager
@@ -203,7 +217,9 @@ kubectl logs deploy/synergy-leverager -c sidecar
 
 ---
 
-## Q8 — Default StorageClass (cluster1)
+## Question 8: Default StorageClass (5%)
+
+> Server: `ssh ckad9999`
 
 ```yaml
 apiVersion: storage.k8s.io/v1
@@ -227,7 +243,9 @@ kubectl get sc
 
 ---
 
-## Q9 — Reuse a retained PV (cluster1)
+## Question 9: Reuse a retained PV (5%)
+
+> Server: `ssh ckad9999`
 
 The PV has `storageClassName: ""`. A PVC without `storageClassName` gets the **default** class and never binds to it, so set it explicitly:
 
@@ -257,7 +275,9 @@ kubectl -n mariadb get pvc,pods
 
 ---
 
-## Q10 — CRDs (cluster1)
+## Question 10: CRDs (4%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl get crd | grep cert-manager > /home/candidate/resources.yaml     # keep the header line too if you like:
@@ -265,11 +285,15 @@ kubectl get crd | awk 'NR==1 || /cert-manager/' > /home/candidate/resources.yaml
 kubectl explain certificate.spec.subject > /home/candidate/subject.yaml
 ```
 
-**Common trap:** `kubectl get crd | grep cert-manager` keeps the header and table format; `kubectl explain certificate.spec.subject` writes the field documentation.
+With or without the header line: both are accepted.
+
+**Common trap:** `-o name` or `-o yaml` instead of the default table, or the CRDs of other products (Argo CD, Gateway API) left in the list.
 
 ---
 
-## Q11 — ConfigMap TLS + immutable (cluster1)
+## Question 11: ConfigMap TLS + immutable (3%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n nginx-static edit cm nginx-config
@@ -284,7 +308,9 @@ ssh cluster1-worker curl -k --tls-max 1.2 https://<ClusterIP>
 
 ---
 
-## Q12 — NodePort (cluster1)
+## Question 12: NodePort (6%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n relative patch deploy nodeport-deployment --type=json -p \
@@ -312,7 +338,9 @@ spec:
 
 ---
 
-## Q13 — Broken kubelet (cluster2)
+## Question 13: Broken kubelet (9%)
+
+> Server: `ssh ckad9988`
 
 ```bash
 ssh cluster2-worker
@@ -330,7 +358,9 @@ kubectl get nodes
 
 ---
 
-## Q14 — Broken kube-scheduler (cluster2)
+## Question 14: Broken kube-scheduler (9%)
+
+> Server: `ssh ckad9988`
 
 ```bash
 kubectl -n kube-system get pods            # kube-scheduler-cluster2-control-plane CrashLoopBackOff
@@ -343,7 +373,9 @@ vim /etc/kubernetes/manifests/kube-scheduler.yaml  # --kubeconfig=/etc/kubernete
 
 ---
 
-## Q15 — etcd backup & restore (cluster2)
+## Question 15: etcd backup & restore (5%)
+
+> Server: `ssh ckad9988`
 
 ```bash
 ssh cluster2-control-plane
@@ -393,7 +425,9 @@ kubectl -n scheduling get deploy web   # workloads converge again (2/2 once Q14 
 
 ---
 
-## Q16 — Install a CNI (cluster3)
+## Question 16: Install a CNI (6%)
+
+> Server: `ssh ckad9977`
 
 Flannel does not enforce NetworkPolicies → Calico.
 
@@ -417,10 +451,15 @@ kubectl get nodes
 
 ---
 
-## Q17 — Kernel parameters (cluster3)
+## Question 17: Prepare a node for the container runtime (4%)
+
+> Server: `ssh ckad9977`
 
 ```bash
 ssh cluster3-worker
+dpkg -i /opt/cka/cri-shim_0.3.9_all.deb
+systemctl enable --now cri-shim
+systemctl status cri-shim --no-pager
 cat > /etc/sysctl.d/99-kubernetes-cri.conf <<'EOF'
 net.ipv4.ip_forward = 1
 net.ipv6.conf.all.forwarding = 1
@@ -431,11 +470,13 @@ sysctl --system
 sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
 ```
 
-**Common trap:** `sysctl -w` is lost after a reboot: also write the settings to a file in `/etc/sysctl.d/` and load it with `sysctl --system`.
+**Common traps:** installing the package does not enable its service: without `systemctl enable` it is gone after a reboot. `sysctl -w` is lost after a reboot: also write the settings to a file in `/etc/sysctl.d/` and load it with `sysctl --system`.
 
 ---
 
-## Q18 — Busiest Pod (cluster1)
+## Question 18: Busiest Pod (5%)
+
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n cpu-stress top pod -l app=cpu-stress --sort-by=cpu

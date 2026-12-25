@@ -6,3 +6,4 @@ o=/opt/course/7/overlays/prod
 b=$(kubectl kustomize $o 2>&1) || fail "kubectl kustomize $o fails: ${b//$'\n'/ }"
 [[ -s /opt/course/7/prod.yaml ]] || fail "/opt/course/7/prod.yaml does not exist"
 diff -B <(printf '%s\n' "$b") /opt/course/7/prod.yaml >/dev/null || fail "/opt/course/7/prod.yaml is not the output of kubectl kustomize $o"
+[[ $(grep -c '^  namespace: catalog-prod$' <<<"$b") -ge 3 ]] || fail "the overlay does not set namespace catalog-prod on all objects"

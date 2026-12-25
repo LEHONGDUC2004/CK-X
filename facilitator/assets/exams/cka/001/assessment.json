@@ -81,7 +81,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "checkout-egress restricts the egress of the checkout Pods",
+          "description": "checkout-egress limits the checkout Pods to ledger on 8080 and DNS",
           "verificationScriptFile": "q3_s1_policy.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -233,7 +233,7 @@
       "id": "8",
       "namespace": "web8",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `web8` runs the Services `app-v1` and `app-v2` (port `80`).\n\n1. Create a Gateway `web-gw` in namespace `web8` with GatewayClass `nginx` and one listener named `http`: protocol `HTTP`, port `80`, hostname `app.example.com`\n2. Create an HTTPRoute `app-route` in namespace `web8`, attached to listener `http` of `web-gw`, for hostname `app.example.com`:\n   - requests with path prefix `/beta` always go to `app-v2`\n   - all other requests (path prefix `/`) go 80% to `app-v1` and 20% to `app-v2`",
+      "question": "Use: `ssh ckad9999`\n\nThe Gateway API CRDs and a GatewayClass `nginx` are installed. Namespace `web8` runs the Services `app-v1` and `app-v2` (port `80`).\n\n1. Create a Gateway `web-gw` in namespace `web8` with GatewayClass `nginx` and one listener named `http`: protocol `HTTP`, port `80`, hostname `app.example.com`\n2. Create an HTTPRoute `app-route` in namespace `web8`, attached to listener `http` of `web-gw`, for hostname `app.example.com`:\n   - requests with path prefix `/beta` always go to `app-v2`\n   - all other requests (path prefix `/`) go 80% to `app-v1` and 20% to `app-v2`\n\nNo Gateway controller runs in this cluster, so the objects do not report a status and traffic cannot be tested.",
       "concepts": [
         "gateway-api",
         "httproute"
@@ -304,25 +304,26 @@
     },
     {
       "id": "10",
-      "namespace": "kube-system",
+      "namespace": "default",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\netcd of cluster2 runs as a static Pod on `cluster2-control-plane`. Find its client endpoint and certificate files yourself.\n\n1. Save a snapshot of the current etcd data to `/opt/cka/etcd-backup.db` on `cluster2-control-plane`\n2. Write the status of that snapshot, as `etcdutl` prints it in table format, to `/opt/cka/etcd-status.txt` on the same node",
+      "question": "Use: `ssh ckad9988`\n\nThe control plane of cluster2 already runs Kubernetes `1.37.0`. Upgrade the Kubernetes components on node `cluster2-worker` from `1.36.7` to exactly `1.37.0`.\n\nBe sure to drain the node before you upgrade it, and to make it schedulable again afterwards. The packages `kubeadm` and `kubelet` on the node are on hold, and the apt repository of the node is the one of Kubernetes v1.36. Do not change the control plane node.\n\nUse `ssh cluster2-worker` to reach the node.",
       "concepts": [
-        "etcd",
-        "backup"
+        "kubeadm",
+        "upgrade",
+        "node-maintenance"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "A new, valid etcd snapshot is at /opt/cka/etcd-backup.db",
-          "verificationScriptFile": "q10_s1_snapshot.sh",
+          "description": "kubelet and kubeadm on cluster2-worker are at v1.37.0",
+          "verificationScriptFile": "q10_s1_version.sh",
           "expectedOutput": "0",
           "weightage": 4
         },
         {
           "id": "2",
-          "description": "etcd-status.txt holds the table status of that snapshot",
-          "verificationScriptFile": "q10_s2_status.sh",
+          "description": "cluster2-worker is Ready and schedulable, the control plane is untouched",
+          "verificationScriptFile": "q10_s2_node.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -420,7 +421,7 @@
       "id": "14",
       "namespace": "kube-system",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn node `cluster3-control-plane`:\n\n1. Write the expiration date of the API server certificate (`apiserver`), exactly as `kubeadm certs check-expiration` shows it in the `EXPIRES` column, to `/opt/cka/apiserver-expiry.txt`\n2. Renew that certificate with kubeadm\n3. Make sure the running API server serves the renewed certificate",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nOn node `cluster3-control-plane`:\n\n1. Write the expiration date of the API server certificate, in the format kubeadm reports it (for example `Jan 02, 2027 15:04 UTC`), to `/opt/cka/apiserver-expiry.txt`\n2. Renew that certificate with kubeadm\n3. Make sure the running API server serves the renewed certificate",
       "concepts": [
         "kubeadm",
         "certificates"

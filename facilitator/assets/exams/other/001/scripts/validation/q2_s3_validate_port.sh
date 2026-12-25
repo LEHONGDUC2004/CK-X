@@ -9,7 +9,7 @@ if [ $? -eq 0 ]; then
   port_mappings=$(docker inspect --format='{{json .HostConfig.PortBindings}}' web-server)
   
   # Check if port 8080 is mapped to 80
-  if [[ $port_mappings == *"8080"* && $port_mappings == *"80"* ]]; then
+  if jq -e '."80/tcp" // [] | any(.HostPort == "8080")' <<< "${port_mappings:-null}" > /dev/null; then
     echo "✅ Container 'web-server' has correct port mapping (8080->80)"
     exit 0
   else

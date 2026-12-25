@@ -39,7 +39,7 @@ kubectl -n team2 rollout restart deploy/burst
 for i in $(seq 1 30); do [ "$(kubectl -n team2 get deploy burst -o jsonpath='{.status.availableReplicas}')" = 3 ] && break; sleep 3; done
 ```
 
-**Common trap:** with a quota on `limits.memory`, Pods without memory limits are rejected (`must specify limits.memory`). The ReplicaSet events show it. A LimitRange adds defaults without touching the Deployment.
+**Common trap:** with a quota on `limits.memory`, Pods without memory limits are rejected (`must specify limits.memory`). The ReplicaSet events show it. A LimitRange adds defaults without changing the containers; restart the rollout so the ReplicaSet does not sit in back-off.
 
 ---
 
@@ -138,7 +138,7 @@ spec:
 YAML
 ```
 
-**Common trap:** `0.0.0.0/0` alone allows everything: put the metadata Pod IP in `except` as `/32`.
+**Common trap:** `0.0.0.0/0` alone allows everything: put the metadata Pod IP in `except` as `/32`. A policy with no egress rule, or one that only lists the Pod network, cuts off other addresses.
 
 ---
 
@@ -192,7 +192,7 @@ kubectl -n shop8 patch deploy shop --type=json -p '[{"op":"replace","path":"/spe
 kubectl -n shop8 rollout status deploy/shop --timeout=120s
 ```
 
-**Common trap:** removing the readiness probe makes it work but the task says to keep it. Check `kubectl get ep shop -n shop8` after each fix.
+**Common trap:** do not remove the probe or add `/healthz` to the ConfigMap (the application must stay as it is): point the probe at a path the app already answers. Check `kubectl get ep shop -n shop8` after each fix.
 
 ---
 
@@ -311,24 +311,24 @@ kubectl -n kube-system patch deploy coredns --type=json -p '[{"op":"replace","pa
 kubectl -n kube-system rollout status deploy/coredns --timeout=120s
 ```
 
-**Common trap:** deleting `dns-lockdown` works but the task says to change it: allow `namespaceSelector: {}` on port 53.
+**Common trap:** deleting `dns-lockdown` only works around the problem, which the task forbids: keep it and let `namespaceSelector: {}` reach port 53 (UDP and TCP).
 
 ---
 
-## Question 15: etcd snapshot and member list (4%)
+## Question 15: Repair a Helm release (4%)
 
-> Server: `ssh ckad9977`
+> Server: `ssh ckad9988`
 
 ```bash
-node-exec cluster3-control-plane <<'NODE'
-E="--endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key"
-ETCDCTL_API=3 etcdctl $E snapshot save /opt/cka/c3-snapshot.db
-ETCDCTL_API=3 etcdctl $E member list -w table > /opt/cka/members.txt
-cat /opt/cka/members.txt
-NODE
+helm history exporter -n metrics15                       # revision 2 is the failed upgrade
+helm get values exporter -n metrics15 --revision 1       # replicaCount 3, config.level debug
+helm rollback exporter 1 -n metrics15
+helm upgrade exporter /opt/course/15/exporter -n metrics15 --reuse-values --set config.interval=15s
+helm get values exporter -n metrics15
+kubectl -n metrics15 rollout status deploy/exporter
 ```
 
-**Common trap:** etcdctl needs the endpoint and the three certificate flags; `member list` without `-w table` is not a table.
+**Common trap:** `helm upgrade ... --set config.interval=15s` without `--reuse-values` falls back to the chart defaults, so `replicaCount` and `config.level` are lost. Only correcting the image tag is not enough either: the failed upgrade also changed `config.level`.
 
 ---
 
@@ -434,4 +434,4 @@ kubectl -n canary20 scale deploy canary20 --replicas=2
 kubectl -n canary20 rollout status deploy/canary20 --timeout=180s
 ```
 
-**Common trap:** with the API server down, use `crictl ps -a` and `crictl logs` on the node. The scheduler fault only shows once the API server runs: scaled Pods stay Pending. After the API server is back, kube-controller-manager may still be in CrashLoopBackOff (it exits when it loses its leader lease): wait, or move its manifest out of `/etc/kubernetes/manifests` and back to restart it.
+**Common trap:** with the API server down, use `crictl ps -a` and `crictl logs` on the node. All control plane components must run again, so check each of them. The scheduler fault only shows once the API server runs: scaled Pods stay Pending. After the API server is back, kube-controller-manager may still be in CrashLoopBackOff (it exits when it loses its leader lease): wait, or move its manifest out of `/etc/kubernetes/manifests` and back to restart it.

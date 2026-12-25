@@ -26,9 +26,9 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
-# Check if there was a rollback operation in the history
-if ! echo "$history" | grep -qi "rollback"; then
-  echo "❌ No rollback operation found in the release history"
+# Check if there was a rollback to the first revision in the history
+if ! echo "$history" | grep -Eq "Rollback to 1[[:space:]]*$"; then
+  echo "❌ No rollback to revision 1 found in the release history"
   echo "Release history:"
   echo "$history"
   exit 1

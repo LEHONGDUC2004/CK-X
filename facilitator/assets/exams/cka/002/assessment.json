@@ -177,7 +177,7 @@
       "id": "7",
       "namespace": "agents7",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nCreate a DaemonSet `node-agent` in namespace `agents7` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) that:\n\n- runs one Pod on every node of cluster2, the control plane node included\n- replaces at most `1` Pod at a time during a rolling update",
+      "question": "Use: `ssh ckad9988`\n\nCreate a DaemonSet `node-agent` in namespace `agents7` (image `busybox:1.36`, command `sh -c 'exec sleep 86400'`) that:\n\n- runs one Pod on every node of cluster2, the control plane node included\n- during a rolling update, starts the new Pod on a node before it stops the old one, on `1` node at a time",
       "concepts": [
         "daemonsets",
         "tolerations"
@@ -185,7 +185,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "node-agent tolerates the control plane and updates one Pod at a time",
+          "description": "node-agent runs the given command, tolerates the control plane and starts the new Pod before stopping the old one on 1 node at a time",
           "verificationScriptFile": "q7_s1_spec.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -288,7 +288,7 @@
       "id": "11",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nConfigure the kubelet of node `cluster2-worker` so that the node accepts at most `50` Pods. The setting must stay after the kubelet or the node restarts.\n\nUse `ssh cluster2-worker` to reach the node.",
+      "question": "Use: `ssh ckad9988`\n\nConfigure the kubelet of node `cluster2-worker` so that the node accepts at most `50` Pods. Set it in the configuration file of the kubelet, so that it stays after the kubelet or the node restarts.\n\nUse `ssh cluster2-worker` to reach the node.",
       "concepts": [
         "kubelet",
         "configuration"

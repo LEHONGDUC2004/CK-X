@@ -1,6 +1,6 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
+. "$(dirname "$0")/_lib.sh"
+# control: the probe Pod works and can reach a Service in its own namespace
+kubectl -n public exec deploy/client -- wget -qO- -T 5 http://public-web >/dev/null 2>&1 || fail "probe Pod in public cannot reach public-web (cluster problem)"
 kubectl -n public exec deploy/client -- wget -qO- -T 3 http://web.prod >/dev/null 2>&1 && fail "ingress to prod/web still allowed"
-ok "ingress blocked"
+ok "ingress to prod blocked"

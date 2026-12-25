@@ -27,9 +27,7 @@ if [ $? -ne 0 ]; then
 fi
 
 # Check if the config.json file has valid JSON content
-json_valid=$(docker exec broken-container sh -c 'cat /app/config.json | grep -o "{.*}" | wc -l')
-
-if [ "$json_valid" -ge 1 ]; then
+if docker exec broken-container node -e 'JSON.parse(require("fs").readFileSync("/app/config.json","utf8"))' &> /dev/null; then
   echo "✅ Container is fixed and running with a valid config.json file"
   exit 0
 else

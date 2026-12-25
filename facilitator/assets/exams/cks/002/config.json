@@ -6,19 +6,22 @@
       "name": "cluster1",
       "workerNodes": 1,
       "provider": "kind",
-      "version": "v1.35.8"
+      "version": "v1.37.0",
+      "cni": "ckad"
     },
     {
       "name": "cluster2",
       "workerNodes": 1,
       "provider": "kind",
-      "version": "v1.35.8"
+      "version": "v1.37.0",
+      "cni": "default"
     },
     {
       "name": "cluster3",
       "workerNodes": 1,
       "provider": "kind",
-      "version": "v1.35.8"
+      "version": "v1.37.0",
+      "cni": "default"
     }
   ],
   "servers": [
@@ -37,8 +40,8 @@
   ],
   "answers": "assets/exams/cks/002/answers.md",
   "questions": "assessment.json",
-  "totalMarks": 76,
-  "lowScore": 30,
-  "mediumScore": 50,
-  "highScore": 65
+  "totalMarks": 100,
+  "lowScore": 67,
+  "mediumScore": 80,
+  "highScore": 90
 }

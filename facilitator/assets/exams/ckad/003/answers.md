@@ -87,6 +87,8 @@ kubectl -n orders edit deploy api
         command: ["sh", "-c", "until nslookup db.orders.svc.cluster.local; do sleep 2; done"]
 ```
 
+Any wait on the name `db` is accepted (`nc -z db 5432`, `getent hosts db`, ...).
+
 **Common trap:** adding only the initContainer. Without Service `db` the Pod waits in `Init:0/1` forever.
 
 ---
@@ -121,19 +123,23 @@ Then a Pod `archiver` with the claim mounted at `/archive`.
 
 ---
 
-## Question 5: Pause and resume a rollout (6%)
+## Question 5: Two changes, one revision, paused rollout (6%)
 
 > Server: `ssh ckad9988`
 
 ```bash
-kubectl -n shopfront rollout pause deploy catalog
+kubectl -n shopfront rollout status deploy catalog       # does not progress: the rollout is paused
+kubectl -n shopfront get deploy catalog -o jsonpath='{.spec.paused}'   # true
 kubectl -n shopfront set image deploy/catalog nginx=nginx:1.26-alpine
 kubectl -n shopfront set resources deploy/catalog --requests=cpu=50m,memory=32Mi
 kubectl -n shopfront rollout resume deploy catalog
+kubectl -n shopfront rollout status deploy catalog
 kubectl -n shopfront rollout history deploy catalog      # revisions 1 and 2 only
 ```
 
-**Common trap:** making the two changes without pausing: each one starts its own rollout and revision.
+The rollout is already paused: make both changes first, then resume.
+
+**Common traps:** not noticing the pause (the Deployment shows the new image, the Pods stay old); resuming first and then making the two changes one by one, which creates two new revisions.
 
 ---
 
@@ -258,6 +264,8 @@ kubectl -n settings rollout restart deploy portal-ui
 kubectl -n settings exec deploy/portal-ui -- printenv | grep -E 'APP_|API_KEY'
 ```
 
+`envFrom` with `secretRef: api-key` and `prefix: API_` is accepted for `API_KEY` too.
+
 **Common trap:** expecting running Pods to pick up a changed ConfigMap in their environment. Environment variables are read at start; restart the rollout.
 
 ---
@@ -273,6 +281,8 @@ kubectl -n audit create role cm-editor --verb=get,list,update,patch --resource=c
 kubectl -n audit create rolebinding auditor-cm-editor --role=cm-editor --serviceaccount=audit:auditor
 kubectl auth can-i list namespaces --as=system:serviceaccount:audit:auditor
 ```
+
+The roles must list exactly these resources and verbs; binding a built-in role such as `view` grants too much.
 
 **Common trap:** a RoleBinding to the ClusterRole. Namespaces are cluster-scoped, so only a ClusterRoleBinding grants listing them.
 
@@ -326,6 +336,8 @@ kubectl auth can-i list namespaces --as=system:serviceaccount:audit:auditor
           mountPath: /var/run/vault
 ```
 
+Any mount path and token path that give the file `/var/run/vault/token` work, without `subPath` (a `subPath` mount is not renewed).
+
 **Common trap:** no `audience`. The token is then issued for the API server, and Vault rejects it.
 
 ---
@@ -378,6 +390,8 @@ spec:
     - {protocol: TCP, port: 53}
 ```
 
+The rule to the api needs `ports` (TCP 8080), and DNS needs both UDP and TCP.
+
 **Common trap:** a `podSelector` alone. Without a `namespaceSelector` it only matches Pods in the policy's own namespace.
 
 ---
@@ -421,7 +435,9 @@ spec:
       - {path: /, pathType: Prefix, backend: {service: {name: fallback, port: {number: 80}}}}
 ```
 
-Also accepted for other hosts: `spec.defaultBackend` (Service `fallback`) on `multi`, or a second Ingress `multi-default` that has only a default backend.
+`ImplementationSpecific` is accepted for the `/` paths, and `spec.defaultBackend: fallback` on `multi` can replace the `admin.local` `/` path. It cannot replace the host-less rule: ingress-nginx uses the default backend of an Ingress that has rules only for the hosts of those rules, so `other.local` still gets a 404.
+
+Also accepted for other hosts: a second Ingress `multi-default` that has only a default backend.
 
 Verify: `curl -H 'Host: admin.local' http://<node>/dashboard/settings` must answer `fallback-ok`.
 

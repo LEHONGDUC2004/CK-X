@@ -16,7 +16,7 @@
       "name": "02 · CKAD Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 120,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -26,7 +26,7 @@
       "name": "03 · CKAD Real-Exam Simulation 3 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 120,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -36,7 +36,7 @@
       "name": "04 · CKAD Real-Exam Simulation 4 · [Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Real-exam simulation covering the five CKAD domains at exam weights: Design & Build, Deployment, Observability & Maintenance, Environment/Configuration/Security, Services & Networking. 19 tasks across 3 servers.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 120,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -46,7 +46,7 @@
       "name": "05 · CKAD Real-Exam Simulation 5 · [Very Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Harder than the real exam: 20 tasks across 3 servers, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 120,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
@@ -56,27 +56,27 @@
       "name": "06 · CKAD Real-Exam Simulation 6 · [Very Hard] · ✦ Claude gen",
       "category": "CKAD",
       "description": "Harder than the real exam: 20 tasks across 3 servers, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 120,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
     {
       "id": "cks-001",
       "assetPath": "assets/exams/cks/001",
-      "name": "01 · CKS Practice Lab - Kubernetes Security Essentials · [Hard]",
+      "name": "01 · CKS Real-Exam Simulation 1 · [Hard] · ✦ Claude gen",
       "category": "CKS",
-      "description": "Practice essential Kubernetes security concepts including network policies, RBAC, supply chain security, and runtime protection",
-      "warmUpTimeInSeconds": 260,
+      "description": "Real-exam simulation at CKS curriculum weights: Cluster Setup 15, Cluster Hardening 15, System Hardening 10, Minimize Microservice Vulnerabilities 20, Supply Chain Security 20, Monitoring, Logging & Runtime Security 20. 17 tasks on three kubeadm v1.37 clusters (kind) with root SSH to every node.",
+      "warmUpTimeInSeconds": 240,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
     {
       "id": "cks-002",
       "assetPath": "assets/exams/cks/002",
-      "name": "02 · CKS 2026 Simulation A — kubeadm v1.35 (3 clusters) · [Hard] · ✦ Claude gen",
+      "name": "02 · CKS Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKS",
-      "description": "Real-exam style CKS (Kubernetes v1.35) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node. 18 tasks: default-deny NetworkPolicy, Ingress TLS, ServiceAccount token projection, container hardening, Pod Security Standards, RBAC, Secrets, gVisor RuntimeClass, SBOM with bom, Trivy, Dockerfile/manifest analysis, audit logging, API server hardening, encryption at rest, kube-bench (kubelet/etcd) fixes, Falco, ImagePolicyWebhook with a live backend, worker node upgrade.",
-      "warmUpTimeInSeconds": 900,
+      "description": "Real-exam simulation at CKS curriculum weights: Cluster Setup 15, Cluster Hardening 15, System Hardening 10, Minimize Microservice Vulnerabilities 20, Supply Chain Security 20, Monitoring, Logging & Runtime Security 20. 20 tasks on three kubeadm v1.37 clusters (kind) with root SSH to every node.",
+      "warmUpTimeInSeconds": 240,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -86,7 +86,7 @@
       "name": "01 · CKA Real-Exam Simulation 1 · [Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.37 clusters (kind) with root SSH to every node.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -96,7 +96,7 @@
       "name": "02 · CKA Real-Exam Simulation 2 · [Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.37 clusters (kind) with root SSH to every node.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -106,7 +106,7 @@
       "name": "03 · CKA Real-Exam Simulation 3 · [Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Real-exam simulation at CKA curriculum weights: Troubleshooting 30, Cluster Architecture 25, Services & Networking 20, Workloads & Scheduling 15, Storage 10. 16 tasks on three kubeadm v1.37 clusters (kind) with root SSH to every node.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -115,8 +115,8 @@
       "assetPath": "assets/exams/cka/004",
       "name": "04 · CKA Real-Exam Simulation 4 · [Hard] · ✦ Claude gen",
       "category": "CKA",
-      "description": "Real-exam style CKA (curriculum Feb 2025, Kubernetes v1.37) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node (`ssh cluster2-control-plane`). 18 tasks: HPA, Helm + Argo CD, resource sizing, PriorityClass, Ingress to Gateway API migration, NetworkPolicy selection, sidecar logging, StorageClass/PV/PVC, CRDs, immutable ConfigMap, NodePort, broken kubelet, broken scheduler, etcd backup & restore, CNI (Calico) install, sysctl node prep, kubectl top.",
-      "warmUpTimeInSeconds": 600,
+      "description": "Real-exam style CKA (curriculum Feb 2025, Kubernetes v1.37) on three kubeadm clusters reached via `ssh ckad9999` / `ckad9988` / `ckad9977`, with root SSH to every node (`ssh cluster2-control-plane`). 18 tasks: HPA, Helm + Argo CD, resource sizing, PriorityClass, Ingress to Gateway API migration, NetworkPolicy selection, sidecar logging, StorageClass/PV/PVC, CRDs, immutable ConfigMap, NodePort, broken kubelet, broken scheduler, etcd backup & restore, CNI (Calico) install, node preparation (package, service, sysctl), kubectl top.",
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Hard",
       "examDurationInMinutes": 120
     },
@@ -126,7 +126,7 @@
       "name": "05 · CKA Real-Exam Simulation 5 · [Very Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Harder than the real exam: 20 tasks on three kubeadm v1.37 clusters, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
@@ -136,7 +136,7 @@
       "name": "06 · CKA Real-Exam Simulation 6 · [Very Hard] · ✦ Claude gen",
       "category": "CKA",
       "description": "Harder than the real exam: 20 tasks on three kubeadm v1.37 clusters, 15 single tasks and 5 multi-fault troubleshooting tasks (40%), no command hints.",
-      "warmUpTimeInSeconds": 600,
+      "warmUpTimeInSeconds": 150,
       "difficulty": "Very Hard",
       "examDurationInMinutes": 120
     },
@@ -146,7 +146,7 @@
       "name": "01 · Docker Speed Run - Core Concepts · [Medium]",
       "category": "Other",
       "description": "Fast-paced practice lab covering Docker fundamentals including images, containers, volumes, networking, OCI, logging, and security best practices.",
-      "warmUpTimeInSeconds": 120,
+      "warmUpTimeInSeconds": 90,
       "difficulty": "Medium",
       "examDurationInMinutes": 90
     },
@@ -156,7 +156,7 @@
       "name": "02 · Helm Fundamentals Lab · [Medium]",
       "category": "Other",
       "description": "Comprehensive lab covering Helm basics including chart installation, repositories, customization, packaging, debugging, and advanced Helm operations for Kubernetes applications.",
-      "warmUpTimeInSeconds": 260,
+      "warmUpTimeInSeconds": 60,
       "difficulty": "Medium",
       "examDurationInMinutes": 90
     }

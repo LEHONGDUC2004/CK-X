@@ -8,7 +8,9 @@ if [ $? -eq 0 ]; then
   # Get the logging driver
   log_driver=$(docker inspect --format='{{.HostConfig.LogConfig.Type}}' logging-test)
   
-  if [[ "$log_driver" == "json-file" ]]; then
+  # json-file is the default: it only counts together with rotation settings
+  max_size=$(docker inspect --format='{{index .HostConfig.LogConfig.Config "max-size"}}' logging-test)
+  if [[ "$log_driver" == "json-file" && -n "$max_size" ]]; then
     echo "✅ Container 'logging-test' is using the json-file logging driver"
     exit 0
   else

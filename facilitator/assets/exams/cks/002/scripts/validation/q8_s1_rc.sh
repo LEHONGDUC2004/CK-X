@@ -1,6 +1,4 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
+. "$(dirname "$0")/_lib.sh"
 v=$(kubectl get runtimeclass untrusted -o jsonpath='{.handler}' 2>/dev/null)
-[ "$v" = "runsc" ] && ok "handler runsc" || fail "handler=$v"
+[ "$v" = "runsc" ] && ok "handler runsc" || fail "RuntimeClass untrusted handler=${v:-missing}"

@@ -1,11 +1,9 @@
 #!/bin/bash
 # Setup script for Question 3: Docker volumes
 
-# Remove any existing volume with the same name
-docker volume rm data-volume &> /dev/null
-
-# Remove any existing container with the same name
+# Remove any existing container, then its volume
 docker rm -f volume-test &> /dev/null
+docker volume rm data-volume &> /dev/null
 
 # Pull the alpine image
 docker pull alpine:latest &> /dev/null

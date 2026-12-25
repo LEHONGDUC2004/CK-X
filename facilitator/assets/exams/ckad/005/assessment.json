@@ -92,7 +92,7 @@
       "id": "4",
       "namespace": "probes",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\n1. Label the worker node of this cluster (the node that is not the control plane) with `disk=ssd`\n2. In namespace `probes`, create a DaemonSet `node-probe` (image `busybox:1.36`) whose Pods run only on nodes labeled `disk=ssd`\n3. Each Pod prints `probe on <node>` once, where `<node>` is the name of the node it runs on, and then keeps running. The node name must come from the Pod's own spec; do not type it in.",
+      "question": "Use: `ssh ckad9999`\n\n1. Label the worker node of this cluster (the node that is not the control plane) with `disk=ssd`\n2. In namespace `probes`, create a DaemonSet `node-probe` (image `busybox:1.36`) whose Pods run only on nodes labeled `disk=ssd`\n3. Each Pod prints `probe on <node>` once, where `<node>` is the name of the node it runs on, and then keeps running. Kubernetes must provide the node name to the container; do not type it in.",
       "concepts": [
         "daemonsets",
         "node-labels",
@@ -151,33 +151,41 @@
     },
     {
       "id": "6",
-      "namespace": "team-b",
+      "namespace": "colors",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nThe Helm repository `course` is already configured. Exactly one release in this cluster still runs chart `api` version `0.1.0`.\n\nUpgrade that release to chart version `0.2.0` and set the additional value `podLabels.version=v2`. The release must keep all other values it was installed with. Do not change any other release.",
+      "question": "Use: `ssh ckad9977`\n\nThe directory `/opt/course/6/webapp` contains a Helm chart that the team could not install. Fix the chart and install it:\n\n1. Release name `color`, namespace `colors`\n2. The Service type must be `NodePort`\n3. The Deployment must run `3` replicas\n4. The chart's `appVersion` must be `1.20.0`. The Pods must keep running image `nginx:1.25-alpine`\n\nPut every setting into the chart's `values.yaml` and `Chart.yaml` (no `--set` and no `-f` on the command line).",
       "concepts": [
         "helm",
-        "upgrade",
-        "reuse-values"
+        "charts",
+        "templates",
+        "troubleshooting"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "The old release runs chart api-0.2.0 with its values plus podLabels.version=v2",
+          "description": "Release colors/color is deployed with appVersion 1.20.0 and no command-line values",
           "verificationScriptFile": "q6_s1_release.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 1
         },
         {
           "id": "2",
-          "description": "Its Deployment runs nginx:1.26-alpine",
-          "verificationScriptFile": "q6_s2_rollout.sh",
+          "description": "The Deployment of release color runs 3 replicas",
+          "verificationScriptFile": "q6_s2_replicas.sh",
           "expectedOutput": "0",
           "weightage": 1
         },
         {
           "id": "3",
-          "description": "The other releases are unchanged",
-          "verificationScriptFile": "q6_s3_others.sh",
+          "description": "The Service of release color is of type NodePort",
+          "verificationScriptFile": "q6_s3_nodeport.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The Pods of release color run image nginx:1.25-alpine",
+          "verificationScriptFile": "q6_s4_image.sh",
           "expectedOutput": "0",
           "weightage": 1
         }
@@ -499,7 +507,7 @@
       "id": "17",
       "namespace": "orders",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nDeployment `orders` in namespace `orders` should run 2 ready Pods, but none of them starts.\n\nFind and fix all problems. The application must:\n\n- run as a non-root user, enforced by Kubernetes\n- get the environment variable `DB_HOST` from ConfigMap `orders-config`\n- find its certificate files in `/etc/tls`\n\nDo not create, change or delete ConfigMaps or Secrets, and do not remove security settings.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `orders` in namespace `orders` should run 2 ready Pods, but none of them starts.\n\nFind and fix all problems. The application needs its environment variable `DB_HOST` and its certificate files in `/etc/tls`.\n\nDo not create, change or delete ConfigMaps or Secrets, and do not remove or weaken security settings.",
       "concepts": [
         "troubleshooting",
         "configmaps",

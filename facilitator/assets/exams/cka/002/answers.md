@@ -85,7 +85,7 @@ spec:
 YAML
 ```
 
-**Common trap:** `podSelector: {matchLabels: {team: app}}` selects Pods in db4 itself. Namespaces are selected with `namespaceSelector`.
+**Common trap:** `podSelector: {matchLabels: {team: app}}` selects Pods in db4 itself. Namespaces are selected with `namespaceSelector`. "On port 5432 only" also needs the `ports:` entry: without it every port is open.
 
 ---
 
@@ -153,7 +153,7 @@ kind: DaemonSet
 metadata: {name: node-agent, namespace: agents7}
 spec:
   selector: {matchLabels: {app: node-agent}}
-  updateStrategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1}}
+  updateStrategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 1, maxUnavailable: 0}}
   template:
     metadata: {labels: {app: node-agent}}
     spec:
@@ -163,7 +163,7 @@ YAML
 kubectl -n agents7 rollout status ds/node-agent --timeout=120s
 ```
 
-**Common trap:** control-plane nodes carry the taint `node-role.kubernetes.io/control-plane:NoSchedule`; the DaemonSet needs a toleration for it.
+**Common trap:** control-plane nodes carry the taint `node-role.kubernetes.io/control-plane:NoSchedule`; the DaemonSet needs a toleration for it. The default strategy stops the old Pod first (`maxUnavailable: 1`, `maxSurge: 0`); "new Pod before the old one" is `maxSurge: 1` with `maxUnavailable: 0`.
 
 ---
 

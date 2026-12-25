@@ -16,7 +16,7 @@ if [ $? -ne 0 ]; then
 fi
 
 # Check if the USER is set to appuser
-grep -q "USER.*appuser" /tmp/exam/q14/Dockerfile
+grep -Eq '^[[:space:]]*USER[[:space:]]+(appuser|1001)' /tmp/exam/q14/Dockerfile
 
 if [ $? -ne 0 ]; then
   echo "❌ Dockerfile does not set USER to 'appuser'"

@@ -1,8 +1,7 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-retry(){ for i in 1 2 3 4 5; do "$@" && return 0; sleep 5; done; return 1; }
-wait_api(){ for i in $(seq 1 80); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
-kubectl apply -f - <<'EOF'
+# Q5: namespace enforcing restricted, Deployment violating it (hostPath, root, no seccomp)
+kubectl delete namespace restricted-ns --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -10,7 +9,8 @@ metadata:
   labels:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
----
+YAML
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: pss-app, namespace: restricted-ns}
@@ -20,6 +20,7 @@ spec:
   template:
     metadata: {labels: {app: pss-app}}
     spec:
+      terminationGracePeriodSeconds: 2
       containers:
       - name: web
         image: nginxinc/nginx-unprivileged:1.27-alpine
@@ -29,5 +30,5 @@ spec:
       volumes:
       - name: logs
         hostPath: {path: /var/log/pss-app, type: DirectoryOrCreate}
-EOF
+YAML
 exit 0

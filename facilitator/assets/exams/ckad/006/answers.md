@@ -76,7 +76,7 @@ YAML
 kubectl -n migrate rollout status deploy/migrator --timeout=120s
 ```
 
-**Common trap:** an `emptyDir` lives in memory only with `medium: Memory`. `sizeLimit` alone limits a disk-backed volume.
+**Common trap:** an `emptyDir` lives in memory only with `medium: Memory`. `sizeLimit` alone limits a disk-backed volume. `wait-db` must really wait for the name (`until nslookup db...`).
 
 ---
 
@@ -176,7 +176,7 @@ kubectl -n web-prod rollout status deploy/web-prod --timeout=120s
 
 Also accepted: a strategic merge patch with `$patch: delete` for the env entry.
 
-**Common trap:** an overlay `configMapGenerator` for a name from the base needs `behavior: merge`, otherwise the build fails. Removing the env must keep `TEAM`.
+**Common trap:** an overlay `configMapGenerator` for a name from the base needs `behavior: merge`, otherwise the build fails. Removing the env must keep `TEAM`. The overlay must be in `/opt/course/5/overlays/prod`: a live edit is not enough.
 
 ---
 
@@ -282,7 +282,7 @@ kubectl -n oom set resources deploy/cache-warm --limits=memory=128Mi
 kubectl -n oom rollout status deploy/cache-warm --timeout=120s
 ```
 
-**Common trap:** `CrashLoopBackOff` is the waiting state, not the termination reason. The reason is in `lastState.terminated.reason`: `OOMKilled`.
+**Common trap:** `CrashLoopBackOff` is the waiting state, not the termination reason. The reason is in `lastState.terminated.reason`: `OOMKilled`. Raise only the memory limit: changing the command, image or requests scores nothing for the fix.
 
 ---
 
@@ -459,7 +459,7 @@ kubectl -n data18 patch networkpolicy store-ingress --type=json -p '[{"op":"repl
 sleep 5; kubectl -n web18 exec ui -- curl -s -m 5 http://store.data18
 ```
 
-Also accepted: a DNS rule with only the ports 53 and no `to`.
+Also accepted: a DNS rule with only the ports 53 and no `to`, and a store rule without `ports`. A wider rule (`namespaceSelector: {}`, or a `from` entry without the Pod label) loses the marks of that policy.
 
 **Common trap:** NetworkPolicies see Pod ports after the Service translation, so allow 8080, not 80. Inside one `from` element, `namespaceSelector` and `podSelector` must both match. Every namespace has the label `kubernetes.io/metadata.name`; other labels exist only if someone set them.
 

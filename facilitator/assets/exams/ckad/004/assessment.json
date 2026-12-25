@@ -168,7 +168,7 @@
       "id": "6",
       "namespace": "web-apps",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nThe Helm repository `course` is already configured. In namespace `web-apps`:\n\n1. Release `web` (chart `course/webapp`) must run with the values from `/opt/course/6/values.yaml`, except that it must have `2` replicas. Set the replica count on the command line, do not edit the file, and use a single `helm upgrade --install` command.\n2. Save the manifests of release `web`, as stored by Helm, to `/opt/course/6/manifest.yaml`\n3. Release `old-cache` is in state `failed`. Uninstall it.",
+      "question": "Use: `ssh ckad9988`\n\nThe Helm repository `course` is already configured. In namespace `web-apps`:\n\n1. Release `web` (chart `course/webapp`) must run with the values from `/opt/course/6/values.yaml`, except that it must have `2` replicas. Set the replica count on the command line, do not edit the file. The release must keep its history.\n2. Save the manifests of release `web`, as stored by Helm, to `/opt/course/6/manifest.yaml`\n3. Release `old-cache` is in state `failed`. Uninstall it.",
       "concepts": [
         "helm",
         "values",
@@ -209,7 +209,7 @@
       "id": "7",
       "namespace": "catalog-prod",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nA Kustomize base for the app `catalog` is in `/opt/course/7/base`. Do not change the base.\n\nCreate the overlay `/opt/course/7/overlays/prod` that:\n\n- puts all objects into namespace `catalog-prod`\n- uses tag `1.26-alpine` for image `nginx`, with the `images` field\n- runs `3` replicas of Deployment `catalog`, with the `replicas` field\n- generates a Secret `db-creds` with the literals `DB_USER=catalog` and `DB_PASSWORD=s3cr3t`\n- adds the environment variable `DB_USER` to container `catalog`, taken from key `DB_USER` of the generated Secret (use a patch)\n\nSave the output of `kubectl kustomize` for the overlay to `/opt/course/7/prod.yaml`, then apply the overlay with `kubectl apply -k`.",
+      "question": "Use: `ssh ckad9977`\n\nA Kustomize base for the app `catalog` is in `/opt/course/7/base`. Do not change the base.\n\nCreate the overlay `/opt/course/7/overlays/prod` that:\n\n- puts all objects into namespace `catalog-prod`\n- uses tag `1.26-alpine` for image `nginx`\n- runs `3` replicas of Deployment `catalog`\n- generates a Secret `db-creds` with the literals `DB_USER=catalog` and `DB_PASSWORD=s3cr3t`\n- adds the environment variable `DB_USER` to container `catalog`, taken from key `DB_USER` of the generated Secret\n\nSave the manifests that the overlay produces to `/opt/course/7/prod.yaml`, then apply the overlay to the cluster.",
       "concepts": [
         "kustomize",
         "secret-generator",
@@ -270,7 +270,7 @@
       "id": "9",
       "namespace": "pinger",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `pinger` in namespace `pinger` are restarted again and again.\n\n1. Find out why. Fix the liveness probe of container `app` so that it checks the port the application really listens on (keep path `/`)\n2. Add a readiness probe to container `app`: `httpGet` on path `/`, the same port, every `5` seconds\n\nThe new Pods must stay up without restarts.",
+      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `pinger` in namespace `pinger` are restarted again and again.\n\n1. Find out why and fix it. Do not change the application, and keep the existing probe with its type and path\n2. A Pod may only receive traffic when an HTTP GET on path `/` of the application succeeds. Kubernetes tests this every `5` seconds\n\nThe new Pods must stay up without restarts.",
       "concepts": [
         "probes",
         "liveness",
@@ -305,7 +305,7 @@
       "id": "10",
       "namespace": "debugging",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nPod `vault-agent` in namespace `debugging` has one container, `app`. Assume its image has no shell and no tools.\n\n1. With `kubectl debug`, add an ephemeral container named `debugger` (image `busybox:1.36`) to the running Pod. It must see the processes of container `app`.\n2. From the `debugger` container, find the main process (PID 1) of container `app` and write its command line, as `ps` shows it, to `/opt/course/10/main-process.txt`\n\nDo not restart, copy or replace the Pod.",
+      "question": "Use: `ssh ckad9977`\n\nPod `vault-agent` in namespace `debugging` has one container, `app`. Assume its image has no shell and no tools.\n\n1. Add an ephemeral container named `debugger` (image `busybox:1.36`) to the running Pod. It must see the processes of container `app`.\n2. From the `debugger` container, find the main process (PID 1) of container `app` and write its command line, as `ps` shows it, to `/opt/course/10/main-process.txt`\n\nDo not restart, copy or replace the Pod.",
       "concepts": [
         "debugging",
         "ephemeral-containers",
@@ -339,7 +339,7 @@
       "id": "11",
       "namespace": "stage",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nIn namespace `stage`, one of the three Deployments does not start.\n\n1. Write all events of type `Warning` in namespace `stage`, sorted by creation time, to `/opt/course/11/warnings.txt`. The default table output of `kubectl get events` is fine, but the file must not contain events of other types.\n2. Fix the broken Deployment: its image must be `nginx:1.25-alpine`. Do not change the other Deployments.",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `stage`, one of the three Deployments does not start.\n\n1. Write all events of type `Warning` in namespace `stage`, sorted by creation time, to `/opt/course/11/warnings.txt`. The default table output of `kubectl get events` is fine, but the file must not contain events of other types.\n2. Fix the broken Deployment. All three Deployments must run the same image. Do not change the other two.",
       "concepts": [
         "debugging",
         "events",
@@ -373,7 +373,7 @@
       "id": "12",
       "namespace": "gateway",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nDeployment `gateway` in namespace `gateway` runs nginx with its default configuration.\n\n1. Create a ConfigMap `gateway-conf` from the file `/opt/course/12/default.conf` (key `default.conf`)\n2. In container `nginx`, mount only that key as the single file `/etc/nginx/conf.d/default.conf`, using `subPath`\n3. Create a Secret `gateway-env` from the env file `/opt/course/12/app.env`, with one key per line of the file\n4. Load all keys of Secret `gateway-env` as environment variables into container `nginx`, with `envFrom`\n\nThe Pods must answer `gateway v2` on port `80`.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `gateway` in namespace `gateway` runs nginx with its default configuration.\n\n1. Create a ConfigMap `gateway-conf` from the file `/opt/course/12/default.conf` (key `default.conf`)\n2. In container `nginx`, mount that key as the single file `/etc/nginx/conf.d/default.conf`. Everything else in this directory must stay as it is in the image\n3. Create a Secret `gateway-env` from the env file `/opt/course/12/app.env`, with one key per line of the file\n4. Load all keys of Secret `gateway-env` as environment variables into container `nginx`, without listing the keys\n\nThe Pods must answer `gateway v2` on port `80`.",
       "concepts": [
         "configmaps",
         "secrets",
@@ -490,7 +490,7 @@
       "id": "15",
       "namespace": "widgets",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nThe cluster has a CustomResourceDefinition for objects of kind `Widget` (group `shop.example.com`).\n\n1. Create a Widget named `blue-widget` in namespace `widgets`: color `blue`, size `3` inches, owned by team `team-a`. Use `kubectl explain` to find the field names.\n2. Write the short names of the Widget resource to `/opt/course/15/shortnames.txt`, one per line",
+      "question": "Use: `ssh ckad9988`\n\nThe cluster has a CustomResourceDefinition for objects of kind `Widget` (group `shop.example.com`).\n\n1. Create a Widget named `blue-widget` in namespace `widgets`: color `blue`, size `3` inches, owned by team `team-a`.\n2. Write the short names of the Widget resource to `/opt/course/15/shortnames.txt`, one per line",
       "concepts": [
         "crds",
         "custom-resources",
@@ -517,7 +517,7 @@
       "id": "16",
       "namespace": "private",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nPods in namespace `private` will pull their images from the registry `registry.local:5000`.\n\n1. Create a Secret `regcred` of type `kubernetes.io/dockerconfigjson` for server `registry.local:5000`, user `puller`, password `p4ss-2026`\n2. Add the Secret to the image pull secrets of ServiceAccount `default` in namespace `private`, so that every new Pod there uses it",
+      "question": "Use: `ssh ckad9977`\n\nPods in namespace `private` will pull their images from the registry `registry.local:5000`.\n\n1. Create a Secret `regcred` that the kubelet can use to log in to this registry: user `puller`, password `p4ss-2026`\n2. Add the Secret to the image pull secrets of ServiceAccount `default` in namespace `private`, so that every new Pod there uses it",
       "concepts": [
         "secrets",
         "serviceaccounts",
@@ -575,7 +575,7 @@
         },
         {
           "id": "4",
-          "description": "web cannot reach anything else",
+          "description": "web cannot reach anything else; db cannot connect out",
           "verificationScriptFile": "q17_s4_web_out.sh",
           "expectedOutput": "0",
           "weightage": 1
@@ -586,7 +586,7 @@
       "id": "18",
       "namespace": "legacy",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nIn namespace `legacy`, the Pod `legacy-db` listens on port `5432`. It has no labels, and you must not change it.\n\n1. Create a Service `legacy-db` **without a selector**, port `5432`, and point it at the Pod `legacy-db` (port `5432`) by creating its endpoints yourself\n2. Create a Service `payments` of type `ExternalName` that resolves to `payments.ext.svc.cluster.local`\n\nTest from any Pod: `curl http://legacy-db.legacy:5432` must answer `legacy-ok`, and `curl http://payments.legacy` must answer `payments-ok`.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `legacy`, the Pod `legacy-db` listens on port `5432`. It has no labels, and you must not change it.\n\n1. Create a Service `legacy-db` with port `5432` that sends its traffic to the Pod `legacy-db` (port `5432`)\n2. Create a Service `payments` that is only a DNS alias for `payments.ext.svc.cluster.local`\n\nTest from any Pod: `curl http://legacy-db.legacy:5432` must answer `legacy-ok`, and `curl http://payments.legacy` must answer `payments-ok`.",
       "concepts": [
         "services",
         "endpoints",
@@ -620,7 +620,7 @@
       "id": "19",
       "namespace": "blog",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Service `blog-api` (port `8080`) has no working backend: its Pods listen on port `8080`. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `nginx` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://ingress-nginx-controller.ingress-nginx/api/posts` from any Pod must answer `blog-api`.",
+      "question": "Use: `ssh ckad9977`\n\nIn namespace `blog`:\n\n1. Requests to Service `blog-api` (port `8080`) fail. Fix the Service.\n2. Delete the broken Ingress `blog-old`\n3. Create an Ingress `blog` with IngressClass `nginx` for host `blog.local`:\n   - path `/` (type `Prefix`) goes to Service `blog`; refer to its port by the **name** `http`\n   - path `/api` (type `Prefix`) goes to Service `blog-api` on port `8080`\n\nTest: `curl -H 'Host: blog.local' http://ingress-nginx-controller.ingress-nginx/api/posts` from any Pod must answer `blog-api`.",
       "concepts": [
         "ingress",
         "services",

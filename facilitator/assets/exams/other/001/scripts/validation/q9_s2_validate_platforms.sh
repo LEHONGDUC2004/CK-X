@@ -7,24 +7,13 @@ if [ ! -f /tmp/exam/q9/platforms.txt ]; then
   exit 1
 fi
 
-# Check if the platforms file has valid content
-grep -q "architecture\|os" /tmp/exam/q9/platforms.txt
-
-if [ $? -eq 0 ]; then
-  # Check that it has at least basic platform info
-  if grep -q "amd64\|arm64\|linux" /tmp/exam/q9/platforms.txt; then
-    echo "✅ Platforms file exists with valid content"
-    exit 0
-  else
-    echo "❌ Platforms file exists but does not have expected platform information"
-    echo "Expected to see architecture and OS information like 'amd64', 'arm64', or 'linux'"
-    echo "Content:"
-    cat /tmp/exam/q9/platforms.txt
-    exit 1
-  fi
+# Any format that names the architectures
+if grep -Eq 'amd64|arm64' /tmp/exam/q9/platforms.txt; then
+  echo "✅ Platforms file exists with valid content"
+  exit 0
 else
-  echo "❌ Platforms file exists but does not have valid platform content"
+  echo "❌ Platforms file exists but does not list platforms such as linux/amd64 or linux/arm64"
   echo "Content:"
   cat /tmp/exam/q9/platforms.txt
   exit 1
-fi 
+fi

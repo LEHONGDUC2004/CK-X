@@ -2,29 +2,33 @@
   "questions": [
     {
       "id": "1",
-      "namespace": "network-security",
+      "namespace": "team-a",
       "machineHostname": "ckad9999",
-      "question": "Create a NetworkPolicy named `secure-backend` in the `network-security` namespace that restricts access to pods with label `app=backend` to only allow ingress traffic from pods with label `app=frontend` on port 8080.\n\nAdditionally, ensure that these backend pods can only make egress connections to pods with label `app=database` on port 5432.",
-      "concepts": ["network policies", "ingress", "egress"],
+      "question": "Use: `ssh ckad9999`\n\nNamespace `team-a` runs Deployment `api`. Its Pods carry label `role=api` and listen on TCP ports `8080` and `9090`. Today every source can reach them, because NetworkPolicy `allow-all` exists.\n\nConfigure ingress for the Pods with label `role=api` in namespace `team-a`:\n\n1. They accept no ingress traffic except what is allowed below\n2. Only Pods with label `role=frontend` that run in a namespace with label `team=frontend` may connect, and only to TCP port `8080`\n\nDo not change the Deployment or any namespace.",
+      "concepts": [
+        "networkpolicy",
+        "default-deny",
+        "cluster-setup"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "NetworkPolicy exists",
-          "verificationScriptFile": "q1_s1_validate_policy_exists.sh",
+          "description": "Frontend-labeled Pod from another namespace and other Pod from the frontend namespace are blocked",
+          "verificationScriptFile": "q1_s1_blocked.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "NetworkPolicy has correct ingress rules",
-          "verificationScriptFile": "q1_s2_validate_ingress.sh",
+          "description": "role=frontend Pod from team=frontend namespace reaches api:8080; Pod inside team-a is blocked",
+          "verificationScriptFile": "q1_s2_allowed.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "NetworkPolicy has correct egress rules",
-          "verificationScriptFile": "q1_s3_validate_egress.sh",
+          "description": "Even the allowed source cannot reach port 9090",
+          "verificationScriptFile": "q1_s3_port.sh",
           "expectedOutput": "0",
           "weightage": 1
         }
@@ -32,119 +36,142 @@
     },
     {
       "id": "2",
-      "namespace": "secure-ingress",
+      "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "Create a TLS-enabled Ingress resource named `secure-app` in the `secure-ingress` namespace for the service `web-service` (port 80).\n\nThe Ingress should:\n- Respond to the hostname `secure-app.example.com`\n- Use a TLS secret named `secure-app-tls`\n\nThe TLS secret has already been created in the `secure-ingress` namespace.",
-      "concepts": ["ingress", "tls"],
+      "question": "Use: `ssh ckad9999`\n\nIngress `shop` in namespace `shop` (IngressClass `nginx`) publishes host `shop.secure.local` over plain HTTP. A certificate and its key for this host are in `/opt/course/2/shop.crt` and `/opt/course/2/shop.key`.\n\n1. Create TLS Secret `shop-tls` in namespace `shop` from these two files\n2. Make Ingress `shop` serve `shop.secure.local` over HTTPS with this Secret\n3. HTTP requests for `shop.secure.local` must be redirected to HTTPS\n\nThe Deployment and Service `shop` stay as they are.",
+      "concepts": [
+        "ingress",
+        "tls",
+        "cluster-setup"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Ingress exists",
-          "verificationScriptFile": "q2_s1_validate_ingress_exists.sh",
+          "description": "TLS Secret shop-tls holds the given certificate and key",
+          "verificationScriptFile": "q2_s1_secret.sh",
           "expectedOutput": "0",
           "weightage": 1
         },
         {
           "id": "2",
-          "description": "Ingress configured with correct hostname",
-          "verificationScriptFile": "q2_s2_validate_hostname.sh",
+          "description": "HTTPS through ingress-nginx presents CN=shop.secure.local and answers 200",
+          "verificationScriptFile": "q2_s2_https.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "3",
-          "description": "Ingress configured with TLS",
-          "verificationScriptFile": "q2_s3_validate_tls.sh",
+          "description": "HTTP is redirected (308) to https://shop.secure.local",
+          "verificationScriptFile": "q2_s3_redirect.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "legacy-apps",
+      "machineHostname": "ckad9999",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `legacy-apps` contains 5 Pods and has no Pod Security labels yet.\n\n1. Write the names of all Pods that violate the `baseline` Pod Security Standard, one per line, to `/opt/course/3/violating.txt`\n2. Label the namespace so that Pods violating `baseline` are rejected (`enforce`) and violations of `restricted` only raise a warning (`warn`)\n3. Delete the Pods that violate `baseline`. All other Pods must keep running.",
+      "concepts": [
+        "pod-security-admission",
+        "baseline",
+        "microservice-vulnerabilities"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "violating.txt lists exactly the Pods that violate baseline",
+          "verificationScriptFile": "q3_s1_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Namespace enforces baseline and warns on restricted",
+          "verificationScriptFile": "q3_s2_labels.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Violating Pods are deleted, compliant Pods still exist",
+          "verificationScriptFile": "q3_s3_pods.sh",
           "expectedOutput": "0",
           "weightage": 3
         }
       ]
     },
     {
-      "id": "3",
-      "namespace": "api-security",
-      "machineHostname": "ckad9999",
-      "question": "Enhance the security of the Kubernetes API server by configuring a Pod Security Policy (PSP) or Pod Security Standard (PSS):\n\n1. Create a namespace named `api-security`\n\n2. Apply a label to the namespace to enforce the `baseline` Pod Security Standard: `pod-security.kubernetes.io/enforce=baseline`\n\n3. Create a pod named `secure-pod` using the `nginx` image that complies with the baseline Pod Security Standard.\n\n4. Create a Role named `pss-viewer-role` and RoleBinding named `pss-viewer-binding` that allow a ServiceAccount named `pss-viewer` (which has already been created) to view the pod security standards applied to namespaces.",
-      "concepts": ["api security", "pod security standards", "rbac"],
-      "verification": [
-        {
-          "id": "1",
-          "description": "Namespace exists with correct label",
-          "verificationScriptFile": "q3_s1_validate_namespace.sh",
-          "expectedOutput": "0",
-          "weightage": 2
-        },
-        {
-          "id": "2",
-          "description": "Secure pod exists",
-          "verificationScriptFile": "q3_s2_validate_pod.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "3",
-          "description": "Role and RoleBinding exist",
-          "verificationScriptFile": "q3_s3_validate_rbac.sh",
-          "expectedOutput": "0",
-          "weightage": 2
-        }
-      ]
-    },
-    {
       "id": "4",
-      "namespace": "metadata-protect",
+      "namespace": "billing",
       "machineHostname": "ckad9999",
-      "question": "Protect the Kubernetes node metadata from being accessed by pods. Create a NetworkPolicy named `block-metadata` in the `metadata-protect` namespace that blocks outbound access from all pods to the Kubernetes metadata endpoint (usually at 169.254.169.254).\n\nVerify your implementation by creating a pod named `test-pod` in the same namespace using the `busybox` image with a command that sleeps for 3600 seconds.",
-      "concepts": ["network policies", "metadata protection"],
+      "question": "Use: `ssh ckad9999`\n\nDeployment `billing` in namespace `billing` reads key `password` of Secret `billing-db` through the environment variable `DB_PASSWORD`.\n\n1. Change the Deployment so the Secret is mounted as a volume at `/etc/billing`, read-only, with file mode `0400` (the password is then the file `/etc/billing/password`)\n2. Remove the environment variable `DB_PASSWORD` from the Deployment\n3. Rotate the password: set key `password` of Secret `billing-db` to `N3w-Pass-2026` (keep the other key)\n\nAll Pods of `billing` must run the new configuration.",
+      "concepts": [
+        "secrets",
+        "volumes",
+        "microservice-vulnerabilities"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "NetworkPolicy exists",
-          "verificationScriptFile": "q4_s1_validate_policy_exists.sh",
+          "description": "Deployment mounts billing-db read-only at /etc/billing with defaultMode 0400 and has no secret env",
+          "verificationScriptFile": "q4_s1_spec.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "NetworkPolicy blocks metadata access",
-          "verificationScriptFile": "q4_s2_validate_blocks_metadata.sh",
+          "description": "Rollout complete; every Pod has the new password in /etc/billing/password",
+          "verificationScriptFile": "q4_s2_content.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "Test pod exists",
-          "verificationScriptFile": "q4_s3_validate_test_pod.sh",
+          "description": "Running Pods: file mode 400 and DB_PASSWORD not in the environment",
+          "verificationScriptFile": "q4_s3_mode.sh",
           "expectedOutput": "0",
           "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "Secret billing-db password is N3w-Pass-2026",
+          "verificationScriptFile": "q4_s4_rotated.sh",
+          "expectedOutput": "0",
+          "weightage": 2
         }
       ]
     },
     {
       "id": "5",
-      "namespace": "binary-verify",
+      "namespace": "seccomp",
       "machineHostname": "ckad9999",
-      "question": "You need to verify the integrity of Kubernetes binaries before deploying them. In the `binary-verify` namespace, create a pod named `verify-bin` using the `busybox` image that mounts the host's `/bin` directory as a read-only volume at `/host-bin` (on these k3s nodes `/bin/kubectl` is a link to the single `/bin/k3s` binary, which also runs the kubelet).\n\nInside the pod, write a script that calculates the SHA256 hash of the following files and stores the results in a file at `/tmp/verified-hashes.txt` within the pod:\n- /host-bin/kubectl\n- /host-bin/k3s\n\nUse the command format: `sha256sum [file] >> /tmp/verified-hashes.txt`",
-      "concepts": ["binary verification", "hostpath volumes"],
+      "question": "Use: `ssh ckad9999`, then `ssh cluster1-worker`\n\nA seccomp profile that makes `chmod` fail is stored in `/opt/course/5/deny-chmod.json` on node `cluster1-worker`.\n\n1. Install the profile for the kubelet of `cluster1-worker`\n2. In namespace `seccomp` create Pod `chmod-guard` (image `busybox:1.37`, command `sleep 3600`) that runs on `cluster1-worker` with this profile\n\nInside the Pod `chmod` must fail with *Operation not permitted* while other commands keep working.",
+      "concepts": [
+        "seccomp",
+        "node-hardening",
+        "system-hardening"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Pod exists",
-          "verificationScriptFile": "q5_s1_validate_pod_exists.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "2",
-          "description": "Correct volume mount",
-          "verificationScriptFile": "q5_s2_validate_volume_mount.sh",
+          "description": "Profile is installed under the kubelet seccomp directory of cluster1-worker",
+          "verificationScriptFile": "q5_s1_profile.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
+          "id": "2",
+          "description": "Pod chmod-guard is Ready and uses a Localhost seccomp profile",
+          "verificationScriptFile": "q5_s2_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
           "id": "3",
-          "description": "Hash calculation script works",
-          "verificationScriptFile": "q5_s3_validate_hash_calculation.sh",
+          "description": "chmod inside the Pod fails with EPERM, touch works",
+          "verificationScriptFile": "q5_s3_chmod.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -152,29 +179,33 @@
     },
     {
       "id": "6",
-      "namespace": "rbac-minimize",
+      "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Role and RoleBinding in the `rbac-minimize` namespace to provide a ServiceAccount named `app-reader` with minimal permissions required to read pods, services, and deployments, but not secrets or configmaps.\n\nThe Role should be named `app-reader-role` and the RoleBinding should be named `app-reader-binding`.",
-      "concepts": ["rbac", "role", "rolebinding", "least privilege"],
+      "question": "Use: `ssh ckad9999`\n\nImage `nginx:1.19` is available on this host. Use `trivy` for the following:\n\n1. Generate a CycloneDX SBOM of the image and save it as `/opt/course/6/sbom.cdx.json`\n2. Scan that SBOM file (not the image) and write the IDs of all `CRITICAL` vulnerabilities, each ID once, one per line, to `/opt/course/6/critical.txt`\n\nUse the vulnerability database that is already on this host (do not update it).",
+      "concepts": [
+        "trivy",
+        "sbom",
+        "supply-chain-security"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Role exists",
-          "verificationScriptFile": "q6_s1_validate_role_exists.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "2",
-          "description": "Role has correct permissions",
-          "verificationScriptFile": "q6_s2_validate_role_permissions.sh",
+          "description": "sbom.cdx.json is a CycloneDX SBOM of nginx:1.19",
+          "verificationScriptFile": "q6_s1_sbom.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
+          "id": "2",
+          "description": "critical.txt equals the CRITICAL CVEs trivy finds in the SBOM",
+          "verificationScriptFile": "q6_s2_list.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
           "id": "3",
-          "description": "RoleBinding exists and is correct",
-          "verificationScriptFile": "q6_s3_validate_rolebinding.sh",
+          "description": "critical.txt equals the CRITICAL CVEs trivy finds in the image",
+          "verificationScriptFile": "q6_s3_image.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -182,163 +213,169 @@
     },
     {
       "id": "7",
-      "namespace": "service-account-caution",
+      "namespace": "kubesec",
       "machineHostname": "ckad9999",
-      "question": "In the `service-account-caution` namespace, create a Deployment named `secure-app` with 2 replicas that uses the `nginx` image.\n\nConfigure the Deployment to use a custom ServiceAccount named `minimal-sa` that you will create. The ServiceAccount should have automounting of API credentials disabled.\n\nAdditionally, configure the Pod template to explicitly disable service account token automounting.",
-      "concepts": ["service accounts", "automounting", "least privilege"],
+      "question": "Use: `ssh ckad9999`\n\nFile `/opt/course/7/deploy.yaml` defines Deployment `webapp` in namespace `kubesec`, and it is applied in the cluster. `kubesec` reports critical findings for it.\n\nChange `/opt/course/7/deploy.yaml` until `kubesec scan` reports no critical finding and apply the file. The Deployment keeps its name, namespace and image `nginx:1.27-alpine` and must run with `2` ready replicas.",
+      "concepts": [
+        "kubesec",
+        "securitycontext",
+        "supply-chain-security"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "ServiceAccount exists",
-          "verificationScriptFile": "q7_s1_validate_sa_exists.sh",
+          "description": "kubesec reports no critical finding for deploy.yaml and the Deployment is intact",
+          "verificationScriptFile": "q7_s1_file.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 3
         },
         {
           "id": "2",
-          "description": "ServiceAccount has automounting disabled",
-          "verificationScriptFile": "q7_s2_validate_sa_automounting.sh",
+          "description": "The live Deployment has no critical finding and its rollout is complete",
+          "verificationScriptFile": "q7_s2_live.sh",
           "expectedOutput": "0",
-          "weightage": 2
-        },
-        {
-          "id": "3",
-          "description": "Deployment exists and uses the ServiceAccount",
-          "verificationScriptFile": "q7_s3_validate_deployment.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "4",
-          "description": "Pod automounting explicitly disabled",
-          "verificationScriptFile": "q7_s4_validate_pod_automounting.sh",
-          "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 3
         }
       ]
     },
     {
       "id": "8",
-      "namespace": "api-restrict",
-      "machineHostname": "ckad9999",
-      "question": "Restrict access to the Kubernetes API server by creating a NetworkPolicy named `api-server-policy` in the `api-restrict` namespace that denies all egress traffic to the Kubernetes API server except from pods with the label `role=admin`.\n\nCreate a pod named `admin-pod` with label `role=admin` and a pod named `restricted-pod` with label `role=restricted` in the same namespace. Both pods should use the `busybox` image and sleep for 3600 seconds.",
-      "concepts": ["network policies", "api server", "egress control"],
+      "namespace": "cicd",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`\n\nServiceAccount `ci-bot` in namespace `cicd` is bound to ClusterRole `cluster-admin` through ClusterRoleBinding `ci-bot-admin`. The pipeline only needs to update Deployments in `cicd`.\n\n1. Remove the cluster-wide admin access of `ci-bot`\n2. Give `ci-bot` access in namespace `cicd` only: verbs `get`, `list`, `watch` and `patch` on `deployments` (apps) and nothing else. Use Role `deploy-patcher` and a RoleBinding.",
+      "concepts": [
+        "rbac",
+        "least-privilege",
+        "cluster-hardening"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "NetworkPolicy exists",
-          "verificationScriptFile": "q8_s1_validate_policy_exists.sh",
+          "description": "ci-bot has no access outside deployments in cicd",
+          "verificationScriptFile": "q8_s1_noadmin.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "2",
-          "description": "NetworkPolicy has correct selectors",
-          "verificationScriptFile": "q8_s2_validate_policy_selectors.sh",
+          "description": "ci-bot can get/list/watch/patch deployments in cicd and nothing more on them",
+          "verificationScriptFile": "q8_s2_allowed.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "Restricted pod cannot access API server",
-          "verificationScriptFile": "q8_s4_validate_restricted_access.sh",
+          "description": "No cluster-admin binding for ci-bot, a RoleBinding exists in cicd",
+          "verificationScriptFile": "q8_s3_bindings.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 1
         }
       ]
     },
     {
       "id": "9",
-      "namespace": "os-hardening",
-      "machineHostname": "ckad9999",
-      "question": "Create a pod named `secure-container` in the `os-hardening` namespace using the `nginx` image with the following security settings:\n\n1. The container should drop ALL capabilities and only add back the `NET_BIND_SERVICE` capability\n2. The container should use a read-only root filesystem\n3. The container should run as user ID 1000 and group ID 3000\n\nEnsure the container can start successfully and serve traffic on port 80.",
-      "concepts": ["capabilities", "read-only filesystem", "user context"],
+      "namespace": "reports",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `reports`, Pods get API tokens they do not need. Deployment `report-gen` runs as ServiceAccount `reporter`, Deployment `report-ui` runs as the `default` ServiceAccount.\n\n1. ServiceAccounts `reporter` and `default` must not automount API tokens\n2. Delete the long-lived token Secret of `reporter`\n3. No Pod of `report-gen` or `report-ui` may have a ServiceAccount token mounted; both Deployments must be running\n\nDo not delete the ServiceAccounts.",
+      "concepts": [
+        "serviceaccount",
+        "token",
+        "cluster-hardening"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Pod exists",
-          "verificationScriptFile": "q9_s1_validate_pod_exists.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
-          "id": "2",
-          "description": "Pod has correct capabilities configuration",
-          "verificationScriptFile": "q9_s2_validate_capabilities.sh",
+          "description": "reporter and default ServiceAccounts have automountServiceAccountToken=false",
+          "verificationScriptFile": "q9_s1_sas.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
-          "id": "3",
-          "description": "Pod uses read-only root filesystem",
-          "verificationScriptFile": "q9_s3_validate_readonly_fs.sh",
+          "id": "2",
+          "description": "Long-lived token Secret of reporter is deleted",
+          "verificationScriptFile": "q9_s2_token.sh",
           "expectedOutput": "0",
           "weightage": 1
         },
         {
-          "id": "4",
-          "description": "Pod runs as correct user/group",
-          "verificationScriptFile": "q9_s4_validate_user_group.sh",
+          "id": "3",
+          "description": "Both Deployments run, no Pod mounts a ServiceAccount token",
+          "verificationScriptFile": "q9_s3_pods.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
     {
       "id": "10",
-      "namespace": "seccomp-profile",
-      "machineHostname": "ckad9999",
-      "question": "Create a pod named `seccomp-pod` in the `seccomp-profile` namespace using the `nginx` image with a seccomp profile applied.\n\nThe seccomp profile should be the default runtime/default profile.\n\nAdditionally, create a ConfigMap named `seccomp-config` in the same namespace with key `profile.json` containing a simple seccomp profile that allows only the following syscalls: `exit`, `exit_group`, `rt_sigreturn`, `read`, `write`, and `open`.",
-      "concepts": ["seccomp", "syscalls", "container hardening"],
+      "namespace": "apps",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-worker`\n\nFalco runs on node `cluster2-worker` as systemd service `falco-modern-bpf` (rules in `/etc/falco/`, alerts in `journalctl -u falco-modern-bpf`). The Pods of the Deployments in namespace `apps` run on this node.\n\n1. Add a rule to `/etc/falco/falco_rules.local.yaml` that triggers when a package manager (`apk`, `apt`, `apt-get`, `dpkg`, `yum`, `dnf`, `rpm`) is started inside a container. Its output must be exactly:\n   `PKGMGR time=%evt.time ns=%k8s.ns.name pod=%k8s.pod.name proc=%proc.name cmd=%proc.cmdline`\n2. Make Falco load the rule\n3. One Deployment in `apps` runs a package manager. Scale it to `0` replicas and leave the other Deployments unchanged\n4. Save the alert lines of your rule that belong to Pods of namespace `apps`, one line per alert as Falco logs it, to `/opt/course/10/falco.log` on `cluster2-worker`. The file contains only such lines.",
+      "concepts": [
+        "falco",
+        "runtime-security",
+        "monitoring-logging-runtime"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Pod exists with seccomp profile",
-          "verificationScriptFile": "q10_s1_validate_pod.sh",
+          "description": "Falco runs and the PKGMGR rule file validates",
+          "verificationScriptFile": "q10_s1_rule.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "ConfigMap exists with profile",
-          "verificationScriptFile": "q10_s2_validate_configmap.sh",
+          "description": "Running apk in a Pod makes Falco log a PKGMGR line in the required format",
+          "verificationScriptFile": "q10_s2_fires.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "Seccomp profile allows required syscalls",
-          "verificationScriptFile": "q10_s3_validate_syscalls.sh",
+          "description": "The culprit Deployment is scaled to 0, the others are untouched",
+          "verificationScriptFile": "q10_s3_scale.sh",
           "expectedOutput": "0",
           "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "falco.log has only well-formed PKGMGR lines of namespace apps, including the apk culprit",
+          "verificationScriptFile": "q10_s4_log.sh",
+          "expectedOutput": "0",
+          "weightage": 2
         }
       ]
     },
     {
       "id": "11",
-      "namespace": "pod-security",
-      "machineHostname": "ckad9999",
-      "question": "Label the `pod-security` namespace to enforce the `baseline` Pod Security Standard.\n\nThen, create a pod named `compliant-pod` that complies with the baseline Pod Security Standard and runs as a non-root user (`runAsNonRoot: true`).\n\nFinally, attempt to create a pod named `non-compliant-pod` that violates the standard by running as root and with privileged security context. Document the error in a file named `/tmp/violation.txt`.",
-      "concepts": ["pod security standards", "namespace labels"],
+      "namespace": "finance",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nAudit logging is enabled on the cluster (access to Secrets is logged at `Metadata` level to `/var/log/kubernetes/audit/audit.log` on `cluster2-control-plane`). Secret `prod-db` in namespace `finance` was read successfully by a ServiceAccount.\n\n1. Find that ServiceAccount in the audit log and write its username exactly as logged (`system:serviceaccount:<namespace>:<name>`) to `/opt/course/11/culprit.txt` on `ckad9988`\n2. Remove the access of this ServiceAccount to the Secrets of `finance`: delete the RoleBinding that grants it. Do not touch the bindings of other ServiceAccounts and do not delete the ServiceAccount.",
+      "concepts": [
+        "audit-log",
+        "forensics",
+        "monitoring-logging-runtime"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Namespace has correct labels",
-          "verificationScriptFile": "q11_s1_validate_namespace_labels.sh",
+          "description": "culprit.txt names the ServiceAccount that read prod-db in finance",
+          "verificationScriptFile": "q11_s1_file.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The culprit can no longer read Secrets in finance, its ServiceAccount still exists",
+          "verificationScriptFile": "q11_s2_access.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
-          "id": "2",
-          "description": "Compliant pod exists",
-          "verificationScriptFile": "q11_s2_validate_compliant_pod.sh",
-          "expectedOutput": "0",
-          "weightage": 1
-        },
-        {
           "id": "3",
-          "description": "Non-compliant pod is rejected",
-          "verificationScriptFile": "q11_s3_validate_non_compliant_pod.sh",
+          "description": "Bindings of the other ServiceAccounts are intact",
+          "verificationScriptFile": "q11_s3_others.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -346,33 +383,242 @@
     },
     {
       "id": "12",
-      "namespace": "secrets-management",
-      "machineHostname": "ckad9999",
-      "question": "Create a Secret named `db-creds` in the `secrets-management` namespace with the following data:\n- username: `admin`\n- password: `SecretP@ssw0rd`\n\nDeploy a pod named `secure-app` that mounts this secret as files at `/etc/db-creds`.\n\nAdditionally, deploy a second pod named `env-app` that exposes the secret data as environment variables with names `DB_USER` and `DB_PASS`.\n\nBoth pods should use the `busybox` image and run the command `sleep 3600`.",
-      "concepts": ["secrets", "volume mounts", "environment variables"],
+      "namespace": "sandbox",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`\n\nThe container runtime `runsc` (gVisor) is configured in containerd on node `cluster2-worker` as runtime handler `runsc`.\n\n1. Create RuntimeClass `gvisor` for this handler\n2. In namespace `sandbox` create Pod `sandboxed` (image `busybox:1.37`, command `sleep 3600`) that runs in the gVisor sandbox\n3. Write the output of `uname -r` as seen inside Pod `sandboxed` to `/opt/course/12/kernel.txt`",
+      "concepts": [
+        "gvisor",
+        "runtimeclass",
+        "microservice-vulnerabilities"
+      ],
       "verification": [
         {
           "id": "1",
-          "description": "Secret exists with correct data",
-          "verificationScriptFile": "q12_s1_validate_secret.sh",
+          "description": "RuntimeClass gvisor exists with handler runsc",
+          "verificationScriptFile": "q12_s1_rc.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "2",
-          "description": "First pod mounts secrets as files",
-          "verificationScriptFile": "q12_s2_validate_secure_app.sh",
+          "description": "Pod sandboxed is Ready, uses gvisor and does not see the host kernel",
+          "verificationScriptFile": "q12_s2_pod.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "Second pod has secrets as environment variables",
-          "verificationScriptFile": "q12_s3_validate_env_app.sh",
+          "description": "kernel.txt holds the kernel version seen inside the sandbox",
+          "verificationScriptFile": "q12_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "kube-system",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\n`kube-bench` (installed on the node) reports FAIL for these control plane settings:\n\n- kube-apiserver, kube-controller-manager and kube-scheduler: profiling is enabled\n- etcd: client certificate authentication is not enabled\n\nFix all four in the static Pod manifests. The cluster must stay healthy.",
+      "concepts": [
+        "kube-bench",
+        "control-plane",
+        "cluster-setup"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kube-apiserver runs with profiling disabled",
+          "verificationScriptFile": "q13_s1_apiserver.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "kube-controller-manager runs with profiling disabled",
+          "verificationScriptFile": "q13_s2_controller-manager.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "kube-scheduler runs with profiling disabled",
+          "verificationScriptFile": "q13_s3_scheduler.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "etcd requires client certificates",
+          "verificationScriptFile": "q13_s4_etcd.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "All four components fixed and Ready, nodes Ready",
+          "verificationScriptFile": "q13_s5_healthy.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "default",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nSomething on node `cluster3-worker` listens on TCP port `2323`. Find what starts it. Stop it, make sure it is disabled and cannot come back after a reboot, and remove its unit files.\n\nAfterwards nothing may listen on port `2323`. Other services on the node must keep running.",
+      "concepts": [
+        "systemd",
+        "open-ports",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Nothing listens on TCP 2323",
+          "verificationScriptFile": "q14_s1_listener.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "legacy-echo.socket is neither enabled nor active",
+          "verificationScriptFile": "q14_s2_disabled.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Unit files are removed and systemd forgot the unit",
+          "verificationScriptFile": "q14_s3_unitfiles.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The unrelated socket on TCP 2324 is still active and enabled",
+          "verificationScriptFile": "q14_s4_decoy.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "payments",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`\n\nCreate ValidatingAdmissionPolicy `registry-allowlist` (`admissionregistration.k8s.io/v1`) and ValidatingAdmissionPolicyBinding `registry-allowlist-binding`. They deny a Pod when the image of any container or initContainer does not start with `registry.k8s.io/` or `docker.io/library/`. Images are compared exactly as written in the Pod spec, so `busybox:1.37` does not qualify.\n\nThe policy applies only to namespaces with label `registry-policy=enforced` (namespace `payments` has it, namespace `scratch` has not). Requests that violate the policy must be denied.",
+      "concepts": [
+        "validating-admission-policy",
+        "image-registry",
+        "supply-chain-security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "A v1 ValidatingAdmissionPolicy and a Deny binding exist",
+          "verificationScriptFile": "q15_s1_objects.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Allowed prefixes are admitted, other registries and look-alike prefixes are denied",
+          "verificationScriptFile": "q15_s2_containers.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "initContainer images are checked too",
+          "verificationScriptFile": "q15_s3_init.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "Namespaces without the label are not restricted",
+          "verificationScriptFile": "q15_s4_scope.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "A Deployment with a denied image gets no Pods, one with an allowed image runs",
+          "verificationScriptFile": "q15_s5_controller.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "audit",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`\n\nCreate user `auditor` with the Kubernetes certificate API:\n\n1. Generate a private key and a CSR with `CN=auditor`, submit it as CertificateSigningRequest `auditor` (signer `kubernetes.io/kube-apiserver-client`) and approve it\n2. Create kubeconfig file `/opt/course/16/auditor.kubeconfig` for `auditor` and this cluster (certificate and key are part of the file)\n3. `auditor` may only list Pods in namespace `audit` and nothing else. Use Role `pod-lister` and a RoleBinding.",
+      "concepts": [
+        "csr",
+        "certificates",
+        "cluster-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubeconfig authenticates as auditor",
+          "verificationScriptFile": "q16_s1_whoami.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "auditor can list Pods in audit and has no other access",
+          "verificationScriptFile": "q16_s2_rbac.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "CSR auditor is approved and signed by the cluster CA with CN=auditor",
+          "verificationScriptFile": "q16_s3_csr.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "namespace": "immutable",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`\n\nNamespace `immutable` must contain only immutable Pods. A Pod is not immutable if any of its containers runs privileged or has a writable root filesystem.\n\nDelete every Pod in namespace `immutable` that is not immutable. Do not touch the other Pods.",
+      "concepts": [
+        "immutable-pods",
+        "readonly-rootfs",
+        "monitoring-logging-runtime"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Privileged Pod agent is deleted, immutable Pods remain",
+          "verificationScriptFile": "q17_s1_agent.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pod worker (writable root filesystem) is deleted, immutable Pods remain",
+          "verificationScriptFile": "q17_s2_worker.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Pod sidecar-app (one writable container) is deleted, immutable Pods remain",
+          "verificationScriptFile": "q17_s3_sidecar-app.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
       ]
     }
   ]
-} 
+}

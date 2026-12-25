@@ -1,1123 +1,366 @@
-# CKS Practice Lab - Kubernetes Security Essentials
+# CKS-001 Real-Exam Simulation 1 — Answers
 
-## Question 1: Network Policies for Backend Services
+17 tasks, 100%, weighted like the CKS curriculum: Cluster Setup 15, Cluster Hardening 15, System Hardening 10, Minimize Microservice Vulnerabilities 20, Supply Chain Security 20, Monitoring, Logging and Runtime Security 20. Pass mark of the real exam: 67%.
 
-Create a NetworkPolicy that restricts access to backend pods and controls their egress:
+Kubernetes v1.37, clusters built with kubeadm (kind). Every task names its server: run `ssh <server>` first, each server has its own cluster. From a server, `ssh <node-name>` opens a root shell on a node. Before you edit a static Pod manifest, copy it to a place outside `/etc/kubernetes/manifests` (for example `/root/`).
+
+---
+
+## Question 1: Restrict ingress by namespace and Pod (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n team-a delete networkpolicy allow-all
+```
 
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: secure-backend
-  namespace: network-security
+metadata: {name: api-ingress, namespace: team-a}
 spec:
-  podSelector:
-    matchLabels:
-      app: backend
-  policyTypes:
-  - Ingress
-  - Egress
+  podSelector: {matchLabels: {role: api}}
+  policyTypes: [Ingress]
   ingress:
   - from:
-    - podSelector:
-        matchLabels:
-          app: frontend
-    ports:
-    - port: 8080
-  egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          app: database
-    ports:
-    - port: 5432
+    - namespaceSelector: {matchLabels: {team: frontend}}
+      podSelector: {matchLabels: {role: frontend}}
+    ports: [{protocol: TCP, port: 8080}]
 ```
 
-This NetworkPolicy ensures:
-- Only pods with label `app=frontend` can access backend pods on port 8080
-- Backend pods can only communicate with pods labeled `app=database` on port 5432
+**Common trap:** NetworkPolicies are additive: as long as `allow-all` exists, a stricter policy changes nothing. `namespaceSelector` and `podSelector` belong in the same list item (AND); with a second dash they mean OR.
 
-## Question 2: TLS-Enabled Ingress
+---
 
-Create an Ingress resource with TLS:
+## Question 2: Serve an Ingress over HTTPS (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n shop create secret tls shop-tls --cert=/opt/course/2/shop.crt --key=/opt/course/2/shop.key
+kubectl -n shop edit ingress shop
+```
 
 ```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: secure-app
-  namespace: secure-ingress
 spec:
+  ingressClassName: nginx
   tls:
-  - hosts:
-    - secure-app.example.com
-    secretName: secure-app-tls
-  rules:
-  - host: secure-app.example.com
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: web-service
-            port:
-              number: 80
+  - hosts: [shop.secure.local]
+    secretName: shop-tls
 ```
 
-This Ingress:
-- Routes traffic for hostname `secure-app.example.com` to the `web-service` service
-- Uses the pre-created `secure-app-tls` secret for TLS termination
+With a `tls` section, ingress-nginx redirects HTTP to HTTPS (308) for this host. Test through the controller Service in namespace `ingress-nginx` with `curl --resolve`.
 
-## Question 3: API Security with Pod Security Standards
+**Common trap:** a Secret of type `Opaque` or with other key names. The controller then serves its own fake certificate.
 
-Create a namespace with Pod Security Standard:
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: api-security
-  labels:
-    pod-security.kubernetes.io/enforce: baseline
-```
-
-Create a secure pod:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod
-  namespace: api-security
-spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      allowPrivilegeEscalation: false
-```
-
-Create Role and RoleBinding for PSS viewing:
-
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: pss-viewer-role
-  namespace: api-security
-rules:
-- apiGroups: [""]
-  resources: ["namespaces"]
-  verbs: ["get"]
-- apiGroups: [""]
-  resources: ["namespaces/status"]
-  verbs: ["get"]
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: pss-viewer-binding
-  namespace: api-security
-subjects:
-- kind: ServiceAccount
-  name: pss-viewer
-  namespace: api-security
-roleRef:
-  kind: Role
-  name: pss-viewer-role
-  apiGroup: rbac.authorization.k8s.io
+
+## Question 3: Find and remove Pods that violate baseline (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl label --dry-run=server --overwrite ns legacy-apps pod-security.kubernetes.io/enforce=baseline    # the warnings name the Pods
+printf 'debug\nnetmon\nlogsync\n' > /opt/course/3/violating.txt
+kubectl label ns legacy-apps pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted
+kubectl -n legacy-apps delete pod debug netmon logsync
 ```
 
-This implementation:
-- Creates a namespace with the Pod Security Standard "baseline" enforcement
-- Deploys a pod that complies with the baseline standard (non-root, no privilege escalation)
-- Sets up RBAC permissions for the PSS viewer service account
+**Common trap:** the label does not remove running Pods. A Pod that runs as root (`cache`) violates `restricted`, but not `baseline`.
 
-## Question 4: Node Metadata Protection
-
-Create a NetworkPolicy to block metadata access:
-
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: block-metadata
-  namespace: metadata-protect
-spec:
-  podSelector: {}  # Apply to all pods
-  policyTypes:
-  - Egress
-  egress:
-  - to:
-    - ipBlock:
-        cidr: 0.0.0.0/0
-        except:
-        - 169.254.169.254/32
-```
-
-Create a test pod:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: test-pod
-  namespace: metadata-protect
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-```
-
-## Question 5: Binary Verification
-
-Create a pod to verify Kubernetes binaries:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: verify-bin
-  namespace: binary-verify
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["/bin/sh", "-c"]
-    args:
-    - |
-      sha256sum /host-bin/kubectl >> /tmp/verified-hashes.txt
-      sha256sum /host-bin/k3s >> /tmp/verified-hashes.txt
-      sleep 3600
-    volumeMounts:
-    - name: host-bin
-      mountPath: /host-bin
-      readOnly: true
-  volumes:
-  - name: host-bin
-    hostPath:
-      path: /bin
-      type: Directory
-```
-
-## Question 6: RBAC with Minimal Permissions
-
-Create Role and RoleBinding for minimal access:
-
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: app-reader-role
-  namespace: rbac-minimize
-rules:
-- apiGroups: [""]
-  resources: ["pods", "services"]
-  verbs: ["get", "watch", "list"]
-- apiGroups: ["apps"]
-  resources: ["deployments"]
-  verbs: ["get", "watch", "list"]
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: app-reader-binding
-  namespace: rbac-minimize
-subjects:
-- kind: ServiceAccount
-  name: app-reader
-  namespace: rbac-minimize
-roleRef:
-  kind: Role
-  name: app-reader-role
-  apiGroup: rbac.authorization.k8s.io
+
+## Question 4: Move a Secret from environment to a volume (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubectl -n billing patch secret billing-db -p '{"stringData":{"password":"N3w-Pass-2026"}}'
+kubectl -n billing edit deploy billing
 ```
 
-## Question 7: Service Account Caution
-
-Create ServiceAccount with disabled automounting:
-
 ```yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: minimal-sa
-  namespace: service-account-caution
-automountServiceAccountToken: false
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: secure-app
-  namespace: service-account-caution
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: secure-app
-  template:
-    metadata:
-      labels:
-        app: secure-app
-    spec:
-      serviceAccountName: minimal-sa
-      automountServiceAccountToken: false
       containers:
-      - name: nginx
-        image: nginx
-```
-
-## Question 8: API Server Access Restriction
-
-Create NetworkPolicy and test pods:
-
-```bash
-# NetworkPolicy matches traffic after the Service DNAT, so use the API server endpoint, not the ClusterIP
-API_SERVER_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
-API_SERVER_PORT=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].ports[0].port}')   # 6443
-```
-
-```bash
-cat <<EOF > api-server-policy.yaml
-# 1. Deny access to API server for all pods
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: api-server-policy
-  namespace: api-restrict
-spec:
-  podSelector: {}
-  policyTypes:
-  - Egress
-  egress:
-  - to:
-    - ipBlock:
-        cidr: 0.0.0.0/0
-        except:
-        - ${API_SERVER_IP}/32
-
----
-# 2. Allow access to API server for pods with label role=admin
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-admin-api-egress
-  namespace: api-restrict
-spec:
-  podSelector:
-    matchLabels:
-      role: admin
-  policyTypes:
-  - Egress
-  egress:
-  - to:
-    - ipBlock:
-        cidr: ${API_SERVER_IP}/32
-    ports:
-    - protocol: TCP
-      port: ${API_SERVER_PORT}
-
----
-# admin-pod (can access API server)
-apiVersion: v1
-kind: Pod
-metadata:
-  name: admin-pod
-  namespace: api-restrict
-  labels:
-    role: admin
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-
----
-# restricted-pod (blocked from API server)
-apiVersion: v1
-kind: Pod
-metadata:
-  name: restricted-pod
-  namespace: api-restrict
-  labels:
-    role: restricted
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-EOF
-```
-
-```bash
-kubectl apply -f api-server-policy.yaml
-```
-
-## Question 9: Secure Container Configuration
-
-Create a pod with minimal security context:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-container
-  namespace: os-hardening
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      capabilities:
-        drop:
-        - ALL
-        add:
-        - NET_BIND_SERVICE
-      readOnlyRootFilesystem: true
-      runAsUser: 1000
-      runAsGroup: 3000
-    volumeMounts:
-    - name: tmp
-      mountPath: /tmp
-    - name: var-cache-nginx
-      mountPath: /var/cache/nginx
-    - name: var-run
-      mountPath: /var/run
-  volumes:
-  - name: tmp
-    emptyDir: {}
-  - name: var-cache-nginx
-    emptyDir: {}
-  - name: var-run
-    emptyDir: {}
-```
-
-## Question 10: Seccomp Profile
-
-Create a pod with seccomp and a sample profile:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: seccomp-pod
-  namespace: seccomp-profile
-spec:
-  securityContext:
-    seccompProfile:
-      type: RuntimeDefault
-  containers:
-  - name: nginx
-    image: nginx
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: seccomp-config
-  namespace: seccomp-profile
-data:
-  profile.json: |
-    {
-      "defaultAction": "SCMP_ACT_ERRNO",
-      "architectures": ["SCMP_ARCH_X86_64"],
-      "syscalls": [
-        {
-          "names": ["exit", "exit_group", "rt_sigreturn", "read", "write", "open"],
-          "action": "SCMP_ACT_ALLOW"
-        }
-      ]
-    }
-```
-
-## Question 11: Pod Security Standards
-
-Apply Pod Security Standards:
-
-```bash
-# Label the namespace
-kubectl label namespace pod-security pod-security.kubernetes.io/enforce=baseline
-```
-
-Create a compliant pod that runs as a non-root user (`compliant-pod.yaml`; the nginx image cannot start as a non-root user, busybox can):
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: compliant-pod
-  namespace: pod-security
-spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-  containers:
-  - name: app
-    image: busybox
-    command: ["sleep", "3600"]
-    securityContext:
-      allowPrivilegeEscalation: false
-```
-
-```bash
-kubectl apply -f compliant-pod.yaml
-```
-
-Try to create a non-compliant pod (`non-compliant-pod.yaml`) and document the error:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: non-compliant-pod
-  namespace: pod-security
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      privileged: true
-```
-
-```bash
-kubectl apply -f non-compliant-pod.yaml 2> /tmp/violation.txt
-cat /tmp/violation.txt   # pods "non-compliant-pod" is forbidden: violates PodSecurity "baseline:latest": privileged ...
-```
-
-## Question 12: Secrets Management
-
-Create and use secrets:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: db-creds
-  namespace: secrets-management
-type: Opaque
-data:
-  username: YWRtaW4=  # base64 encoded 'admin'
-  password: U2VjcmV0UEBzc3cwcmQ=  # base64 encoded 'SecretP@ssw0rd'
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-app
-  namespace: secrets-management
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: secret-volume
-      mountPath: /etc/db-creds
-      readOnly: true
-  volumes:
-  - name: secret-volume
-    secret:
-      secretName: db-creds
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: env-app
-  namespace: secrets-management
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
-    env:
-    - name: DB_USER
-      valueFrom:
-        secretKeyRef:
-          name: db-creds
-          key: username
-    - name: DB_PASS
-      valueFrom:
-        secretKeyRef:
-          name: db-creds
-          key: password
-```
-
-## Question 13: Multi-Tenancy Isolation
-
-Create tenant namespaces with isolation:
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-a
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-b
----
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: tenant-quota
-  namespace: tenant-a
-spec:
-  hard:
-    pods: "2"
-    limits.cpu: "1"
-    limits.memory: 1Gi
----
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: tenant-quota
-  namespace: tenant-b
-spec:
-  hard:
-    pods: "2"
-    limits.cpu: "1"
-    limits.memory: 1Gi
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: deny-from-tenant-b
-  namespace: tenant-a
-spec:
-  podSelector: {}
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchExpressions:
-        - key: kubernetes.io/metadata.name
-          operator: NotIn
-          values:
-          - tenant-b
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: deny-from-tenant-a
-  namespace: tenant-b
-spec:
-  podSelector: {}
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchExpressions:
-        - key: kubernetes.io/metadata.name
-          operator: NotIn
-          values:
-          - tenant-a
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app
-  namespace: tenant-a
-spec:
-  containers:
-  - name: nginx
-    image: nginx
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app
-  namespace: tenant-b
-spec:
-  containers:
-  - name: nginx
-    image: nginx
-```
-
-## Question 14: Secure Container Image
-
-Create ConfigMaps for image specifications:
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: image-specs
-  namespace: image-security
-data:
-  base: "alpine:3.14"
-  packages: "nginx"
-  user: "nginx"
-  entrypoint: "nginx -g 'daemon off;'"
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: dockerfile
-  namespace: image-security
-data:
-  Dockerfile: |
-    FROM alpine:3.14
-    
-    RUN apk --no-cache add nginx && \
-        rm -rf /var/cache/apk/* && \
-        mkdir -p /var/cache/nginx /var/run/nginx && \
-        chown -R nginx:nginx /var/cache/nginx /var/run/nginx /var/log/nginx
-    
-    USER nginx
-    
-    EXPOSE 80
-    
-    CMD ["nginx", "-g", "daemon off;"]
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-image-pod
-  namespace: image-security
-spec:
-  containers:
-  - name: nginx
-    image: nginx:alpine
-    securityContext:
-      runAsUser: 101
-      runAsNonRoot: true
-```
-
-## Question 15: Supply Chain Security
-
-Create ConfigMaps for trusted registries and verification:
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: trusted-registries
-  namespace: supply-chain
-data:
-  policy.yaml: |
-    apiVersion: apiserver.config.k8s.io/v1
-    kind: AdmissionConfiguration
-    plugins:
-    - name: ImagePolicyWebhook
-      configuration:
-        imagePolicy:
-          repositories:
-          - docker.io/library/*
-          - k8s.gcr.io/*
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: verify-script
-  namespace: supply-chain
-data:
-  verify.sh: |
-    #!/bin/sh
-    
-    # Verify critical container images
-    echo "Verifying image: k8s.gcr.io/kube-apiserver:v1.24.0"
-    EXPECTED_SHA="sha256:a874d5c2147124fc0331c8ad9bd89c259181d06faa8bba6b277217bfdc5e8ad9"
-    echo "Expected SHA: $EXPECTED_SHA"
-    
-    echo "Verifying image: k8s.gcr.io/kube-controller-manager:v1.24.0"
-    EXPECTED_SHA="sha256:a7ed87380344dbad669a17fa4ceb5d6c7dc2c9cd8dd676f9046d48336a97082a"
-    echo "Expected SHA: $EXPECTED_SHA"
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: verification-pod
-  namespace: supply-chain
-spec:
-  containers:
-  - name: verify
-    image: busybox
-    command: ["/bin/sh", "/scripts/verify.sh"]
-    volumeMounts:
-    - name: script-volume
-      mountPath: /scripts
-  volumes:
-  - name: script-volume
-    configMap:
-      name: verify-script
-      defaultMode: 0744
-```
-
-## Question 16: Static Analysis
-
-Analyze and fix a deployment:
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: security-analysis
-  namespace: static-analysis
-data:
-  analysis-results: |
-    {
-      "score": 3,
-      "scoring": {
-        "critical": 0,
-        "high": 2,
-        "medium": 3
-      },
-      "results": [
-        {"rule": "RunAsNonRoot", "points": -5},
-        {"rule": "PrivilegedContainer", "points": -8},
-        {"rule": "ReadOnlyRootFilesystem", "points": -3},
-        {"rule": "DropCapabilities", "points": -2}
-      ]
-    }
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: secure-deployment
-  namespace: static-analysis
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: secure-app
-  template:
-    metadata:
-      labels:
-        app: secure-app
-    spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-      containers:
-      - name: app
-        image: nginx:alpine
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
-          capabilities:
-            drop:
-            - ALL
-            add:
-            - NET_BIND_SERVICE
-        resources:
-          limits:
-            cpu: "100m"
-            memory: "128Mi"
-          requests:
-            cpu: "50m"
-            memory: "64Mi"
+      - name: billing
+        # env DB_PASSWORD removed
         volumeMounts:
-        - name: tmp
-          mountPath: /tmp
-        - name: var-run
-          mountPath: /var/run
+        - {name: db, mountPath: /etc/billing, readOnly: true}
       volumes:
-      - name: tmp
-        emptyDir: {}
-      - name: var-run
-        emptyDir: {}
+      - name: db
+        secret: {secretName: billing-db, defaultMode: 0400}
 ```
 
-## Question 17: Runtime Security
+**Common trap:** in JSON (`kubectl patch`) the mode is decimal: `0400` is `256`. In YAML `0400` works.
 
-Implement runtime security measures:
+---
+
+## Question 5: Use a given seccomp profile (5%)
+
+> Server: `ssh ckad9999`
+
+```bash
+ssh cluster1-worker
+mkdir -p /var/lib/kubelet/seccomp/profiles
+cp /opt/course/5/deny-chmod.json /var/lib/kubelet/seccomp/profiles/
+exit
+```
 
 ```yaml
 apiVersion: v1
 kind: Pod
-metadata:
-  name: immutable-container
-  namespace: runtime-security
+metadata: {name: chmod-guard, namespace: seccomp}
 spec:
+  nodeName: cluster1-worker
+  securityContext:
+    seccompProfile: {type: Localhost, localhostProfile: profiles/deny-chmod.json}
   containers:
-  - name: nginx
-    image: nginx:alpine
-    securityContext:
-      readOnlyRootFilesystem: true
-    volumeMounts:
-    - name: tmp
-      mountPath: /tmp
-    - name: var-cache-nginx
-      mountPath: /var/cache/nginx
-    - name: var-run
-      mountPath: /var/run
-  volumes:
-  - name: tmp
-    emptyDir: {}
-  - name: var-cache-nginx
-    emptyDir: {}
-  - name: var-run
-    emptyDir: {}
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: falco-rules
-  namespace: runtime-security
-data:
-  rules.yaml: |
-    - rule: Terminal shell in container
-      desc: A shell was spawned by a pod in the cluster
-      condition: container and container.image != "shell-allowed" and proc.name = bash
-      output: Shell spawned in a container (pod=%k.pod.name container=%container.name shell=%proc.name)
-      priority: WARNING
-    
-    - rule: Package Management Detected
-      desc: Package management command executed in container
-      condition: container and (proc.name = apt or proc.name = apt-get or proc.name = apk)
-      output: Package management command executed (pod=%k.pod.name container=%container.name command=%proc.cmdline)
-      priority: WARNING
-    
-    - rule: Sensitive File Access
-      desc: Sensitive file accessed in container
-      condition: container and fd.name startswith /etc/shadow
-      output: Sensitive file accessed (pod=%k.pod.name container=%container.name file=%fd.name)
-      priority: CRITICAL
----
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: audit-daemon
-  namespace: runtime-security
-spec:
-  selector:
-    matchLabels:
-      app: audit-daemon
-  template:
-    metadata:
-      labels:
-        app: audit-daemon
-    spec:
-      containers:
-      - name: falco
-        image: falcosecurity/falco:latest
-        securityContext:
-          privileged: true
-        volumeMounts:
-        - name: rules
-          mountPath: /etc/falco/rules.d/
-        - name: dev
-          mountPath: /dev
-        - name: proc
-          mountPath: /host/proc
-          readOnly: true
-      volumes:
-      - name: rules
-        configMap:
-          name: falco-rules
-      - name: dev
-        hostPath:
-          path: /dev
-      - name: proc
-        hostPath:
-          path: /proc
+  - {name: main, image: busybox:1.37, command: ["sleep", "3600"]}
 ```
 
-## Question 18: Audit Logging
+**Common trap:** `localhostProfile` is relative to `/var/lib/kubelet/seccomp`, and the profile must be on the node where the Pod runs.
 
-Configure audit logging:
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: audit-policy
-  namespace: audit-logging
-data:
-  policy.yaml: |
-    apiVersion: audit.k8s.io/v1
-    kind: Policy
-    rules:
-    # Don't log read-only operations on configmaps or secrets
-    - level: None
-      verbs: ["get", "list", "watch"]
-      resources:
-      - group: ""
-        resources: ["configmaps", "secrets"]
-    
-    # Log auth at metadata level
-    - level: Metadata
-      userGroups: ["system:authenticated", "system:unauthenticated"]
-      stages:
-      - "RequestReceived"
-    
-    # Log auth failures at Request level
-    - level: Request
-      responseStatus:
-        code: "4*"
-      resources:
-      - group: ""
-        resources: ["*"]
-    
-    # Log pod operations at RequestResponse level
-    - level: RequestResponse
-      resources:
-      - group: ""
-        resources: ["pods"]
-      verbs: ["create", "delete"]
-    
-    # Default rule for all other requests
-    - level: Metadata
 ---
-apiVersion: v1
-kind: Pod
-metadata:
-  name: audit-viewer
-  namespace: audit-logging
-spec:
-  serviceAccountName: audit-viewer-sa
-  containers:
-  - name: viewer
-    image: busybox
-    command: ["sleep", "3600"]
-    volumeMounts:
-    - name: audit-logs
-      mountPath: /var/log/kubernetes/audit
-      readOnly: true
-  volumes:
-  - name: audit-logs
-    hostPath:
-      path: /var/log/kubernetes/audit
-      type: Directory
+
+## Question 6: Scan an SBOM (7%)
+
+> Server: `ssh ckad9999`
+
+```bash
+trivy image --skip-db-update --format cyclonedx --output /opt/course/6/sbom.cdx.json nginx:1.19
+trivy sbom --skip-db-update --severity CRITICAL -f json /opt/course/6/sbom.cdx.json \
+  | jq -r '.Results[]?.Vulnerabilities[]?.VulnerabilityID' | sort -u > /opt/course/6/critical.txt
 ```
 
-## Question 19: Malicious Activity Detection
+**Common trap:** the same CVE is reported once per affected package. `sort -u` keeps every ID once.
 
-Create detection rules and isolation policy:
+---
 
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: threat-detection
-  namespace: malicious-detection
-data:
-  rules.yaml: |
-    - rule: Unusual Network Communication
-      description: Detects connections to suspicious IPs or unusual ports
-      indicators:
-        - connections to non-standard ports (outside common ranges)
-        - connections to known malicious IPs
-        - high volume of outbound connections
-    
-    - rule: Crypto Mining Detection
-      description: Detects potential crypto mining activities
-      indicators:
-        - high CPU usage for extended periods
-        - connections to mining pools
-        - presence of mining binary signatures
-    
-    - rule: Privilege Escalation
-      description: Detects attempts to gain higher privileges
-      indicators:
-        - use of sudo or su commands
-        - modification of sudoers files
-        - usage of setuid binaries
-        - container escape attempts
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: detector
-  namespace: malicious-detection
-spec:
-  containers:
-  - name: detector
-    image: busybox
-    command: ["/bin/sh", "-c"]
-    args:
-    - |
-      while true; do
-        echo "Running threat detection checks..."
-        sleep 60
-      done
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: isolate-compromised
-  namespace: malicious-detection
-spec:
-  podSelector:
-    matchLabels:
-      security-status: compromised
-  policyTypes:
-  - Ingress
-  - Egress
-  ingress: []  # Deny all ingress
-  egress:
-  - to:  # Allow DNS resolution only
-    - namespaceSelector: {}
-      podSelector:
-        matchLabels:
-          k8s-app: kube-dns
-    ports:
-    - port: 53
-      protocol: UDP
+## Question 7: Fix critical kubesec findings (6%)
+
+> Server: `ssh ckad9999`
+
+```bash
+kubesec scan /opt/course/7/deploy.yaml | jq '.[0].scoring.critical'
+vim /opt/course/7/deploy.yaml      # remove hostPID, privileged, allowPrivilegeEscalation: true and the capability SYS_ADMIN
+kubectl apply -f /opt/course/7/deploy.yaml
+kubectl -n kubesec rollout status deploy/webapp
 ```
 
-## Question 20: Cilium Pod-to-Pod Encryption
+**Common trap:** fixing only the file. The Deployment in the cluster stays privileged until the file is applied. `nginx:1.27-alpine` still has to start: do not make its root file system read-only without writable volumes.
 
-Implement pod-to-pod encryption with Cilium:
+---
+
+## Question 8: Remove cluster-admin from a ServiceAccount (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+kubectl delete clusterrolebinding ci-bot-admin
+kubectl -n cicd create role deploy-patcher --verb=get,list,watch,patch --resource=deployments.apps
+kubectl -n cicd create rolebinding deploy-patcher --role=deploy-patcher --serviceaccount=cicd:ci-bot
+kubectl auth can-i --list -n cicd --as=system:serviceaccount:cicd:ci-bot
+```
+
+**Common trap:** leaving the ClusterRoleBinding in place. Permissions only add up, so a new Role restricts nothing.
+
+---
+
+## Question 9: Remove unneeded API tokens (5%)
+
+> Server: `ssh ckad9988`
+
+```bash
+for sa in reporter default; do kubectl -n reports patch sa $sa -p '{"automountServiceAccountToken": false}'; done
+kubectl -n reports delete secret reporter-token
+kubectl -n reports rollout restart deploy report-gen report-ui
+kubectl -n reports get pods -o yaml | grep -c serviceAccountToken      # 0
+```
+
+**Common trap:** the setting is applied when a Pod is created. Pods that already run keep their token until the restart.
+
+---
+
+## Question 10: Write a Falco rule (7%)
+
+> Server: `ssh ckad9988`
 
 ```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: secure-comms
+# cluster2-worker: /etc/falco/falco_rules.local.yaml
+- rule: Package manager in container
+  desc: a package manager was started inside a container
+  condition: spawned_process and container and proc.name in (apk, apt, apt-get, dpkg, yum, dnf, rpm)
+  output: "PKGMGR time=%evt.time ns=%k8s.ns.name pod=%k8s.pod.name proc=%proc.name cmd=%proc.cmdline"
+  priority: WARNING
+```
+
+```bash
+falco -V /etc/falco/falco_rules.yaml -V /etc/falco/falco_rules.local.yaml
+systemctl restart falco-modern-bpf
+journalctl -u falco-modern-bpf -f -o cat | grep PKGMGR                 # pod=inventory-sync-...
+journalctl -u falco-modern-bpf --no-pager -o cat | grep PKGMGR | grep 'ns=apps' > /opt/course/10/falco.log
+exit
+kubectl -n apps scale deploy inventory-sync --replicas=0
+```
+
+**Common trap:** scaling the Deployment down before the alerts are saved, and saving alerts of other namespaces or lines without Pod fields.
+
 ---
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: cilium-encryption
-  namespace: cilium-encryption
-data:
-  encryption-config.yaml: |
-    # Key rotation mechanism
-    Key rotation is handled automatically by Cilium. Keys are rotated periodically to ensure 
-    perfect forward secrecy. The rotation interval is configurable.
-    
-    # IPSec encryption method
-    Cilium uses IPSec with ESP in tunnel mode for encryption. The encryption and authentication 
-    algorithms used are AES-GCM for encryption and SHA-256 for authentication.
-    
-    # Transparent encryption approach
-    Encryption is performed transparently without requiring changes to the application. 
-    The encryption happens at the network layer and is transparent to the pods.
+
+## Question 11: Investigate an audit log (7%)
+
+> Server: `ssh ckad9988`
+
+```bash
+ssh cluster2-control-plane
+jq -r 'select(.objectRef.resource=="secrets" and .objectRef.name=="prod-db" and .objectRef.namespace=="finance")
+       | [.user.username, .verb, .responseStatus.code] | @tsv' /var/log/kubernetes/audit/audit.log
+exit
+echo system:serviceaccount:ops:metrics-sync > /opt/course/11/culprit.txt
+kubectl -n finance get rolebinding -o wide
+kubectl -n finance delete rolebinding metrics-sync-read
+```
+
+**Common trap:** not every line is a successful read. `intern` got a `403`, `ledger-sync` read the Secret `prod-db` of another namespace.
+
+---
+
+## Question 12: Run a Pod in gVisor (6%)
+
+> Server: `ssh ckad9988`
+
+```yaml
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: {name: gvisor}
+handler: runsc
 ---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: secure-pod-a
-  namespace: secure-comms
-  annotations:
-    io.cilium.proxy-visibility: "<Ingress/80/TCP/HTTP>"
-  labels:
-    app: secure-app
-    io.cilium.encryption: "enabled"
+metadata: {name: sandboxed, namespace: sandbox}
 spec:
+  runtimeClassName: gvisor
+  nodeSelector: {kubernetes.io/hostname: cluster2-worker}
   containers:
-  - name: nginx
-    image: nginx
+  - {name: main, image: busybox:1.37, command: ["sleep", "3600"]}
+```
+
+```bash
+kubectl -n sandbox exec sandboxed -- uname -r > /opt/course/12/kernel.txt
+```
+
+**Common trap:** only `cluster2-worker` has the runtime. On another node the Pod stays in `ContainerCreating` (`no runtime for "runsc" is configured`).
+
 ---
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod-b
-  namespace: secure-comms
-  annotations:
-    io.cilium.proxy-visibility: "<Egress/80/TCP/HTTP>"
-  labels:
-    app: secure-app
-    io.cilium.encryption: "enabled"
+
+## Question 13: Fix kube-bench findings of the control plane (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+ssh cluster3-control-plane
+kube-bench run --targets master,etcd --config-dir /etc/kube-bench/cfg | grep FAIL
+cd /etc/kubernetes/manifests
+vim kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml   # - --profiling=false
+vim etcd.yaml                                                              # - --client-cert-auth=true
+```
+
+**Common trap:** editors that write backup files (`*.bak`, `*~`) into `/etc/kubernetes/manifests`: the kubelet starts every file in this directory. Wait until all four Pods are Ready again.
+
+---
+
+## Question 14: Remove an unwanted service from a node (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+ssh cluster3-worker
+ss -ltnp 'sport = :2323'                    # systemd itself listens: a socket unit
+systemctl list-sockets --all | grep 2323    # legacy-echo.socket
+systemctl disable --now legacy-echo.socket
+rm /etc/systemd/system/legacy-echo.socket /etc/systemd/system/legacy-echo@.service
+systemctl daemon-reload
+ss -ltn | grep 2323
+```
+
+**Common trap:** looking for a process to kill. With socket activation `systemd` holds the port and starts the service only when somebody connects.
+
+---
+
+## Question 15: Allow only trusted registries (7%)
+
+> Server: `ssh ckad9977`
+
+```yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: registry-allowlist}
 spec:
-  containers:
-  - name: nginx
-    image: nginx
-``` 
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - {apiGroups: [""], apiVersions: ["v1"], operations: ["CREATE", "UPDATE"], resources: ["pods"]}
+  validations:
+  - expression: >-
+      (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+        c.image.startsWith('registry.k8s.io/') || c.image.startsWith('docker.io/library/'))
+    message: image registry is not allowed
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: registry-allowlist-binding}
+spec:
+  policyName: registry-allowlist
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector: {matchLabels: {registry-policy: enforced}}
+```
+
+**Common trap:** `startsWith('registry.k8s.io')` without the slash also matches `registry.k8s.io.evil.com/...`. `initContainers` is optional: without `?` and `orValue` the expression fails for Pods that have none.
+
+---
+
+## Question 16: Create a user with a client certificate (5%)
+
+> Server: `ssh ckad9977`
+
+```bash
+cd /opt/course/16
+openssl genrsa -out auditor.key 2048
+openssl req -new -key auditor.key -subj "/CN=auditor" -out auditor.csr
+kubectl apply -f - <<YAML
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata: {name: auditor}
+spec:
+  request: $(base64 -w0 < auditor.csr)
+  signerName: kubernetes.io/kube-apiserver-client
+  usages: ["client auth"]
+YAML
+kubectl certificate approve auditor
+kubectl get csr auditor -o jsonpath='{.status.certificate}' | base64 -d > auditor.crt
+kubectl -n audit create role pod-lister --verb=list --resource=pods
+kubectl -n audit create rolebinding pod-lister --role=pod-lister --user=auditor
+
+cp $KUBECONFIG auditor.kubeconfig                                             # same cluster entry, then replace the user
+export K="kubectl --kubeconfig auditor.kubeconfig config"
+$K set-credentials auditor --client-certificate=auditor.crt --client-key=auditor.key --embed-certs=true
+$K set-context auditor --cluster=kind-cluster3 --user=auditor && $K use-context auditor
+$K delete-user kind-cluster3; $K delete-context kind-cluster3                 # the admin credentials must not stay in the file
+kubectl --kubeconfig auditor.kubeconfig auth whoami
+```
+
+**Common trap:** `--embed-certs=true` is needed, otherwise the kubeconfig only contains paths. Do not hand out a copy that still holds the admin user.
+
+---
+
+## Question 17: Delete Pods that are not immutable (6%)
+
+> Server: `ssh ckad9977`
+
+```bash
+kubectl -n immutable get pods -o json | jq -r '.items[] | .metadata.name as $p | .spec.containers[]
+  | [$p, .name, "privileged=\(.securityContext.privileged // false)", "readOnly=\(.securityContext.readOnlyRootFilesystem // false)"] | @tsv'
+kubectl -n immutable delete pod agent worker sidecar-app
+```
+
+**Common trap:** a Pod with several containers is only immutable if all of them are (`sidecar-app`). A privileged container is not immutable, even with a read-only root file system (`agent`).

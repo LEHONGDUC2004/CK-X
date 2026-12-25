@@ -1,70 +1,17 @@
 #!/bin/bash
-# Setup for Question 16: Static Analysis
-
-# Create namespace if it doesn't exist
-kubectl create namespace static-analysis 2>/dev/null || true
-
-# Create a ConfigMap with information about static analysis tools
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: static-analysis-info
-  namespace: static-analysis
-data:
-  tools.txt: |
-    Kubernetes Static Analysis Tools:
-    
-    - kubesec: Security risk analysis for Kubernetes resources
-    - kube-score: Static code analysis of Kubernetes object definitions
-    - conftest: Write tests against structured configuration data
-    - KubeLinter: Static analysis tool for Kubernetes YAML
-    - Checkov: Static code analysis tool for infrastructure-as-code
-    - Terrascan: Static code analyzer for Infrastructure as Code
-    
-    Common security issues detected:
-    - Privileged containers
-    - Containers running as root
-    - Resources with no CPU/memory limits
-    - Containers with dangerous capabilities
-    - Missing network policies
-    - Exposed secrets
-EOF
-
-# Create a ConfigMap with an insecure deployment for analysis
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: insecure-deployment
-  namespace: static-analysis
-data:
-  deployment.yaml: |
-    apiVersion: apps/v1
-    kind: Deployment
-    metadata:
-      name: insecure-app
-      namespace: static-analysis
-    spec:
-      replicas: 1
-      selector:
-        matchLabels:
-          app: insecure-app
-      template:
-        metadata:
-          labels:
-            app: insecure-app
-        spec:
-          containers:
-          - name: app
-            image: nginx:latest
-            securityContext:
-              privileged: true
-              runAsUser: 0
-            env:
-            - name: DB_PASSWORD
-              value: "super-secret-password"
-EOF
-
-echo "Setup completed for Question 16"
-exit 0 
+# Q16: namespace audit with two Pods; no user auditor yet. The CSR signer needs a healthy controller-manager.
+wait_api(){ for i in $(seq 1 100); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+wait_api
+for _ in $(seq 1 60); do
+  [[ $(kubectl -n kube-system get pod kube-controller-manager-cluster3-control-plane -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null) == True ]] && break
+  sleep 5
+done
+kubectl delete csr auditor --ignore-not-found >/dev/null 2>&1
+kubectl delete namespace audit --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace audit >/dev/null
+for _ in $(seq 1 30); do kubectl -n audit get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done
+kubectl -n audit run web1 --image=busybox:1.37 --command -- sleep infinity >/dev/null
+kubectl -n audit run web2 --image=busybox:1.37 --command -- sleep infinity >/dev/null
+kubectl -n audit create secret generic db-pass --from-literal=password=x >/dev/null
+rm -rf /opt/course/16; mkdir -p /opt/course/16
+exit 0

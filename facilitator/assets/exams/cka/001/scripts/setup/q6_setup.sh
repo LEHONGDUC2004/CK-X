@@ -9,16 +9,16 @@ kubectl delete namespace load --ignore-not-found --wait=true >/dev/null 2>&1
 retry kubectl apply -f $M >/dev/null
 rm -rf /opt/course/6 && mkdir -p /opt/course/6
 kubectl create namespace load >/dev/null
-for d in idle-a idle-b; do kubectl -n load create deployment $d --image=busybox:1.36 -- sh -c 'exec sleep 86400' >/dev/null; done
+for d in app-a app-c; do kubectl -n load create deployment $d --image=busybox:1.36 -- sh -c 'exec sleep 86400' >/dev/null; done
 kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: burner, namespace: load}
+metadata: {name: app-b, namespace: load}
 spec:
   replicas: 1
-  selector: {matchLabels: {app: burner}}
+  selector: {matchLabels: {app: app-b}}
   template:
-    metadata: {labels: {app: burner}}
+    metadata: {labels: {app: app-b}}
     spec:
       nodeSelector: {kubernetes.io/hostname: cluster1-worker}  # Q1 drains cluster1-worker2: the Pod name must not change
       containers:

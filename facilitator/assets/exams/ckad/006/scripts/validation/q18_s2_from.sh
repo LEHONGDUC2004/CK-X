@@ -6,5 +6,6 @@ pl=$(kubectl get pod ui -n web18 -o json | jq -c '.metadata.labels')
 [[ $pl == '{"app":"ui"}' ]] || fail "the labels of Pod ui were changed: $pl"
 jq -e --argjson nl "$nl" --argjson pl "$pl" '
   def sub($sel; $l): ($sel.matchLabels // {} | to_entries | all(.value==$l[.key])) and (($sel.matchExpressions // [])|length==0);
-  any(.spec.ingress[]?.from[]?; .namespaceSelector != null and .podSelector != null and sub(.namespaceSelector; $nl) and sub(.podSelector; $pl) and ((.podSelector.matchLabels // {})|length>0))' <<<"$n" >/dev/null \
-    || fail "store-ingress has no rule that selects only Pod ui in namespace web18"
+  [.spec.ingress[]?] as $r | ($r|length)>0 and all($r[]; ((.from // [])|length)>0 and all(.from[];
+    ((.namespaceSelector.matchLabels // {})|length)>0 and .podSelector.matchLabels.app=="ui" and sub(.namespaceSelector; $nl) and sub(.podSelector; $pl)))' <<<"$n" >/dev/null \
+    || fail "store-ingress must allow only Pod ui of namespace web18"

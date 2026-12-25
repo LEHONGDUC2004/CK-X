@@ -3,7 +3,7 @@
   "workerNodes": 1,
   "answers": "assets/exams/other/001/answers.md",
   "questions": "assessment.json",
-  "totalMarks": 100,
+  "totalMarks": 122,
   "lowScore": 40,
   "mediumScore": 60,
   "highScore": 90

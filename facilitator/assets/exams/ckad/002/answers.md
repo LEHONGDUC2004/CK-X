@@ -60,6 +60,8 @@ kubectl create job report-manual --from=cronjob/report -n cron
 kubectl get job report-manual -n cron     # COMPLETIONS 1/1
 ```
 
+The container (name, image, command) must stay the one in `job.yaml`, and `report-manual` must be created with `--from=cronjob/report`.
+
 **Common trap:** putting `activeDeadlineSeconds`/`backoffLimit` under `spec` of the CronJob or of the Pod. They belong to `spec.jobTemplate.spec`; `kubectl explain cronjob.spec.jobTemplate.spec` shows them.
 
 ---
@@ -167,6 +169,8 @@ kubectl -n api rollout undo deploy api --to-revision=1
 kubectl -n api patch deploy api -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
 kubectl -n api rollout status deploy api
 ```
+
+Percentages with the same effect on 3 replicas are accepted (`maxSurge` 1-33% rounds up to 1, `maxUnavailable` up to 33% rounds down to 0). The Deployment starts with 50%/50%, and `rollout undo` does not change the strategy.
 
 **Common trap:** `kubectl rollout undo` without `--to-revision` goes back one revision only, to `nginx:1.26-alpine`. Check the image of each revision first.
 
@@ -296,6 +300,8 @@ kubectl -n kitchen get pod oven                   # Running
 
 Mapping the key in the Pod's volume (`items: [{key: temprature, path: temperature}]`) is accepted too.
 
+Keep `--sort-by=memory`: the file must list the highest memory first.
+
 **Common trap:** "fixing" the Pod by changing its command. The task forbids it, and it hides the real fault (the ConfigMap).
 
 ---
@@ -326,11 +332,13 @@ kubectl apply -f deploy.yaml -f hpa.yaml
 kubectl -n ledger get deploy,hpa
 ```
 
+`scaleTargetRef.apiVersion` in `hpa.yaml` needs `apps/v1` too (the first `sed` covers it).
+
 **Common trap:** changing only `apiVersion`. `apps/v1` rejects a Deployment without `spec.selector`; read the error and add it.
 
 ---
 
-## Question 12: ConfigMap and Secret (7%)
+## Question 12: ConfigMap and Secret (6%)
 
 > Server: `ssh ckad9999`
 
@@ -376,15 +384,20 @@ kubectl -n billing exec deploy/billing -- sh -c 'cat /etc/app/app.properties; ca
 
 ---
 
-## Question 13: securityContext (5%)
+## Question 13: securityContext and Pod Security Admission (6%)
 
 > Server: `ssh ckad9977`
 
 ```bash
+kubectl label ns vault pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=latest
 kubectl -n vault edit deploy vault-agent
 ```
 
 ```yaml
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault      # required by "restricted", although the task does not list it
       containers:
       - name: agent
         image: busybox:1.36
@@ -401,11 +414,17 @@ kubectl -n vault edit deploy vault-agent
 ```bash
 kubectl -n vault rollout status deploy vault-agent
 kubectl -n vault exec deploy/vault-agent -- id -u    # 1000
+# changing the version re-checks existing Pods: no warning = every Pod meets "restricted"
+kubectl label ns vault pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=v1.37 --overwrite --dry-run=server
 ```
 
-`runAsUser` and `runAsNonRoot` may also sit in the Pod-level `securityContext`.
+`runAsUser`, `runAsNonRoot` and `seccompProfile` may also sit at Pod or container level.
 
-**Common trap:** putting `allowPrivilegeEscalation`, `capabilities` or `readOnlyRootFilesystem` in the Pod-level `securityContext`. They exist only on containers; `kubectl explain pod.spec.securityContext` shows which fields are where.
+**Common traps:**
+- forgetting `seccompProfile`. Items 1–4 are not enough for `restricted`: the ReplicaSet gets `FailedCreate ... violates PodSecurity "restricted:latest": seccompProfile`, and `kubectl get deploy` shows `0/1` up to date. See it with `kubectl -n vault describe rs` or `kubectl -n vault get events`.
+- labelling the namespace and thinking you are done: the label does not touch running Pods, it only warns. The old root Pod keeps running until the new one replaces it.
+- using `warn` or `audit` instead of `enforce`.
+- putting `allowPrivilegeEscalation`, `capabilities` or `readOnlyRootFilesystem` in the Pod-level `securityContext`. They exist only on containers.
 
 ---
 
@@ -525,7 +544,7 @@ kubectl -n netpol exec frontend -- wget -qO- -T 3 http://api:8080      # api-ok
 kubectl -n netpol exec api -- nc -z -w 3 db 5432 && echo db-ok
 ```
 
-**Common trap:** forgetting the DNS rule. With egress restricted, `api` can no longer resolve `db` by name even though port 5432 is allowed.
+**Common traps:** a second dash (`- podSelector` under `from`/`to`) turns one condition into two (OR), and `to`/`ports` written as two rules allows port 5432 to anywhere. Also forgetting the DNS rule. With egress restricted, `api` can no longer resolve `db` by name even though port 5432 is allowed.
 
 ---
 

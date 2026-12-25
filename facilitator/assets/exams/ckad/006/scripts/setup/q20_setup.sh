@@ -9,6 +9,7 @@ metadata: {name: audit, namespace: audit}
 spec:
   schedule: "0 0 31 2 *"
   suspend: true
+  successfulJobsHistoryLimit: 100
   jobTemplate:
     spec:
       backoffLimit: 0

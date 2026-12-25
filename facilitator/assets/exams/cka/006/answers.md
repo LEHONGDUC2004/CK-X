@@ -65,7 +65,10 @@ spec:
   parentRefs: [{name: api-gw}]
   hostnames: [api.example.com]
   rules:
-  - matches: [{headers: [{name: x-version, value: v2}]}]
+  - matches:
+    - headers: [{name: x-version, value: v2}]
+    - path: {type: PathPrefix, value: /api}
+      headers: [{name: x-version, value: v2}]
     backendRefs: [{name: api-v2, port: 80}]
   - matches: [{path: {type: PathPrefix, value: /api}}]
     filters: [{type: URLRewrite, urlRewrite: {path: {type: ReplacePrefixMatch, replacePrefixMatch: /}}}]
@@ -73,7 +76,7 @@ spec:
 YAML
 ```
 
-**Common trap:** `ReplaceFullPath` turns every path into `/`; replacing only the prefix needs `ReplacePrefixMatch`.
+**Common trap:** `ReplaceFullPath` turns every path into `/`; replacing only the prefix needs `ReplacePrefixMatch`. A header-only match has the path `/`, so the longer `/api` rule wins over it: the `api-v2` rule also needs a match with the header and the prefix `/api`.
 
 ---
 
@@ -94,7 +97,7 @@ spec:
 YAML
 ```
 
-**Common trap:** `matchLabels: {env: qa}` misses namespaces without an env label; `matchExpressions` with `NotIn [dev]` also matches them.
+**Common trap:** `matchLabels: {env: qa}` misses namespaces without an env label; `matchExpressions` with `NotIn [dev]` also matches them. Keep `podSelector: {}`: all Pods of `svc5`.
 
 ---
 
@@ -146,7 +149,7 @@ kubectl -n roll8 patch deploy web --type=json -p '[
 kubectl -n roll8 rollout status deploy/web --timeout=180s
 ```
 
-**Common trap:** `kubectl describe rs` of the new ReplicaSet shows `exceeded quota`. Switch the strategy to `maxSurge: 0, maxUnavailable: 1`.
+**Common trap:** `kubectl describe rs` of the new ReplicaSet shows `exceeded quota`. The strategy must let an old Pod go first: `maxUnavailable: 1` (or `maxSurge: 0`, or `Recreate`). Do not raise the quota.
 
 ---
 
@@ -171,7 +174,7 @@ kubectl -n logging9 rollout status ds/log-agent --timeout=180s
 
 ## Question 10: NoExecute toleration seconds (4%)
 
-> Server: `ssh ckad9988`
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n taint10 patch deploy edge -p '{"spec":{"template":{"spec":{"tolerations":[
@@ -186,7 +189,7 @@ kubectl -n taint10 rollout status deploy/edge --timeout=120s
 
 ## Question 11: subPathExpr per Pod (4%)
 
-> Server: `ssh ckad9988`
+> Server: `ssh ckad9999`
 
 ```bash
 kubectl -n collect11 patch deploy collector --type=json -p '[
@@ -258,20 +261,43 @@ for i in $(seq 1 40); do kubectl -n rebuild14 get deploy rebuild14 2>/dev/null |
 
 ---
 
-## Question 15: etcd status and defrag (4%)
+## Question 15: Install an operator with Kustomize (4%)
 
-> Server: `ssh ckad9977`
+> Server: `ssh ckad9999`
 
 ```bash
-node-exec cluster3-control-plane <<'NODE'
-E="--endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key"
-ETCDCTL_API=3 etcdctl $E endpoint status -w table > /opt/cka/etcd-endpoint.txt
-ETCDCTL_API=3 etcdctl $E defrag
-cat /opt/cka/etcd-endpoint.txt
-NODE
+kubectl kustomize /opt/course/15/operator | less        # what the base contains
+mkdir -p /opt/course/15/install
+cat > /opt/course/15/install/kustomization.yaml <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tenants15
+resources: [../operator]
+patches:
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: tenant-operator, namespace: operators}
+    spec:
+      template:
+        spec:
+          containers:
+          - name: operator
+            env: [{name: WATCH_NAMESPACE, value: tenants15}]
+YAML
+kubectl apply -k /opt/course/15/install
+kubectl wait --for=condition=Established crd/tenants.ops.example.com
+kubectl explain tenant.spec
+kubectl apply -f - <<'YAML'
+apiVersion: ops.example.com/v1
+kind: Tenant
+metadata: {name: blue, namespace: tenants15}
+spec: {seats: 4}
+YAML
+kubectl -n tenants15 get configmap tenant-blue
 ```
 
-**Common trap:** `etcdctl defrag` needs the same endpoint and certificate flags as `snapshot save`.
+**Common trap:** `namespace:` moves the objects (and the ServiceAccount in the ClusterRoleBinding), but it does not touch environment variables. The operator then runs, but still watches namespace `operators` and never creates `tenant-blue`; `kubectl -n tenants15 logs deploy/tenant-operator` shows which namespace it watches.
 
 ---
 
@@ -315,7 +341,7 @@ NODE
 sleep 20
 ```
 
-**Common trap:** the Pod name of a static Pod has the node name as suffix: `warmup-cluster3-control-plane`. `crictl inspect` shows `reason: OOMKilled`.
+**Common trap:** the Pod name of a static Pod has the node name as suffix: `warmup-cluster3-control-plane`. `crictl inspect` shows `reason: OOMKilled`. Raise the memory limit (any sufficient value); do not remove it and do not change the command.
 
 ---
 
@@ -351,11 +377,11 @@ NODE
 sleep 10
 ```
 
-**Common trap:** after editing `10-kubeadm.conf` run `systemctl daemon-reload`, or systemd keeps the old command. In v1.37 the kubelet takes the cgroup driver from containerd, so the wrong `cgroupDriver` line does not stop it; it is still a fault to repair in the file.
+**Common trap:** after editing `10-kubeadm.conf` run `systemctl daemon-reload`, or systemd keeps the old command. In v1.37 the kubelet takes the cgroup driver from containerd, so the wrong `cgroupDriver` line does not stop it; the task still asks the file to name the driver the node really uses (`systemd`).
 
 ---
 
-## Question 20: API server restarted again and again (8%)
+## Question 20: kube-apiserver with three faults (8%)
 
 > Server: `ssh ckad9977`
 

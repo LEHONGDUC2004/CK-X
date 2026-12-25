@@ -1,11 +1,10 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
-      kubectl -n monitoring rollout status deploy/stats-monitor --timeout=60s >/dev/null 2>&1 || fail "rollout not complete"
-      p=$(kubectl -n monitoring get pods -l app=stats-monitor -o json | jq -r '[.items[] | select(.metadata.deletionTimestamp == null)][0].spec.volumes[].name' | tr '
-' ' ')
-      echo "$p" | grep -qw token || fail "pod has no projected token volume"
-      echo "$p" | grep -q 'kube-api-access-' && fail "token is still automounted (kube-api-access volume)"
-      t=$(kubectl -n monitoring exec deploy/stats-monitor -- cat /var/run/secrets/kubernetes.io/serviceaccount/token 2>/dev/null | cut -c1-3)
-      [ "$t" = "eyJ" ] && ok "token injected" || fail "token not found in pod"
+. "$(dirname "$0")/_lib.sh"
+rollout_ok stats-monitor monitoring || fail "rollout of stats-monitor not complete"
+p=$(live_pod stats-monitor monitoring)
+[ -n "$p" ] || fail "no Pod"
+v=$(kubectl -n monitoring get pod "$p" -o json | jq -r '[.spec.volumes[].name] | join(" ")')
+echo "$v" | grep -qw token || fail "Pod has no volume named token"
+echo "$v" | grep -q 'kube-api-access-' && fail "token is still automounted (kube-api-access volume present)"
+t=$(kubectl -n monitoring exec "$p" -- cat /var/run/secrets/kubernetes.io/serviceaccount/token 2>/dev/null | cut -c1-3)
+[ "$t" = "eyJ" ] && ok "token injected by the projected volume only" || fail "token not readable in the Pod"

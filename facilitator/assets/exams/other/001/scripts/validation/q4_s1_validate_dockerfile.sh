@@ -10,6 +10,11 @@ fi
 # Check if the Dockerfile has multiple stages
 stages=$(grep -c "FROM" /tmp/exam/q4/Dockerfile)
 
+if ! grep -Eiq '^[[:space:]]*FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?(docker\.io/(library/)?)?golang:1\.17-alpine' /tmp/exam/q4/Dockerfile; then
+  echo "❌ Dockerfile does not use golang:1.17-alpine as build stage"
+  exit 1
+fi
+
 if [ "$stages" -ge 2 ]; then
   echo "✅ Dockerfile exists and has multiple stages ($stages stages detected)"
   exit 0

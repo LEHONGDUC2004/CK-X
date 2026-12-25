@@ -33,24 +33,27 @@ if [ -z "$deploy_name" ]; then
   exit 1
 fi
 
-# Check pod status
-pod_status=$(kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o jsonpath='{.items[0].status.phase}' 2>/dev/null)
-
-if [ -z "$pod_status" ]; then
-  echo "❌ No pods found for 'buggy-app'"
-  echo "Available pods:"
-  kubectl get pods -n default
+# The fix must be in the release itself, not only patched into the Deployment
+manifest=$(helm get manifest buggy-app -n default)
+if [ -z "$manifest" ] || grep -q "nonexistenttag" <<< "$manifest"; then
+  echo "❌ The release 'buggy-app' still uses the broken image tag"
   exit 1
 fi
 
-if [ "$pod_status" != "Running" ]; then
-  echo "❌ Pod for 'buggy-app' is not running (status: $pod_status)"
-  echo "Pod details:"
+# The rollout must finish and the pods must still be ready a moment later (not crash looping)
+if ! kubectl rollout status deployment/"$deploy_name" -n default --timeout=60s; then
+  echo "❌ Deployment '$deploy_name' is not available"
+  kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o wide
+  exit 1
+fi
+sleep 5
+if ! kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o json |
+     jq -e '[.items[] | select(.metadata.deletionTimestamp == null)] | length > 0 and all(.[]; any(.status.conditions[]?; .type == "Ready" and .status == "True"))' > /dev/null; then
+  echo "❌ Pods of 'buggy-app' are not ready"
   kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o wide
   exit 1
 fi
 
 echo "✅ 'buggy-app' release has been fixed and is running correctly"
 echo "Release status: $status"
-echo "Pod status: $pod_status"
-exit 0 
+exit 0

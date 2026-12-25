@@ -9,4 +9,7 @@ ok=0; for _ in 1 2 3; do [[ $(kubectl exec "$fp" -n storefront -- wget -qO- -T 5
 r=$(probe curl -s -m 4 "http://$ip:8080/items"); rc=$?
 [[ $rc == 2 ]] && fail "check pod could not run"
 [[ $r == items-ok ]] && fail "Pods outside the frontend can reach the api Pods"
+r=$(PROBE_NS=storefront probe curl -s -m 4 "http://$ip:8080/items"); rc=$?
+[[ $rc == 2 ]] && fail "check pod could not run"
+[[ $r == items-ok ]] && fail "Pods of storefront other than the frontend can reach the api Pods"
 exit 0

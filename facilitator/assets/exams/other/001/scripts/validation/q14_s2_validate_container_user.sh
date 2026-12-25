@@ -1,5 +1,5 @@
 #!/bin/bash
-# Validate script for Question 14, Step 2: Check if container is running with non-root user
+# Validate script for Question 14, Step 2: secure-app runs app.py from /app as appuser
 
 # Check if the container exists and is running
 docker inspect secure-app &> /dev/null
@@ -9,38 +9,25 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
-# Get container status
-status=$(docker inspect --format='{{.State.Status}}' secure-app)
-
-# Check if container is running or exited successfully
-if [[ "$status" != "running" && "$status" != "exited" ]]; then
-  echo "❌ Container 'secure-app' is not running or did not exit successfully (status: $status)"
+user_id=$(docker inspect --format='{{.Config.User}}' secure-app)
+if [[ ! "$user_id" =~ ^(appuser|1001)(:.*)?$ ]]; then
+  echo "❌ Container does not run as appuser / UID 1001 (user: '$user_id')"
   exit 1
 fi
 
-# Get the user that the container is running as
-user_id=$(docker inspect --format='{{.Config.User}}' secure-app)
+workdir=$(docker inspect --format='{{.Config.WorkingDir}}' secure-app)
+command=$(docker inspect --format='{{.Path}} {{join .Args " "}}' secure-app)
+if [[ "${workdir%/}" != "/app" || "$command" != *app.py* ]]; then
+  echo "❌ Container does not run app.py in /app (workdir: $workdir, command: $command)"
+  exit 1
+fi
 
-# If the user ID is numeric, check if it's not 0 (root)
-if [[ "$user_id" =~ ^[0-9]+$ ]]; then
-  if [ "$user_id" -eq 0 ]; then
-    echo "❌ Container is running as root user (UID 0)"
-    exit 1
-  else
-    echo "✅ Container is running with non-root user, UID: $user_id"
-    exit 0
-  fi
-# If the user ID is a name, check if it's not root
-elif [[ "$user_id" == "root" ]]; then
-  echo "❌ Container is running as 'root' user"
-  exit 1
-elif [[ "$user_id" == "appuser" || "$user_id" == *":appuser"* || "$user_id" == "appuser:"* ]]; then
-  echo "✅ Container is running as 'appuser'"
+# The app exits after 30s and its output may be buffered until then, so logs are only checked once it has exited
+state=$(docker inspect --format='{{.State.Status}} {{.State.ExitCode}}' secure-app)
+if [[ "$state" == running* ]] || { [[ "$state" == "exited 0" ]] && docker logs secure-app 2>&1 | grep -q "Starting secure application"; }; then
+  echo "✅ Container runs the application as appuser"
   exit 0
-elif [[ -z "$user_id" ]]; then
-  echo "❌ No user specified in container configuration (defaults to root)"
-  exit 1
-else
-  echo "✅ Container is running with non-root user: $user_id"
-  exit 0
-fi 
+fi
+
+echo "❌ The application in 'secure-app' did not run successfully (status and exit code: $state)"
+exit 1

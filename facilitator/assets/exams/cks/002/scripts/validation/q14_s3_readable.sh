@@ -1,7 +1,9 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
+. "$(dirname "$0")/_lib.sh"
+wait_api || fail "API server not ready"
 node-exec cluster2-control-plane "grep -q -- '--encryption-provider-config=' /etc/kubernetes/manifests/kube-apiserver.yaml" || fail "encryption not configured yet"
-v=$(kubectl -n confidential get secret db-password -o jsonpath='{.data.value}' 2>/dev/null | base64 -d)
-echo "$v" | grep -q '^db-password-' && ok "readable" || fail "cannot read secret db-password"
+for s in db-password api-token payment-key; do
+  v=$(kubectl -n confidential get secret $s -o jsonpath='{.data.value}' 2>/dev/null | base64 -d)
+  echo "$v" | grep -q "^$s-" || fail "cannot read Secret $s through the API"
+done
+ok "Secrets readable through the API"

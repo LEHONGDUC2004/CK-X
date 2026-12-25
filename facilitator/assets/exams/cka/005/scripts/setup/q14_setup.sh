@@ -1,6 +1,6 @@
 #!/bin/bash
 # Q14: kube-dns selector, a NetworkPolicy that only allows kube-system, a memory limit CoreDNS cannot live with.
-kubectl -n kube-system delete networkpolicy dns-lockdown --ignore-not-found >/dev/null 2>&1
+kubectl -n kube-system delete networkpolicy --all >/dev/null 2>&1
 kubectl -n kube-system patch svc kube-dns --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"k8s-app":"kube-dns"}}]' >/dev/null
 kubectl -n kube-system patch deploy coredns --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/resources","value":{"limits":{"memory":"170Mi"},"requests":{"cpu":"100m","memory":"70Mi"}}}]' >/dev/null
 kubectl -n kube-system rollout status deploy/coredns --timeout=120s >/dev/null 2>&1

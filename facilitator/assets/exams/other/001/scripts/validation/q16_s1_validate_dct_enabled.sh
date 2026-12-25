@@ -1,16 +1,11 @@
 #!/bin/bash
-# Validate script for Question 16, Step 1: Docker Content Trust is enabled in the documented commands
+# Validate script for Question 16, Step 1: the image is in the local registry
 
-F=/tmp/exam/q16/dct-commands.sh
-if [ ! -f "$F" ]; then
-  echo "❌ Command file does not exist at $F"
-  exit 1
+if curl -fsSI -m 5 -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.index.v1+json' \
+     http://localhost:5000/v2/secure-app/manifests/v1 > /dev/null 2>&1; then
+  echo "✅ localhost:5000/secure-app:v1 is in the registry"
+  exit 0
 fi
 
-if ! grep -Eq '^[^#]*DOCKER_CONTENT_TRUST=["'\'']?1' "$F"; then
-  echo "❌ $F does not enable Docker Content Trust (DOCKER_CONTENT_TRUST=1)"
-  exit 1
-fi
-
-echo "✅ Docker Content Trust is enabled (DOCKER_CONTENT_TRUST=1)"
-exit 0
+echo "❌ The registry on localhost:5000 has no secure-app:v1"
+exit 1

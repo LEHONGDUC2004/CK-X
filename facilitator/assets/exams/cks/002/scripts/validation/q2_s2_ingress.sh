@@ -1,8 +1,13 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-ok(){ echo "OK: $*"; exit 0; }
-fail(){ echo "ERR: $*"; exit 1; }
-j=$(kubectl -n secure-web get ingress web -o json 2>/dev/null) || fail "ingress web missing"
-[ "$(echo "$j" | jq -r .spec.ingressClassName)" = "nginx" ] || fail "ingressClassName not nginx"
-echo "$j" | jq -e '.spec.tls[]? | select(.secretName=="web-cert" and (.hosts | index("web.k8s.local") != null))' >/dev/null || fail "tls web-cert for web.k8s.local missing"
-echo "$j" | jq -e '.spec.rules[]? | select(.host=="web.k8s.local") | .http.paths[] | select(.path=="/" and .pathType=="Prefix" and .backend.service.name=="web" and .backend.service.port.number==80)' >/dev/null && ok "rule ok" || fail "rule web.k8s.local / -> web:80 missing"
+. "$(dirname "$0")/_lib.sh"
+j=$(kubectl -n secure-web get ingress web -o json 2>/dev/null) || fail "Ingress web missing"
+echo "$j" | jq -e '(.spec.ingressClassName // .metadata.annotations["kubernetes.io/ingress.class"]) == "nginx"' >/dev/null || fail "IngressClass is not nginx"
+echo "$j" | jq -e '.spec.tls[]? | select(.secretName=="web-cert")' >/dev/null || fail "no tls section with Secret web-cert"
+ip=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.clusterIP}')
+for _ in 1 2 3 4 5 6; do
+  out=$(probe curl -skv -m 8 --resolve "web.k8s.local:443:$ip" https://web.k8s.local/any/path 2>&1)
+  # nginx has no /any/path: its own 404 page proves that every path reaches Service web
+  [[ $out == *"subject: CN=web.k8s.local"* && $out == *"nginx/1.27"* ]] && ok "HTTPS reaches Service web with the given certificate"
+  sleep 5
+done
+fail "https://web.k8s.local does not reach Service web with the certificate CN=web.k8s.local"

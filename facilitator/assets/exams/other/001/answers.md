@@ -119,10 +119,10 @@ docker inspect logging-test --format '{{.HostConfig.LogConfig}}'
 **Solution**:
 ```bash
 # Create the custom network
-docker network create --subnet=172.18.0.0/16 app-network
+docker network create --subnet=10.20.0.0/16 app-network
 
 # Run the first container in detached mode
-docker run -d --name app1 --network app-network alpine sleep 1000
+docker run -d --name app1 --network app-network alpine sleep infinity
 
 # Run the second container to ping the first one
 docker run --name app2 --network app-network alpine ping -c 3 app1
@@ -244,16 +244,16 @@ docker compose ps
 ```bash
 mkdir -p /tmp/exam/q12
 
-# Pull the image if not already available
-docker pull webapp:latest
+# webapp:latest is a local image; its base shows in the history (NODE_VERSION 14, Alpine root filesystem)
+docker history --no-trunc webapp:latest
 
 # Analyze the image and create the report
 cat > /tmp/exam/q12/image-report.txt << EOF
-Base Image: $(docker inspect webapp:latest --format '{{.Config.Image}}')
-Number of Layers: $(docker history webapp:latest | wc -l)
+Base Image: node:14-alpine
+Number of Layers: $(docker inspect webapp:latest --format '{{len .RootFS.Layers}}')
 Exposed Ports: $(docker inspect webapp:latest --format '{{.Config.ExposedPorts}}')
 Environment Variables: $(docker inspect webapp:latest --format '{{.Config.Env}}')
-Entrypoint: $(docker inspect webapp:latest --format '{{.Config.Entrypoint}}')
+Entrypoint: $(docker inspect webapp:latest --format '{{.Config.Entrypoint}} {{.Config.Cmd}}')
 EOF
 ```
 
@@ -333,7 +333,7 @@ npm-debug.log
 Dockerfile
 .dockerignore
 *.md
-*.log
+logs
 ```
 
 Optimized `/tmp/exam/q15/Dockerfile`:
@@ -372,30 +372,22 @@ cd /tmp/exam/q15
 docker build -t optimized-app:latest .
 ```
 
-## Question 16: Docker Content Trust
+## Question 16: Use an image by its digest
 
-**Task**: Configure and use Docker Content Trust for image signing.
+**Task**: Push an image to the local registry, record its digest and run it by digest.
 
 **Solution**:
 ```bash
-# Commands saved to file
-cat > /tmp/exam/q16/dct-commands.sh << EOF
-#!/bin/bash
+cd /tmp/exam/q16/secure-app
+docker build -t localhost:5000/secure-app:v1 .
+docker push localhost:5000/secure-app:v1
 
-# Enable Docker Content Trust
-export DOCKER_CONTENT_TRUST=1
+ref=$(docker inspect --format '{{index .RepoDigests 0}}' localhost:5000/secure-app:v1)
+echo "$ref" > /tmp/exam/q16/digest.txt
 
-# Pull a signed image
-docker pull docker.io/library/alpine:latest
+docker rmi localhost:5000/secure-app:v1
+docker pull "$ref"
+docker run --name digest-app "$ref"
+```
 
-# Configure passphrase for signing
-export DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE="my-secure-passphrase"
-
-# Build and push a signed image to local registry
-docker build -t localhost:5000/secure-app:latest .
-docker push localhost:5000/secure-app:latest
-EOF
-
-# Make the file executable
-chmod +x /tmp/exam/q16/dct-commands.sh
-``` 
+A tag can be moved to another image; a digest always names the same content. 

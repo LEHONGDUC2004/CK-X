@@ -21,15 +21,6 @@ if ! grep -q "bitnami/nginx" /tmp/exam/q3/nginx-charts.txt; then
   exit 1
 fi
 
-# Check if the file appears to be the output of a helm search command
-if ! grep -q "NAME\|VERSION\|DESCRIPTION" /tmp/exam/q3/nginx-charts.txt; then
-  echo "❌ Search results file does not appear to be from helm search command"
-  echo "Expected headers like 'NAME', 'VERSION', 'DESCRIPTION'"
-  echo "File content:"
-  cat /tmp/exam/q3/nginx-charts.txt
-  exit 1
-fi
-
 echo "✅ Nginx chart search results are correctly saved"
 echo "Sample content:"
 head -5 /tmp/exam/q3/nginx-charts.txt

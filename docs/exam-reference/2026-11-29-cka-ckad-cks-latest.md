@@ -1,6 +1,6 @@
 # CKA / CKAD / CKS — thông tin mới nhất và đối chiếu với lab CK-X
 
-Thu thập ngày **29/11/2026**. Mục đích: rà soát các lab CK-X (cka-001…006, ckad-001…006, cks-001/002) xem có khớp với kỳ thi thật hay không.
+Thu thập ngày **29/11/2026**, kiểm tra lại và cập nhật ngày **24/12/2026**. Mục đích: rà soát các lab CK-X (cka-001…006, ckad-001…006, cks-001/002) xem có khớp với kỳ thi thật hay không.
 
 Mức tin cậy của nguồn:
 
@@ -12,7 +12,8 @@ Mức tin cậy của nguồn:
 ## 1. Tóm tắt nhanh
 
 1. **Kubernetes v1.37 cho cả ba kỳ thi** [CT]. Trang khoá thi, trang hướng dẫn và FAQ đều ghi "currently running Kubernetes v1.37". LF cam kết nâng lên bản minor mới khoảng 4–8 tuần sau khi Kubernetes phát hành.
-   → Lab CK-X đang chạy **v1.35.8**, lệch 2 bản minor (xem mục 8).
+   → Mọi lab CKAD, CKA, CKS của CK-X đều chạy **v1.37.0** (xem mục 8).
+   → Ngày 23/12/2026: trang chính thức vẫn ghi v1.37, nhưng Kubernetes **v1.38.0 đã phát hành**. Đề thật sẽ lên v1.38 trong khoảng 4–8 tuần. Khi đó cần nâng lab theo (kindest/node, `KUBECTL_VERSION` trong `jumphost/Dockerfile`).
 2. **Curriculum không đổi nội dung.** File `CKA_Curriculum_v1.37.pdf` giống hệt từng byte với `v1.35`. CKAD v1.37 cũng giống hệt v1.35, CKS v1.37 giống hệt v1.34. Mình đã kiểm tra bằng SHA-256 trên file tải về; chỉ có tên file đổi số phiên bản.
 3. **Không hiện trọng số từng câu** [CĐ]. LF bỏ trọng số từ khoảng tháng 1/2024, được hai thread KodeKloud xác nhận (2024 và 10/2026). Trang chính thức không nói có hay không. Lab CK-X đã bỏ dòng `Task weight` (commit `231bb06`).
 4. **Mỗi câu làm trên một host riêng** [CT]. Đầu mỗi câu có một ô ghi `ssh <nodename>`. Làm xong thì `exit` về máy `base`. Không ssh lồng nhau. Máy `base` không có công cụ.
@@ -177,81 +178,107 @@ Chưa tìm được báo cáo tận tay nào của CKS năm 2026 mà đọc đư
 
 ---
 
-## 8. Đối chiếu với lab CK-X (trạng thái ngày 29/11/2026)
+## 8. Đối chiếu với lab CK-X (trạng thái ngày 24/12/2026)
+
+Kiểm chứng ngày 24/12/2026: mỗi lab được thi thử trọn đề qua app trên cluster mới, làm theo thứ tự câu. Đáp án mẫu đạt trọn điểm ở cả 16 lab. Bộ kiểm tra dùng lại được: `CK-X-backups/2026-12-23_audit/`.
 
 ### 8.1 Môi trường
 
 | Mục | Đề thật | CK-X hiện tại | Đánh giá |
 |---|---|---|---|
-| Phiên bản K8s | v1.37 | **Đã nâng (29/11/2026).** CKA và CKAD: kind `v1.37.0` (kubeadm). cks-002 vẫn ghim `v1.35.8` vì câu nâng cấp node; cks-001 chạy k3s `v1.37.2` | ✓ e2e 100/100 trên cả 11 lab có bộ đáp án |
+| Phiên bản K8s | v1.37 | v1.37.0 cho mọi lab CKAD, CKA, CKS (kind, kubeadm thật). Câu nâng cấp node (cka-001 Q10, cks-002 Q20) hạ worker xuống 1.36.7 lúc dựng đề | ✓ |
 | Kiểu cluster | kubeadm | **CKA và CKAD đều chạy kind (kubeadm thật).** CKAD dùng profile `ckad`: kindnet, **ingress-nginx v1.15.1** (IngressClass `nginx`, Service NodePort), **metrics-server v0.9.1**, StorageClass `standard`. Không có Traefik, LoadBalancer không có IP (giống đề thật) | ✓ |
 | Thời gian | 120 phút | 120 phút cho mọi lab | ✓ |
-| Số câu | 15–20 | CKA 16/16/16/18/20/20; CKAD 19/19/19/19/20/20; CKS 12 (cks-001), 18 (cks-002) | ✓ (cks-001 thiếu: 12 câu) |
-| Trọng số câu | không hiện | đã bỏ (commit `231bb06`) | ✓ |
+| Số câu | 15–20 | CKA 16/16/16/18/20/20; CKAD 19/19/19/19/20/20; CKS 17/20 | ✓ |
+| Trọng số câu | không hiện | không hiện | ✓ |
+| Thông tin quanh câu hỏi | ô `ssh <nodename>` và ô Quick Reference (link tài liệu của câu); không ghi tên domain [CĐ] | chỉ có dòng ssh; đã bỏ dòng *Concepts* và *Namespace* (trước đây lộ chủ đề của lời giải, ví dụ `subpath`, `native-sidecar`) | ⚠ chưa có ô Quick Reference, khó hơn đề thật một chút |
+| Điểm đạt | CKA/CKAD 66%, CKS 67% | trang kết quả ghi Passed / Not passed theo đúng mốc này (`lowScore` trong `config.json`) | ✓ |
 | ssh theo câu | `ssh <nodename>` ở đầu câu | ``Use: `ssh ckad9999` `` (ckad9988, ckad9977), một số câu ssh thẳng vào node (`cluster2-control-plane`…) | ✓ về cách làm. Tên host khác đề thật, không sao |
 | ssh lồng nhau | **không hỗ trợ**, ssh thẳng vào host của câu | một số câu CKA/CKS ghi `ssh ckad9977` rồi mới `ssh cluster3-control-plane` | ⚠ khác đề thật. Đề thật ssh thẳng tới node |
 | Máy base | không có công cụ | jumphost có đủ công cụ | ⚠ dễ hơn đề thật một chút |
 | alias `k` và completion | có | có | ✓ |
-| `yq` | có | **không có** trên jumphost | ⚠ nên cài thêm |
+| `yq` | có | có trên jumphost (v4) | ✓ |
 | `jq`, `helm`, `vim`, `curl`, `wget`, `man` | jq/helm không được nhắc; còn lại có | đều có | ✓ |
 | `kustomize` riêng | không nhắc (dùng `kubectl kustomize`/`-k`) | không có binary riêng, có `kubectl kustomize` (v5.8.1) | ✓ |
 | `trivy`, `bom` | CKS: theo câu | có trên jumphost | ✓ cho CKS |
-| `falco`, `kube-bench`, `crictl`, `etcdctl` | CKS/CKA: theo câu, thường cài trên node | không có trên jumphost (có thể có trên node) | ⚠ kiểm tra lại khi làm CKS |
+| `falco`, `kube-bench`, `crictl`, `etcdctl` | CKS/CKA: theo câu, thường cài trên node | có trên node ở câu cần dùng (`crictl` mọi node, `etcdctl` trên control plane) | ✓ |
 | CNI | không công bố | kindnet, có thực thi NetworkPolicy (ví dụ cka-004 Q6 chấm bằng traffic thật). Một số câu CKA yêu cầu tự cài CNI | ✓ |
 | Tài liệu được mở | danh sách ở mục 5 | trình duyệt trong remote desktop mở tự do | ℹ tự giới hạn khi luyện |
 
 ### 8.2 Độ phủ chủ đề mới
 
-Số dưới đây đếm **số dòng** trong đề có chứa từ khoá (không phải số câu). Chỉ dùng để nhận ra chỗ thiếu.
+Số trong các bảng là **số câu** có chủ đề đó. Chỉ dùng để nhận ra chỗ thiếu.
 
-**CKA** (lab 001…006):
+**CKA** (lab 001…006, số **câu** có chủ đề, đếm lại ngày 23/12/2026):
 
 | Chủ đề (curriculum) | 001 | 002 | 003 | 004 | 005 | 006 | Nhận xét |
 |---|---|---|---|---|---|---|---|
-| Gateway API / HTTPRoute | 3 | 0 | 0 | 3 | 4 | 2 | ok, 4/6 lab có |
-| Helm | 1 | 0 | 0 | 5 | 0 | 0 | ⚠ chỉ 2/6 lab |
-| Kustomize | 0 | 0 | 2 | 0 | 0 | 0 | ⚠ chỉ 1/6 lab |
-| CRD / operator | 2 | 0 | 0 | 5 | 1 | 3 | ok |
-| Autoscaling (HPA) | 0 | 0 | 1 | 2 | 0 | 0 | ⚠ 2/6 lab |
-| PriorityClass | 0 | 0 | 3 | 3 | 1 | 2 | ok |
-| StorageClass | 5 | 2 | 2 | 3 | 2 | 0 | ok |
-| NetworkPolicy | 1 | 2 | 0 | 3 | 2 | 1 | ok |
-| CNI / CRI | 0 | 0 | 2 | 5 | 0 | 1 | ⚠ thiếu câu cài CNI (chỉ cka-004) |
-| CoreDNS | 0 | 0 | 0 | 1 | 0 | 0 | ⚠ ít |
-| kubeadm upgrade (vòng đời cluster) | 0 | 0 | 0 | 0 | 0 | 0 | ❗ **đã kiểm tra: không lab nào có câu nâng cấp cluster**. Các câu kubeadm hiện có là: hạn chứng chỉ (001 Q14, 006 Q18), bootstrap token (002 Q9), cài CNI (004 Q16) |
-| HA control plane | 0 | 0 | 0 | 0 | 0 | 0 | ℹ khó dựng trên kind, chấp nhận |
-| etcd | 3 | 0 | 0 | 4 | 3 | 5 | ℹ curriculum đã bỏ backup/restore. Xem lại các câu etcd có còn hợp lý không (troubleshoot thì vẫn hợp lý) |
+| kubeadm: nâng cấp node | 1 | 0 | 0 | 0 | 0 | 0 | cka-001 Q10 (thêm 23/12/2026) |
+| kubeadm: chứng chỉ, token, join | 1 | 1 | 0 | 0 | 0 | 1 | ok |
+| Helm | 1 | 0 | 0 | 1 | 1 | 0 | ok; cka-005 Q15 (sửa release hỏng) thêm 23/12/2026 |
+| Kustomize | 0 | 0 | 1 | 0 | 0 | 1 | ok; cka-006 Q15 (cài operator) thêm 23/12/2026 |
+| CRD / operator | 1 | 0 | 0 | 2 | 0 | 2 | ok |
+| Autoscaling (HPA) | 0 | 0 | 1 | 1 | 0 | 0 | ok |
+| Gateway API | 1 | 0 | 0 | 1 | 1 | 1 | ok, chấm theo spec vì không có controller |
+| CoreDNS / DNS | 1 | 1 | 1 | 0 | 1 | 1 | ok |
+| NetworkPolicy | 1 | 1 | 0 | 1 | 2 | 1 | ok |
+| StorageClass / PV / PVC | 2 | 2 | 2 | 2 | 2 | 1 | ok |
+| PriorityClass | 0 | 0 | 1 | 1 | 1 | 2 | ok |
+| CNI | 0 | 0 | 0 | 1 | 0 | 0 | cka-004 Q16 |
+| Chuẩn bị node (gói, service, sysctl) | 0 | 0 | 0 | 1 | 0 | 0 | cka-004 Q17, giống câu cri-dockerd của đề thật |
+| etcd | 0 | 0 | 0 | 1 | 0 | 0 | chỉ còn cka-004 Q15. Ba câu etcd khác đã thay vì curriculum không còn backup/restore |
+| HA control plane | 0 | 0 | 0 | 0 | 0 | 0 | ℹ chưa có câu nào: khó dựng trên kind |
 
-**CKAD** (lab 001…006):
+cka-004 đã được chia lại điểm theo tỷ trọng chính thức. Trước đó Troubleshooting chỉ chiếm 19% thay vì 30%.
+
+**CKAD** (lab 001…006, đếm lại ngày 01/12/2026 theo `concepts` trong `assessment.json`):
 
 | Chủ đề | 001 | 002 | 003 | 004 | 005 | 006 | Nhận xét |
 |---|---|---|---|---|---|---|---|
-| Helm | 2 | 2 | 2 | 3 | 1 | 1 | ok |
-| Kustomize | 1 | 1 | 0 | 2 | 0 | 1 | ok |
-| CRD / operator | 1 | 3 | 0 | 1 | 0 | 1 | ok |
-| Build image (Dockerfile/podman/docker) | 1 | 2 | 1 | 0 | 1 | 0 | ok |
-| Canary / blue-green | 2 | 2 | 0 | 2 | 2 | 0 | ok |
-| Sidecar / init | 0 | 2 | 1 | 0 | 1 | 0 | ok |
-| API deprecation (`v1beta…`/apiVersion) | 1 | 1 | 0 | 0 | 0 | 0 | ⚠ chỉ 2/6 lab |
-| NetworkPolicy | 1 | 2 | 1 | 1 | 1 | 0 | ok |
-| Gateway API | 0 | 0 | 1 | 5 | 0 | 0 | ℹ **không có trong curriculum CKAD**. Nếu giữ thì nên ghi rõ là phần mở rộng |
+| Build image (Dockerfile) | 1 | 1 | 1 | 0 | 1 | 0 | ok |
+| Job / CronJob | 1 | 1 | 0 | 1 | 1 | 4 | ok |
+| StatefulSet / DaemonSet | 1 | 0 | 1 | 0 | 2 | 1 | ok |
+| Sidecar / init / adapter | 1 | 2 | 1 | 1 | 1 | 1 | ok |
+| PV / PVC | 0 | 1 | 1 | 1 | 1 | 1 | ok |
+| Canary / blue-green | 1 | 1 | 0 | 1 | 1 | 0 | ok |
+| Helm | 1 | 1 | 2 | 1 | 1 | 1 | ok |
+| Helm: sửa chart lỗi | 0 | 0 | 0 | 0 | 1 | 0 | ckad-005 Q6 (thêm 01/12/2026) |
+| Kustomize | 1 | 1 | 0 | 1 | 0 | 2 | ok |
+| API deprecation | 0 | 1 | 1 | 0 | 0 | 1 | ok (3/6 lab) |
+| Probe | 1 | 1 | 1 | 1 | 2 | 2 | ok |
+| kubectl top / logs | 1 | 1 | 1 | 0 | 1 | 1 | ok |
+| Debug (events, ephemeral container) | 1 | 1 | 1 | 4 | 1 | 1 | ok |
+| CRD | 1 | 1 | 0 | 1 | 0 | 1 | Operator chỉ có qua CRD |
+| RBAC / ServiceAccount | 0 | 1 | 1 | 1 | 1 | 2 | ok |
+| SecurityContext / capabilities | 1 | 1 | 1 | 0 | 2 | 1 | ok |
+| Quota / LimitRange | 1 | 1 | 0 | 1 | 1 | 1 | ok |
+| QoS class | 1 | 0 | 0 | 0 | 0 | 0 | ckad-001 Q14 (thêm 01/12/2026) |
+| Pod Security Admission (nhãn namespace) | 0 | 1 | 0 | 0 | 0 | 0 | ckad-002 Q13 (thêm 01/12/2026), bẫy `seccompProfile` |
+| HPA | 0 | 1 | 0 | 0 | 0 | 2 | ok |
+| NetworkPolicy | 1 | 1 | 1 | 1 | 2 | 1 | ok |
+| Service (tạo, sửa, Endpoints tạo tay, ExternalName) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ok |
+| Ingress | 1 | 2 | 2 | 2 | 1 | 1 | ok |
+| Gateway API | 0 | 0 | 0 | 0 | 0 | 0 | không có trong curriculum CKAD |
 
-**CKS**: chỉ có cks-001 (12 câu, lab cũ) và cks-002 (18 câu). Phủ chủ đề của cks-002 khá rộng (Falco, Trivy, bom/SBOM, audit, PSS, RuntimeClass, ImagePolicyWebhook, kube-bench). Hai lab đều **chưa có**:
+**CKS** (cks-001 và cks-002 viết lại ngày 23/12/2026, đúng tỷ trọng 15/15/10/20/20/20):
 
-- AppArmor
-- Cilium hoặc Istio (mã hoá Pod-to-Pod)
-- Kubesec / KubeLinter
-- kiểm tra binary (sha512sum)
-- nâng cấp K8s
+| Chủ đề | 001 | 002 | Nhận xét |
+|---|---|---|---|
+| NetworkPolicy, Ingress TLS, kube-bench | 3 | 3 | ok |
+| RBAC, ServiceAccount, chứng chỉ người dùng, cờ apiserver, nâng cấp | 3 | 4 | ok |
+| seccomp, dịch vụ thừa, sudoers | 2 | 2 | ok |
+| PSS, Secret, gVisor, mã hoá at rest | 3 | 4 | ok |
+| SBOM, Trivy, kubesec, registry được phép, ImagePolicyWebhook | 3 | 4 | ok |
+| Falco, audit log, container bất biến, tìm tiến trình lạ | 3 | 3 | ok |
 
-### 8.3 Việc nên làm (đề xuất)
+Curriculum có nhưng hai lab CKS **chưa có**: mã hoá Pod-to-Pod (Cilium, Istio), kiểm tra binary (sha512), KubeLinter, AppArmor. Bảng câu của cks-003…006 trong `docs/superpowers/specs/2026-12-01-cks-family-design.md` phủ các mục này, trừ AppArmor (kernel của OrbStack không có).
 
-1. ~~Nâng cluster lab lên v1.37, rồi chạy lại e2e~~: **đã xong ngày 29/11/2026.** Trong lúc làm, mình sửa thêm hàm `probe` trong `_lib.sh`: với kubectl v1.37, `kubectl run -i --rm` đôi khi in output hai lần. Mình cũng sửa ckad-005 Q19, vì bài kiểm tra traffic chạy quá sớm trong lúc Pod blue đang bị xoá.
-2. Cài `yq` trên jumphost.
-3. CKA: tìm câu về **kubeadm upgrade** và cài **CNI**; bổ sung Helm, Kustomize, HPA cho các lab còn thiếu.
-4. CKAD: thêm câu API deprecation. Ghi chú các câu Gateway API là ngoài curriculum.
-5. Khi viết 5 lab CKS mới: phủ AppArmor, Cilium hoặc Istio, Kubesec/KubeLinter, kiểm tra binary, nâng cấp K8s. Dùng danh sách tài liệu ở mục 5 khi viết ô Quick Reference.
-6. ~~Đổi CNI~~: không cần. Kiểm tra lại thì thấy kindnet và k3s đều thực thi NetworkPolicy; bản đầu của file này ghi sai.
+### 8.3 Việc còn lại
+
+1. Nâng lab lên Kubernetes v1.38 khi trang chính thức đổi sang v1.38.
+2. Viết cks-003…006 theo thiết kế đã có.
+3. CKA: thêm câu cài/kiểm tra HA control plane nếu tìm được cách dựng gọn trên kind.
+4. ssh thẳng vào node: đề thật không ssh lồng nhau, còn CK-X vẫn đi qua `ckad…` trước.
 
 ---
 

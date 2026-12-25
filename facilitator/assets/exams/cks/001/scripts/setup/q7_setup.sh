@@ -1,30 +1,38 @@
 #!/bin/bash
-# Setup for Question 7: Service Account Caution
-
-# Create namespace if it doesn't exist
-kubectl create namespace service-account-caution 2>/dev/null || true
-
-# Create a default deployment without service account settings for comparison
-kubectl apply -f - <<EOF
+# Q7: webapp manifest has critical kubesec findings (privileged, SYS_ADMIN); the same manifest is applied.
+kubectl delete namespace kubesec --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace kubesec >/dev/null
+for _ in $(seq 1 30); do kubectl -n kubesec get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done
+rm -rf /opt/course/7; mkdir -p /opt/course/7
+cat > /opt/course/7/deploy.yaml <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: default-app
-  namespace: service-account-caution
+  name: webapp
+  namespace: kubesec
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
-      app: default-app
+      app: webapp
   template:
     metadata:
       labels:
-        app: default-app
+        app: webapp
     spec:
+      hostPID: true
       containers:
-      - name: nginx
-        image: nginx
-EOF
-
-echo "Setup completed for Question 7"
-exit 0 
+      - name: web
+        image: nginx:1.27-alpine
+        ports:
+        - containerPort: 80
+        securityContext:
+          privileged: true
+          allowPrivilegeEscalation: true
+          runAsUser: 0
+          capabilities:
+            add: ["SYS_ADMIN", "NET_BIND_SERVICE"]
+YAML
+kubectl apply -f /opt/course/7/deploy.yaml >/dev/null || exit 1
+kubectl -n kubesec rollout status deploy/webapp --timeout=120s >/dev/null 2>&1
+exit 0

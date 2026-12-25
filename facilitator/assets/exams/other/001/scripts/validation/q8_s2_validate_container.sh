@@ -18,10 +18,10 @@ if [ "$running" != "true" ]; then
 fi
 
 # Check if health check is configured
-health_check=$(docker inspect --format='{{.Config.Healthcheck}}' healthy-app)
+health_check=$(docker inspect --format='{{if .Config.Healthcheck}}{{join .Config.Healthcheck.Test " "}}{{end}}' healthy-app)
 
-if [ -z "$health_check" ]; then
-  echo "❌ Container 'healthy-app' is running but has no health check configured"
+if [[ "$health_check" != *curl* ]]; then
+  echo "❌ Container 'healthy-app' is running but has no health check using curl"
   exit 1
 else
   echo "✅ Container 'healthy-app' is running with health check: $health_check"

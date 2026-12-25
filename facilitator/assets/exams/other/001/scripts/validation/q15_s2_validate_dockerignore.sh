@@ -12,8 +12,9 @@ if ! grep -Eq '^[[:space:]]*(\*\*/)?/?node_modules/?[[:space:]]*$' "$F"; then
   exit 1
 fi
 
-if ! grep -Eq '^[[:space:]]*(\*\*/)?/?(logs/?|\*\.log|logs/\*.*)[[:space:]]*$' "$F"; then
-  echo "❌ .dockerignore does not exclude the log files (logs/ or *.log)"
+# a bare *.log only matches the context root, not logs/app.log
+if ! grep -Eq '^[[:space:]]*((\*\*/)?/?logs(/?|/\*.*)|\*\*/\*\.log)[[:space:]]*$' "$F"; then
+  echo "❌ .dockerignore does not exclude the log files (logs/ or **/*.log)"
   exit 1
 fi
 

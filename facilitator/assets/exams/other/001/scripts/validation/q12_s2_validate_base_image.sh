@@ -7,22 +7,11 @@ if [ ! -f /tmp/exam/q12/image-report.txt ]; then
   exit 1
 fi
 
-# Check if the report contains base image information
-grep -i "base image\|from\|parent" /tmp/exam/q12/image-report.txt
-
-if [ $? -eq 0 ]; then
-  # Get the actual base image for comparison
-  base_image=$(docker inspect webapp:latest --format='{{.Config.Image}}' 2>/dev/null || docker history webapp:latest | tail -1 | awk '{print $1}')
-  
-  if [[ -n "$base_image" ]]; then
-    echo "✅ Report contains base image information"
-    exit 0
-  else
-    echo "✅ Report contains some base image information but we couldn't verify it"
-    exit 0
-  fi
+# webapp is built on node:14-alpine
+if grep -Eiq 'alpine|node[^[:alnum:]]{0,3}v?14|NODE_VERSION[^0-9]{0,3}14' /tmp/exam/q12/image-report.txt; then
+  echo "✅ Report contains base image information"
+  exit 0
 else
-  echo "❌ Report does not contain base image information"
-  echo "Expected information about 'Base Image' or similar"
+  echo "❌ Report does not name the base image (Node 14 on Alpine; see 'docker history webapp:latest')"
   exit 1
-fi 
+fi

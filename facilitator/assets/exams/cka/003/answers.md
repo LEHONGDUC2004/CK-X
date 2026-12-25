@@ -156,7 +156,7 @@ kubectl apply -k /opt/course/6/prod
 kubectl -n stats6 rollout status deploy/stats --timeout=120s
 ```
 
-**Common trap:** the base stays as it is: image, replicas and label all go into the overlay (`images` with `name: nginx`, `replicas`, `labels`). The checker compares the base files with the originals.
+**Common trap:** the base stays as it is: image, replicas and label all go into the overlay (`images` with `name: nginx`, `replicas`, `labels`). The checker compares the base files with the originals and renders the overlay: changing the live objects with `scale`/`set image`/`label` is not enough.
 
 ---
 
@@ -185,6 +185,8 @@ spec:
 YAML
 kubectl -n prio7 wait --for=condition=Ready pod/urgent --timeout=120s
 ```
+
+If the Pod is refused with `no PriorityClass with name critical was found`, apply it again: the API server needs a moment to notice a new PriorityClass.
 
 **Common trap:** a PriorityClass alone does nothing: the Pod must set `priorityClassName`. Extended resources need the same request and limit.
 
@@ -258,7 +260,7 @@ YAML
 kubectl -n sched9 wait --for=condition=Ready pod/custom --timeout=120s
 ```
 
-**Common trap:** the Pod must set `schedulerName: my-scheduler`; otherwise the default scheduler places it. Check with `kubectl get events -n sched9`.
+**Common trap:** the Pod must set `schedulerName: my-scheduler`; otherwise the default scheduler places it. Without the mounted ConfigMap and `--config` the second scheduler does not serve `my-scheduler`. Check with `kubectl get events -n sched9`.
 
 ---
 
@@ -307,7 +309,7 @@ kubectl -n kube-system rollout restart deployment coredns
 kubectl -n kube-system rollout status deployment coredns --timeout=120s
 ```
 
-**Common trap:** the task asks to forward the zone, not to copy its records: add a server block `corp.internal:53 { forward . <corp-dns ClusterIP> }`. `forward` needs an IP, not a name.
+**Common trap:** the task asks to forward the zone, not to copy its records: add a server block `corp.internal:53 { forward . <corp-dns ClusterIP> }`. `forward` needs an IP, not a name. A `hosts` entry with the record does not count.
 
 ---
 
@@ -323,7 +325,7 @@ kubectl -n analytics12 patch deploy analytics --type=json -p '[
 kubectl -n analytics12 rollout status deploy/analytics --timeout=120s
 ```
 
-**Common trap:** `kubectl describe pod` shows both reasons: no node matches `tier=analytic`, and 64 CPUs fit nowhere. Fixing one still leaves the Pod Pending.
+**Common trap:** `kubectl describe pod` shows both reasons: no node matches `tier=analytic`, and 64 CPUs fit nowhere. Fixing one still leaves the Pod Pending. Find the prepared node with `kubectl get nodes --show-labels`. Lower the CPU request to something the node can give (`200m` here), do not remove it, and do not bypass the scheduler with `nodeName`.
 
 ---
 

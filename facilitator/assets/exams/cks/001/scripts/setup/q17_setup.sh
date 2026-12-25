@@ -1,51 +1,44 @@
 #!/bin/bash
-# Setup for Question 17: Runtime Security
-
-# Create namespace if it doesn't exist
-kubectl create namespace runtime-security 2>/dev/null || true
-
-# Create a ConfigMap with information about runtime security
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: runtime-security-info
-  namespace: runtime-security
-data:
-  runtime-security.txt: |
-    Kubernetes Runtime Security Tools:
-    
-    1. Falco: Behavioral activity monitoring for containers
-       - Uses kernel module/eBPF to monitor syscalls
-       - Detects anomalous activity at runtime
-       - Can trigger alerts and remediation actions
-    
-    2. Audit Logging: Kubernetes API server auditing
-       - Logs API server activity for later analysis
-       - Can be configured for different verbosity levels
-    
-    3. OPA/Gatekeeper: Admission control for runtime enforcement
-       - Validates resources at creation time
-       - Can prevent non-compliant resources from being created
-    
-    4. Container Immutability:
-       - Read-only root filesystem
-       - No shell or package manager
-       - Prevents runtime modifications
-EOF
-
-# Create a pod with mutable container for comparison
-kubectl apply -f - <<EOF
+# Q17: five bare Pods in immutable; frontend and cache are immutable, agent / worker / sidecar-app are not.
+wait_api(){ for i in $(seq 1 100); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+wait_api
+kubectl delete namespace immutable --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace immutable >/dev/null
+for _ in $(seq 1 30); do kubectl -n immutable get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: v1
 kind: Pod
-metadata:
-  name: mutable-container
-  namespace: runtime-security
+metadata: {name: frontend, namespace: immutable}
+spec:
+  containers: [{name: web, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: true}}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: cache, namespace: immutable}
 spec:
   containers:
-  - name: nginx
-    image: nginx:alpine
-EOF
-
-echo "Setup completed for Question 17"
-exit 0 
+  - {name: cache, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: true, privileged: false}}
+  - {name: exporter, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: true}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: agent, namespace: immutable}
+spec:
+  containers: [{name: agent, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: true, privileged: true}}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: worker, namespace: immutable}
+spec:
+  containers: [{name: worker, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: false}}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: sidecar-app, namespace: immutable}
+spec:
+  containers:
+  - {name: main, image: busybox:1.37, command: ["sleep", "infinity"], securityContext: {readOnlyRootFilesystem: true}}
+  - {name: logger, image: busybox:1.37, command: ["sleep", "infinity"]}
+YAML
+kubectl -n immutable wait pod --all --for=condition=Ready --timeout=120s >/dev/null 2>&1
+exit 0

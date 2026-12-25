@@ -1,42 +1,43 @@
 #!/bin/bash
-# Setup for Question 9: Secure Container Configuration
-
-# Create namespace if it doesn't exist
-kubectl create namespace os-hardening 2>/dev/null || true
-
-# Create a reference pod with standard configuration
-kubectl apply -f - <<EOF
+# Q9: reports namespace: tokens are mounted everywhere, a long-lived token Secret exists for reporter.
+wait_api(){ for i in $(seq 1 80); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+wait_api
+kubectl delete namespace reports --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace reports >/dev/null
+for _ in $(seq 1 30); do kubectl -n reports get serviceaccount default >/dev/null 2>&1 && break; sleep 1; done
+kubectl -n reports create serviceaccount reporter >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: v1
-kind: Pod
+kind: Secret
 metadata:
-  name: default-nginx
-  namespace: os-hardening
+  name: reporter-token
+  namespace: reports
+  annotations: {kubernetes.io/service-account.name: reporter}
+type: kubernetes.io/service-account-token
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: report-gen, namespace: reports}
 spec:
-  containers:
-  - name: nginx
-    image: nginx
-EOF
-
-# Create a ConfigMap with information about Linux capabilities
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: capabilities-info
-  namespace: os-hardening
-data:
-  capabilities.txt: |
-    NET_BIND_SERVICE - Allows a process to bind to a port below 1024
-    CHOWN - Make arbitrary changes to file UIDs and GIDs
-    DAC_OVERRIDE - Bypass file read, write, and execute permission checks
-    FOWNER - Bypass permission checks on operations that normally require the file system UID
-    FSETID - Don't clear set-user-ID and set-group-ID mode bits when a file is modified
-    KILL - Bypass permission checks for sending signals
-    SETGID - Make arbitrary manipulations of process GIDs
-    SETUID - Make arbitrary manipulations of process UIDs
-    SETPCAP - Modify process capabilities
-    SYS_CHROOT - Use chroot()
-EOF
-
-echo "Setup completed for Question 9"
-exit 0 
+  replicas: 1
+  selector: {matchLabels: {app: report-gen}}
+  template:
+    metadata: {labels: {app: report-gen}}
+    spec:
+      serviceAccountName: reporter
+      containers: [{name: gen, image: busybox:1.37, command: ["sleep", "infinity"]}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: report-ui, namespace: reports}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: report-ui}}
+  template:
+    metadata: {labels: {app: report-ui}}
+    spec:
+      containers: [{name: ui, image: busybox:1.37, command: ["sleep", "infinity"]}]
+YAML
+kubectl -n reports rollout status deploy/report-gen --timeout=120s >/dev/null 2>&1
+kubectl -n reports rollout status deploy/report-ui --timeout=120s >/dev/null 2>&1
+exit 0

@@ -2,7 +2,7 @@
 # Q10: the container fills ~50MB of memory with a 32Mi limit.
 kubectl delete namespace oom --ignore-not-found --wait=true >/dev/null 2>&1
 kubectl create namespace oom >/dev/null
-rm -rf /opt/course/10 && mkdir -p /opt/course/10
+rm -rf /opt/course/10 && mkdir -p /opt/course/10 /var/lib/ckx
 kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
@@ -23,4 +23,5 @@ spec:
           requests: {memory: 16Mi}
           limits: {memory: 32Mi}
 YAML
+kubectl get deploy cache-warm -n oom -o json | jq -cS '.spec.template.spec.containers[0] | [.image,.command,.args]' > /var/lib/ckx/q10-container
 exit 0

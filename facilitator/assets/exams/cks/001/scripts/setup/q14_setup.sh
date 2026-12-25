@@ -1,45 +1,52 @@
 #!/bin/bash
-# Setup for Question 14: Container Image Security
+# Q14: systemd socket unit (Accept=yes) listening on TCP 2323 on cluster3-worker, plus a decoy socket on 2324.
+wait_api(){ for i in $(seq 1 100); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
+wait_api
+node-exec cluster3-worker <<'EOF' || exit 1
+systemctl stop legacy-echo.socket legacy-stats.socket >/dev/null 2>&1
+systemctl disable legacy-echo.socket legacy-stats.socket >/dev/null 2>&1
+rm -f /etc/systemd/system/legacy-echo.socket /etc/systemd/system/legacy-echo@.service /etc/systemd/system/legacy-stats.socket /etc/systemd/system/legacy-stats@.service
+cat > /etc/systemd/system/legacy-echo.socket <<'U'
+[Unit]
+Description=Legacy echo socket
 
-# Create namespace if it doesn't exist
-kubectl create namespace image-security 2>/dev/null || true
+[Socket]
+ListenStream=2323
+Accept=yes
 
-# Create a ConfigMap with information about container image security
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: image-security-info
-  namespace: image-security
-data:
-  best-practices.txt: |
-    Container Image Security Best Practices:
-    
-    1. Use minimal base images (e.g., Alpine, distroless)
-    2. Avoid running as root
-    3. Use multi-stage builds to reduce image size
-    4. Remove build tools and dependencies in final stage
-    5. Update base images regularly to get security patches
-    6. Use vulnerability scanning tools
-    7. Sign and verify container images
-    8. Use read-only root filesystems
-    9. Add least-privileged user
-    10. Avoid sensitive data in images
+[Install]
+WantedBy=sockets.target
+U
+cat > /etc/systemd/system/legacy-echo@.service <<'U'
+[Unit]
+Description=Legacy echo service instance
+
+[Service]
+ExecStart=-/bin/cat
+StandardInput=socket
+U
+cat > /etc/systemd/system/legacy-stats.socket <<'U'
+[Unit]
+Description=Legacy stats socket
+
+[Socket]
+ListenStream=2324
+Accept=yes
+
+[Install]
+WantedBy=sockets.target
+U
+cat > /etc/systemd/system/legacy-stats@.service <<'U'
+[Unit]
+Description=Legacy stats service instance
+
+[Service]
+ExecStart=-/bin/cat
+StandardInput=socket
+U
+systemctl daemon-reload
+systemctl enable --now legacy-echo.socket legacy-stats.socket >/dev/null 2>&1
+sleep 1
+awk '$4=="0A" && $2 ~ /:0913$/' /proc/net/tcp /proc/net/tcp6 | grep -q . || exit 1
 EOF
-
-# Create a sample pod using a non-minimal image for comparison
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: large-image-pod
-  namespace: image-security
-spec:
-  containers:
-  - name: ubuntu
-    image: ubuntu:latest
-    command: ["sleep", "3600"]
-EOF
-
-echo "Setup completed for Question 14"
-exit 0 
+exit 0

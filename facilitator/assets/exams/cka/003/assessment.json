@@ -158,14 +158,14 @@
       "id": "6",
       "namespace": "stats6",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\n`/opt/course/6/base` holds a Kustomize base for the component `stats`. Do not change it.\n\nCreate `/opt/course/6/prod/kustomization.yaml` that installs the base into namespace `stats6` with:\n\n- the label `env=prod` on all objects\n- image `nginx` with tag `1.26-alpine`\n- `2` replicas of Deployment `stats`\n\nApply it with `kubectl apply -k /opt/course/6/prod`.",
+      "question": "Use: `ssh ckad9999`\n\n`/opt/course/6/base` holds a Kustomize base for the component `stats`. Do not change it.\n\nCreate `/opt/course/6/prod/kustomization.yaml` that installs the base into namespace `stats6` with:\n\n- the label `env=prod` on all objects\n- image `nginx` with tag `1.26-alpine`\n- `2` replicas of Deployment `stats`\n\nApply it to the cluster.",
       "concepts": [
         "kustomize"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "The prod kustomization builds from the unchanged base",
+          "description": "The prod kustomization renders the requested objects from the unchanged base",
           "verificationScriptFile": "q6_s1_overlay.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -312,7 +312,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "api.corp.internal resolves to 10.1.2.3 in Pods",
+          "description": "api.corp.internal resolves to 10.1.2.3 in Pods through forwarding",
           "verificationScriptFile": "q11_s1_resolve.sh",
           "expectedOutput": "0",
           "weightage": 4
@@ -330,7 +330,7 @@
       "id": "12",
       "namespace": "analytics12",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `analytics` in namespace `analytics12` stay `Pending`.\n\nFind out why and fix the Deployment, so that its Pod runs on the node prepared for it (label `tier=analytics`), with a CPU request of at most `200m`.",
+      "question": "Use: `ssh ckad9988`\n\nThe Pods of Deployment `analytics` in namespace `analytics12` stay `Pending`.\n\nFind out why and fix the Deployment, so that its Pod runs on the node that was prepared for analytics workloads. Do not change any node, and keep a CPU request on the container.",
       "concepts": [
         "troubleshooting",
         "scheduling",
@@ -346,7 +346,7 @@
         },
         {
           "id": "2",
-          "description": "analytics requests at most 200m CPU",
+          "description": "analytics keeps a CPU request and its Pod could be scheduled",
           "verificationScriptFile": "q12_s2_request.sh",
           "expectedOutput": "0",
           "weightage": 2

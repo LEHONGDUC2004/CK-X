@@ -49,7 +49,7 @@ helm install web-server bitnami/nginx \
 ## Question 5: List All Helm Releases
 
 ```bash
-# List all releases across all namespaces
+# List all releases across all namespaces (one release lives outside `default`: -A is required)
 helm list -A > /tmp/exam/q5/releases.txt
 ```
 

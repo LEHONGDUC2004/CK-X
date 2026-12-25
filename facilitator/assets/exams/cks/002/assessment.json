@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "prod",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nCreate a NetworkPolicy named `deny-policy` in namespace `prod` that:\n\n- applies to **all** Pods in `prod`\n- denies **all ingress** traffic\n- denies **all egress** traffic **except DNS** (port `53`, both `UDP` and `TCP`) to any destination\n\nPods in `prod` must still be able to resolve names, but must not be able to reach anything else, and nothing may reach them.",
+      "question": "Use: `ssh ckad9999`\n\nCreate a NetworkPolicy named `deny-policy` in namespace `prod` that:\n\n- applies to **all** Pods in `prod`\n- denies **all ingress** traffic\n- denies **all egress** traffic **except DNS**: port `53`, both `UDP` and `TCP`, to any destination\n\nPods in `prod` must still be able to resolve names, but must not be able to reach anything else, and nothing may reach them.",
       "concepts": [
         "networkpolicy",
         "default deny",
@@ -14,14 +14,14 @@
       "verification": [
         {
           "id": "1",
-          "description": "deny-policy selects all Pods with Ingress+Egress and only DNS egress",
+          "description": "deny-policy selects all Pods, Ingress+Egress, only DNS (UDP+TCP 53) egress",
           "verificationScriptFile": "q1_s1_spec.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "prod Pods resolve DNS but cannot reach other services",
+          "description": "Pods in prod resolve DNS but cannot reach other services",
           "verificationScriptFile": "q1_s2_egress.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -39,7 +39,7 @@
       "id": "2",
       "namespace": "secure-web",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nIn namespace `secure-web`, the Deployment and Service `web` are already running.\n\n1. Create a TLS Secret named `web-cert` from the certificate `/home/candidate/web/web.k8s.local.crt` and key `/home/candidate/web/web.k8s.local.key` (on `ckad9999`)\n2. Create an Ingress named `web` (IngressClass `nginx`) for host `web.k8s.local` that routes all paths (`/`, `Prefix`) to Service `web` port `80`, secured with TLS using Secret `web-cert`\n3. Make the Ingress redirect HTTP to HTTPS by setting the annotation `nginx.ingress.kubernetes.io/ssl-redirect: \"true\"`",
+      "question": "Use: `ssh ckad9999`\n\nIn namespace `secure-web` the Deployment and Service `web` are already running.\n\n1. Create a TLS Secret named `web-cert` from the certificate `/opt/course/2/web.k8s.local.crt` and the key `/opt/course/2/web.k8s.local.key` (on `ckad9999`)\n2. Create an Ingress named `web` (IngressClass `nginx`) for host `web.k8s.local` that sends all paths to Service `web` port `80`, secured with TLS using Secret `web-cert`\n3. HTTP requests for this host must be redirected to HTTPS. Do not change the configuration of the ingress controller",
       "concepts": [
         "ingress",
         "tls",
@@ -49,21 +49,21 @@
       "verification": [
         {
           "id": "1",
-          "description": "TLS Secret web-cert holds the given certificate",
+          "description": "TLS Secret web-cert holds the given certificate and key",
           "verificationScriptFile": "q2_s1_secret.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "2",
-          "description": "Ingress web routes web.k8s.local / to web:80 with TLS web-cert",
+          "description": "https://web.k8s.local reaches Service web with the given certificate",
           "verificationScriptFile": "q2_s2_ingress.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "ssl-redirect annotation set to true",
+          "description": "HTTP requests are redirected to HTTPS",
           "verificationScriptFile": "q2_s3_redirect.sh",
           "expectedOutput": "0",
           "weightage": 1
@@ -74,10 +74,10 @@
       "id": "3",
       "namespace": "monitoring",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nFor security reasons, API credentials must not be automounted for the ServiceAccount `stats-monitor-sa` in namespace `monitoring`.\n\n1. Turn off automounting of API credentials for ServiceAccount `stats-monitor-sa`\n2. The Deployment `stats-monitor` (uses this ServiceAccount) still needs a token: modify it to inject the ServiceAccount token using a **projected volume** named `token`, mounted **read-only** so the token is available at `/var/run/secrets/kubernetes.io/serviceaccount/token`",
+      "question": "Use: `ssh ckad9999`\n\nFor security reasons, API credentials must not be automounted for the ServiceAccount `stats-monitor-sa` in namespace `monitoring`.\n\n1. Turn off automounting of API credentials for ServiceAccount `stats-monitor-sa`\n2. The Deployment `stats-monitor` (it uses this ServiceAccount) still needs a token: modify it to inject the ServiceAccount token with a **projected volume** named `token`, mounted **read-only** so the token is available at `/var/run/secrets/kubernetes.io/serviceaccount/token`\n\nThe Deployment must be rolled out and running afterwards.",
       "concepts": [
         "serviceaccount",
-        "automountServiceAccountToken",
+        "automount",
         "projected volume",
         "cluster-hardening"
       ],
@@ -98,7 +98,7 @@
         },
         {
           "id": "3",
-          "description": "Token injected only by the projected volume",
+          "description": "Running Pod has the token only from the projected volume",
           "verificationScriptFile": "q3_s3_token.sh",
           "expectedOutput": "0",
           "weightage": 1
@@ -109,27 +109,34 @@
       "id": "4",
       "namespace": "lamp",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nHarden the Deployment `lamp-deployment` in namespace `lamp`. Its container must:\n\n- run as user ID `20000`\n- use a **read-only root filesystem**\n- forbid privilege escalation\n\nThe Pods must be Running after the change.",
+      "question": "Use: `ssh ckad9999`\n\nHarden the Deployment `lamp-deployment` in namespace `lamp`. Its container must:\n\n- run as user ID `20000`\n- use a **read-only root filesystem**\n- forbid privilege escalation\n\nAll Pods of the Deployment must be Running after the change.",
       "concepts": [
-        "securityContext",
-        "readOnlyRootFilesystem",
-        "runAsUser",
+        "securitycontext",
+        "readonlyrootfilesystem",
+        "runasuser",
         "microservice-vulnerabilities"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "Container runs as UID 20000",
+          "description": "All running Pods run as UID 20000",
           "verificationScriptFile": "q4_s1_uid.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         },
         {
           "id": "2",
-          "description": "readOnlyRootFilesystem and allowPrivilegeEscalation=false",
-          "verificationScriptFile": "q4_s2_ctx.sh",
+          "description": "Root filesystem is read-only (spec and real write attempt)",
+          "verificationScriptFile": "q4_s2_rofs.sh",
           "expectedOutput": "0",
           "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Privilege escalation is forbidden (no_new_privs set in the container)",
+          "verificationScriptFile": "q4_s3_noprivesc.sh",
+          "expectedOutput": "0",
+          "weightage": 1
         }
       ]
     },
@@ -137,11 +144,11 @@
       "id": "5",
       "namespace": "restricted-ns",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nNamespace `restricted-ns` enforces the `restricted` Pod Security Standard. The Deployment `pss-app` in this namespace cannot create its Pods.\n\nFix the Deployment so that both replicas are Running, **without** changing the namespace's Pod Security labels and without changing the container image.",
+      "question": "Use: `ssh ckad9999`\n\nNamespace `restricted-ns` enforces the `restricted` Pod Security Standard. The Deployment `pss-app` in this namespace cannot create its Pods.\n\nFix the Deployment so that both replicas are Running, **without** changing the Pod Security labels of the namespace and without changing the container image.",
       "concepts": [
         "pod security admission",
         "restricted",
-        "securityContext",
+        "securitycontext",
         "microservice-vulnerabilities"
       ],
       "verification": [
@@ -150,14 +157,14 @@
           "description": "pss-app has 2 ready replicas",
           "verificationScriptFile": "q5_s1_ready.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 3
         },
         {
           "id": "2",
           "description": "Namespace still enforces restricted, image unchanged",
           "verificationScriptFile": "q5_s2_unchanged.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
@@ -165,7 +172,7 @@
       "id": "6",
       "namespace": "rbac-dev",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nThe ServiceAccount `dev-sa` in namespace `rbac-dev` is bound to the Role `dev-role`, which currently grants far too many permissions.\n\n1. Edit the existing Role `dev-role` so it only allows `get`, `list` and `watch` on `pods`\n2. Create a new Role `dev-role-2` in `rbac-dev` that only allows `update` on `deployments`\n3. Bind `dev-role-2` to ServiceAccount `dev-sa` with a RoleBinding named `dev-rb-2`",
+      "question": "Use: `ssh ckad9999`\n\nThe ServiceAccount `dev-sa` in namespace `rbac-dev` is bound to the Role `dev-role`, which currently grants far too many permissions.\n\n1. Edit the existing Role `dev-role` so it only allows `get`, `list` and `watch` on `pods`\n2. Create a new Role `dev-role-2` in `rbac-dev` that only allows `update` on `deployments`\n3. Bind `dev-role-2` to ServiceAccount `dev-sa` with a RoleBinding named `dev-rb-2`",
       "concepts": [
         "rbac",
         "least privilege",
@@ -191,33 +198,34 @@
     },
     {
       "id": "7",
-      "namespace": "security",
+      "namespace": "sandbox",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\n1. Retrieve the content of the existing Secret `db-credentials` in namespace `security`. Store the decoded `username` in `/home/candidate/user.txt` and the decoded `password` in `/home/candidate/pass.txt` on `ckad9999`\n2. Create a new Secret named `app-secret` in namespace `security` with keys `username=appuser` and `password=Sup3rS3cret!`\n3. Create a Pod named `secret-pod` in namespace `security` (image `redis:8.2-alpine`) that mounts Secret `app-secret` **read-only** at `/etc/app-secret`",
+      "question": "Use: `ssh ckad9999`, then `ssh cluster1-worker`\n\nThe container of the Deployment `shell-box` in namespace `sandbox` holds the capability `SYS_ADMIN`, so it can call the syscalls `unshare` and `mount`. Pods of this Deployment must not be able to use them.\n\n1. On node `cluster1-worker`, create the seccomp profile `/var/lib/kubelet/seccomp/profiles/no-unshare.json` (the directory exists). The profile must allow every syscall except `unshare` and `mount`, which must fail with an error\n2. Make the Deployment `shell-box` use this profile as a `Localhost` profile. Keep the container's capabilities unchanged\n\nThe Pod must be Running after the change.",
       "concepts": [
-        "secrets",
-        "volumes",
-        "microservice-vulnerabilities"
+        "seccomp",
+        "syscalls",
+        "localhost profile",
+        "system-hardening"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "user.txt / pass.txt contain the decoded credentials",
-          "verificationScriptFile": "q7_s1_files.sh",
-          "expectedOutput": "0",
-          "weightage": 2
-        },
-        {
-          "id": "2",
-          "description": "Secret app-secret has the requested keys",
-          "verificationScriptFile": "q7_s2_secret.sh",
+          "description": "Profile on cluster1-worker is valid and blocks unshare and mount",
+          "verificationScriptFile": "q7_s1_profile.sh",
           "expectedOutput": "0",
           "weightage": 1
         },
         {
+          "id": "2",
+          "description": "shell-box Pod is Running with the Localhost profile, SYS_ADMIN kept",
+          "verificationScriptFile": "q7_s2_deployment.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
           "id": "3",
-          "description": "secret-pod mounts app-secret read-only at /etc/app-secret",
-          "verificationScriptFile": "q7_s3_pod.sh",
+          "description": "unshare and mount fail inside the Pod",
+          "verificationScriptFile": "q7_s3_blocked.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -227,7 +235,7 @@
       "id": "8",
       "namespace": "server",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nThe container runtime on node `cluster1-worker` has a gVisor runtime handler named `runsc`.\n\n1. Create a RuntimeClass named `untrusted` that uses the handler `runsc`\n2. Update **all** Deployments in namespace `server` so their Pods run with RuntimeClass `untrusted`\n\nVerify: `dmesg` inside the Pods should show gVisor.",
+      "question": "Use: `ssh ckad9999`\n\nThe container runtime on node `cluster1-worker` has a gVisor runtime handler named `runsc`.\n\n1. Create a RuntimeClass named `untrusted` that uses the handler `runsc`\n2. Update **all** Deployments in namespace `server` so their Pods run with RuntimeClass `untrusted`\n\nVerify: `dmesg` inside the Pods should show gVisor.",
       "concepts": [
         "runtimeclass",
         "gvisor",
@@ -244,17 +252,17 @@
         },
         {
           "id": "2",
-          "description": "All Deployments in server use RuntimeClass untrusted",
+          "description": "All 3 Deployments in server use RuntimeClass untrusted",
           "verificationScriptFile": "q8_s2_deploys.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "Pods run inside gVisor",
+          "description": "All Pods run inside gVisor",
           "verificationScriptFile": "q8_s3_gvisor.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
@@ -262,7 +270,7 @@
       "id": "9",
       "namespace": "alpine",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nThe Deployment `alpine` in namespace `alpine` has three containers, each running a different version of the `alpine` image.\n\n1. Find out which of these images contains the package `libcrypto3` in version `3.3.x`\n2. Using the `bom` tool, create an SPDX document (tag-value format) for **that** image and save it to `/home/candidate/alpine.spdx` on `ckad9999`\n3. Remove the container using that image from the Deployment. Keep the other containers unchanged.\n\n`bom` and `trivy` are installed on `ckad9999`.",
+      "question": "Use: `ssh ckad9999`\n\nThe Deployment `alpine` in namespace `alpine` has three containers, each running a different version of the `alpine` image.\n\n1. Find out which of these images contains the package `libcrypto3` in version `3.3.x`\n2. Using the `bom` tool, create an SPDX document (tag-value format) for **that** image and save it to `/opt/course/9/alpine.spdx` on `ckad9999`\n3. Remove the container that uses that image from the Deployment. Keep the other containers unchanged.\n\n`bom` and `trivy` are installed on `ckad9999`.",
       "concepts": [
         "sbom",
         "bom",
@@ -272,15 +280,22 @@
       "verification": [
         {
           "id": "1",
-          "description": "/home/candidate/alpine.spdx is an SPDX document of alpine:3.20",
+          "description": "/opt/course/9/alpine.spdx is an SPDX tag-value document",
           "verificationScriptFile": "q9_s1_spdx.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "Container alpine-b removed, alpine-a and alpine-c kept",
-          "verificationScriptFile": "q9_s2_deploy.sh",
+          "description": "The SBOM is for the image with libcrypto3 3.3.x",
+          "verificationScriptFile": "q9_s2_image.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Container alpine-b removed, alpine-a and alpine-c kept and running",
+          "verificationScriptFile": "q9_s3_deploy.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -290,7 +305,7 @@
       "id": "10",
       "namespace": "scan",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nSeveral Pods are running in namespace `scan`. Using `trivy` (installed on `ckad9999`), scan the images used by these Pods.\n\nDelete every Pod whose image has at least one vulnerability with severity `HIGH` or `CRITICAL`. Do not delete the other Pods.",
+      "question": "Use: `ssh ckad9999`\n\nSeveral Pods are running in namespace `scan`. Using `trivy` (installed on `ckad9999`), scan the images used by these Pods.\n\nDelete every Pod whose image has at least one vulnerability with severity `HIGH` or `CRITICAL`. Do not delete the other Pods.",
       "concepts": [
         "trivy",
         "image scanning",
@@ -303,14 +318,14 @@
           "description": "Pods with HIGH/CRITICAL images deleted (web-legacy, httpd-old)",
           "verificationScriptFile": "q10_s1_deleted.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 3
         },
         {
           "id": "2",
           "description": "Clean Pods kept (toolbox, infra)",
           "verificationScriptFile": "q10_s2_kept.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
@@ -318,27 +333,34 @@
       "id": "11",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Context: `ssh ckad9999`\n\nAnalyze and edit the files in `/home/candidate/subtle-bee/` on `ckad9999`:\n\n1. `Dockerfile`: fix the **one** prominent security best-practice issue. Use the unprivileged user `nobody` (UID `65534`)\n2. `deployment.yaml`: fix the **one** prominent security issue in the container's `securityContext`\n\nOnly modify existing lines — do not add or remove lines or fields. You do not need to build the image or apply the manifest.",
+      "question": "Use: `ssh ckad9999`\n\nAnalyze and edit the files in `/opt/course/11/subtle-bee/` on `ckad9999`:\n\n1. `Dockerfile`: fix the **one** prominent security best-practice issue. Use the unprivileged user `nobody` (UID `65534`)\n2. `deployment.yaml`: fix the **one** prominent security issue in the container's `securityContext`\n\nOnly modify existing lines: do not add or remove lines or fields. You do not need to build the image or apply the manifest.",
       "concepts": [
         "static analysis",
-        "Dockerfile",
+        "dockerfile",
         "manifest hardening",
         "supply-chain-security"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "Dockerfile runs as nobody, nothing else changed",
+          "description": "Dockerfile runs as nobody",
           "verificationScriptFile": "q11_s1_dockerfile.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "deployment.yaml no longer privileged, other fields kept",
+          "description": "deployment.yaml container is no longer privileged",
           "verificationScriptFile": "q11_s2_manifest.sh",
           "expectedOutput": "0",
           "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Exactly one existing line changed in each file",
+          "verificationScriptFile": "q11_s3_minimal.sh",
+          "expectedOutput": "0",
+          "weightage": 1
         }
       ]
     },
@@ -346,7 +368,7 @@
       "id": "12",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Context: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nEnable audit logging in the `cluster2` API server.\n\n1. Configure kube-apiserver to use the audit policy `/etc/kubernetes/logpolicy/audit-policy.yaml` and to write the log to `/var/log/kubernetes/audit-logs.txt`. Keep at most `2` old log files and retain them for `10` days\n2. Extend the provided policy (keep it in the same file) so that:\n   - `namespaces` requests are logged at `RequestResponse` level\n   - `secrets` and `configmaps` requests are logged at `Metadata` level only (their content must never appear in the log)\n   - every other request is logged at `Metadata` level\n\nThe policy file and log directory must be available inside the kube-apiserver Pod.",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nEnable audit logging in the `cluster2` API server.\n\n1. Configure kube-apiserver to use the audit policy `/etc/kubernetes/logpolicy/audit-policy.yaml` and to write the log to `/var/log/kubernetes/audit-logs.txt`. Keep at most `2` old log files and retain them for `10` days\n2. Extend the provided policy (keep it in the same file) so that:\n   - `namespaces` requests are logged at `RequestResponse` level\n   - `secrets` and `configmaps` requests are logged at `Metadata` level only (their content must never appear in the log)\n   - every other request is logged at `Metadata` level\n\nThe policy file and the log directory must be available inside the kube-apiserver Pod.",
       "concepts": [
         "audit logging",
         "audit policy",
@@ -363,7 +385,7 @@
         },
         {
           "id": "2",
-          "description": "Audit log is written and namespaces are logged at RequestResponse",
+          "description": "Audit log is written on the node and namespaces are logged at RequestResponse",
           "verificationScriptFile": "q12_s2_namespaces.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -388,28 +410,27 @@
       "id": "13",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Context: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nA security audit found that the `cluster2` API server is misconfigured. Reconfigure it so that:\n\n- anonymous authentication is **disabled**\n- authorization mode is `Node,RBAC`\n- the admission plugin `NodeRestriction` is enabled\n\nAlso delete the ClusterRoleBinding that grants permissions to anonymous users.\n\nThe API server must be healthy afterwards and `kubectl` (admin kubeconfig) must keep working.",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nA security audit found that the `cluster2` API server is misconfigured. Reconfigure it so that:\n\n- anonymous authentication is **disabled**\n- the authorization mode is `Node,RBAC`\n- the admission plugin `NodeRestriction` is enabled\n\nAlso delete the ClusterRoleBinding that grants permissions to anonymous users.\n\nThe API server must be healthy afterwards and `kubectl` (admin kubeconfig) must keep working.",
       "concepts": [
         "kube-apiserver",
         "authorization",
         "anonymous auth",
-        "admission",
         "cluster-hardening"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "authorization-mode Node,RBAC and NodeRestriction enabled",
+          "description": "authorization-mode Node,RBAC, NodeRestriction and anonymous-auth=false",
           "verificationScriptFile": "q13_s1_flags.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
-          "description": "Anonymous requests are rejected (401)",
+          "description": "Anonymous requests are rejected (401), admin kubectl works",
           "verificationScriptFile": "q13_s2_anonymous.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 1
         },
         {
           "id": "3",
@@ -424,17 +445,17 @@
       "id": "14",
       "namespace": "confidential",
       "machineHostname": "ckad9988",
-      "question": "Context: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nSecrets of `cluster2` are stored unencrypted in etcd.\n\n1. Create an EncryptionConfiguration at `/etc/kubernetes/enc/encryption.yaml` that encrypts `secrets` with the `aescbc` provider, using a key named `key1` with the base64 value `MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=`. Existing unencrypted data must stay readable\n2. Configure kube-apiserver to use it\n3. Make sure **all existing Secrets in namespace `confidential`** are stored encrypted in etcd\n\n`etcdctl` is installed on `cluster2-control-plane`.",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-control-plane`\n\nSecrets of `cluster2` are stored unencrypted in etcd.\n\n1. Create an EncryptionConfiguration at `/etc/kubernetes/enc/encryption.yaml` that encrypts `secrets` with the `aescbc` provider, using a key named `key1` with the base64 value `MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=`. Existing unencrypted data must stay readable\n2. Configure kube-apiserver to use it\n3. Make sure **all existing Secrets in namespace `confidential`** are stored encrypted in etcd\n\n`etcdctl` is installed on `cluster2-control-plane`.",
       "concepts": [
         "encryption at rest",
-        "EncryptionConfiguration",
+        "encryptionconfiguration",
         "etcd",
         "microservice-vulnerabilities"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "kube-apiserver uses /etc/kubernetes/enc/encryption.yaml with aescbc key1",
+          "description": "kube-apiserver uses /etc/kubernetes/enc/encryption.yaml: aescbc key1 first, identity kept",
           "verificationScriptFile": "q14_s1_config.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -444,7 +465,7 @@
           "description": "All Secrets in confidential are aescbc-encrypted in etcd",
           "verificationScriptFile": "q14_s2_etcd.sh",
           "expectedOutput": "0",
-          "weightage": 3
+          "weightage": 2
         },
         {
           "id": "3",
@@ -459,9 +480,9 @@
       "id": "15",
       "namespace": "kube-system",
       "machineHostname": "ckad9988",
-      "question": "Context: `ssh ckad9988`\n\nA CIS Benchmark run (kube-bench) on `cluster2` reported these FAIL results. Fix all of them:\n\nWorker node `cluster2-worker` (kubelet, config file `/var/lib/kubelet/config.yaml`):\n\n- `4.2.1` Ensure that the `--anonymous-auth` argument is set to false\n- `4.2.2` Ensure that the `--authorization-mode` argument is not set to `AlwaysAllow` (use `Webhook`)\n- `4.2.4` Ensure that the `--read-only-port` argument is set to `0`\n\nControl plane node `cluster2-control-plane` (etcd):\n\n- `2.2` Ensure that the `--client-cert-auth` argument is set to true",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-worker` and `ssh cluster2-control-plane`\n\nA CIS Benchmark run (kube-bench) on `cluster2` reported these FAIL results. Fix all of them:\n\nWorker node `cluster2-worker` (kubelet, config file `/var/lib/kubelet/config.yaml`):\n\n- `4.2.1` Ensure that the `--anonymous-auth` argument is set to false\n- `4.2.2` Ensure that the `--authorization-mode` argument is not set to `AlwaysAllow` (use `Webhook`)\n- `4.2.4` Ensure that the `--read-only-port` argument is set to `0`\n\nControl plane node `cluster2-control-plane` (etcd):\n\n- `2.2` Ensure that the `--client-cert-auth` argument is set to true",
       "concepts": [
-        "CIS benchmark",
+        "cis benchmark",
         "kube-bench",
         "kubelet",
         "etcd",
@@ -484,10 +505,10 @@
         },
         {
           "id": "3",
-          "description": "etcd --client-cert-auth=true and healthy",
+          "description": "etcd --client-cert-auth=true, healthy and rejecting clients without a certificate",
           "verificationScriptFile": "q15_s3_etcd.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
@@ -495,7 +516,7 @@
       "id": "16",
       "namespace": "apps",
       "machineHostname": "ckad9988",
-      "question": "Context: `ssh ckad9988`\n\nFalco is installed on node `cluster2-worker` and runs as the systemd service `falco-modern-bpf` (`ssh cluster2-worker`, logs via `journalctl`).\n\nOne of the Pods in namespace `apps` is reading sensitive files such as `/etc/shadow`. Use Falco to identify the misbehaving Pod and scale its Deployment down to `0` replicas.\n\nDo not modify the other Deployments.",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-worker`\n\nFalco is installed on node `cluster2-worker` and runs as the systemd service `falco-modern-bpf` (logs via `journalctl`).\n\nOne of the Pods in namespace `apps` is reading sensitive files such as `/etc/shadow`. Use Falco to identify the misbehaving Pod and scale its Deployment down to `0` replicas.\n\nDo not modify the other Deployments and leave Falco running.",
       "concepts": [
         "falco",
         "runtime security",
@@ -505,49 +526,50 @@
       "verification": [
         {
           "id": "1",
-          "description": "Deployment cache-warmer scaled to 0",
+          "description": "Deployment cache-warmer scaled to 0, no Pods left",
           "verificationScriptFile": "q16_s1_culprit.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Other Deployments untouched and running",
+          "verificationScriptFile": "q16_s2_others.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
-          "id": "2",
-          "description": "Other Deployments untouched",
-          "verificationScriptFile": "q16_s2_others.sh",
+          "id": "3",
+          "description": "Falco still runs and recorded the culprit with its Pod fields",
+          "verificationScriptFile": "q16_s3_falco.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 2
         }
       ]
     },
     {
       "id": "17",
       "namespace": "default",
-      "machineHostname": "ckad9977",
-      "question": "Context: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nAn image scanner backend (`image-bouncer`) is running at `https://image-bouncer-webhook.local:1323/image_policy`. Connect it to the API server of `cluster3` with the `ImagePolicyWebhook` admission plugin. The incomplete configuration is in `/etc/kubernetes/epconfig/` on `cluster3-control-plane`.\n\n1. Configure the admission plugin to **deny** images if the backend is unreachable (implicit deny)\n2. Point the webhook kubeconfig to the backend URL above\n3. Enable the `ImagePolicyWebhook` admission plugin in kube-apiserver using `/etc/kubernetes/epconfig/admission_configuration.yaml`\n\nTest: `kubectl apply -f /home/candidate/vulnerable-manifest.yaml` (on `ckad9977`) must be **rejected** by the backend, while Pods using images with an explicit tag are still allowed.",
+      "machineHostname": "ckad9988",
+      "question": "Use: `ssh ckad9988`, then `ssh cluster2-worker`\n\nOn node `cluster2-worker` the user `deploy` may run **any** command as root without a password, and the account `olduser` of a former colleague is still active.\n\n1. Restrict the user `deploy`: it may only run `systemctl restart kubelet` as root, without a password, and nothing else\n2. Lock the account `olduser`: lock its password and give it the login shell `/usr/sbin/nologin`. Do not delete the user\n\nDo not break `/etc/sudoers` or any file in `/etc/sudoers.d`.",
       "concepts": [
-        "ImagePolicyWebhook",
-        "admission control",
-        "supply-chain-security"
+        "sudoers",
+        "user hardening",
+        "least privilege",
+        "system-hardening"
       ],
       "verification": [
         {
           "id": "1",
-          "description": "Implicit deny and backend URL configured",
-          "verificationScriptFile": "q17_s1_config.sh",
+          "description": "deploy may run only systemctl restart kubelet via sudo, sudoers valid",
+          "verificationScriptFile": "q17_s1_sudoers.sh",
           "expectedOutput": "0",
-          "weightage": 1
+          "weightage": 3
         },
         {
           "id": "2",
-          "description": "kube-apiserver enables ImagePolicyWebhook with the admission config",
-          "verificationScriptFile": "q17_s2_apiserver.sh",
-          "expectedOutput": "0",
-          "weightage": 2
-        },
-        {
-          "id": "3",
-          "description": "nginx:latest is rejected, tagged images are allowed",
-          "verificationScriptFile": "q17_s3_behaviour.sh",
+          "description": "olduser exists, password locked, shell nologin",
+          "verificationScriptFile": "q17_s2_olduser.sh",
           "expectedOutput": "0",
           "weightage": 2
         }
@@ -557,7 +579,76 @@
       "id": "18",
       "namespace": "default",
       "machineHostname": "ckad9977",
-      "question": "Context: `ssh ckad9977`\n\nThe worker node `cluster3-worker` runs an outdated kubelet (`v1.35.0`). Upgrade `kubeadm` and `kubelet` on `cluster3-worker` to **exactly the version of the control plane** (`v1.35.8`).\n\n- Drain the node before the upgrade (ignore DaemonSets) and make it schedulable again afterwards\n- The Kubernetes apt repository is already configured on the node; the packages are on hold\n- Do **not** upgrade the control plane\n\nUse `ssh cluster3-worker` (alias `ssh node01`) to access the node.",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-control-plane`\n\nAn image scanner backend (`image-bouncer`) is running at `https://image-bouncer-webhook.local:1323/image_policy`. Connect it to the API server of `cluster3` with the `ImagePolicyWebhook` admission plugin. The incomplete configuration is in `/etc/kubernetes/epconfig/` on `cluster3-control-plane`.\n\n1. Configure the admission plugin to **deny** images if the backend is unreachable (implicit deny)\n2. Point the webhook kubeconfig to the backend URL above\n3. Enable the `ImagePolicyWebhook` admission plugin in kube-apiserver using `/etc/kubernetes/epconfig/admission_configuration.yaml`\n\nTest: `kubectl apply -f /opt/course/18/vulnerable-manifest.yaml` (on `ckad9977`) must be **rejected** by the backend, while Pods using images with an explicit tag are still allowed.",
+      "concepts": [
+        "imagepolicywebhook",
+        "admission control",
+        "supply-chain-security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Implicit deny and backend URL configured",
+          "verificationScriptFile": "q18_s1_config.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "kube-apiserver enables ImagePolicyWebhook with the admission config",
+          "verificationScriptFile": "q18_s2_apiserver.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "nginx:latest is rejected, tagged images are allowed",
+          "verificationScriptFile": "q18_s3_behaviour.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "namespace": "batch-jobs",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nA container of one of the Deployments in namespace `batch-jobs` is listening on TCP port `6666` on node `cluster3-worker`. The Pod specs do not show it.\n\n1. Find the Pod and write its namespace and name to `/opt/course/19/listener.txt` on `ckad9977` in the form `<namespace>/<pod>`\n2. Scale the Deployment that owns this Pod down to `0` replicas\n\nDo not modify the other Deployments.",
+      "concepts": [
+        "ss",
+        "crictl",
+        "runtime security",
+        "monitoring-logging-runtime"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "/opt/course/19/listener.txt names the Pod that listened on 6666",
+          "verificationScriptFile": "q19_s1_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "report-gen scaled to 0 and nothing listens on 6666 any more",
+          "verificationScriptFile": "q19_s2_scaled.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Other Deployments untouched and running",
+          "verificationScriptFile": "q19_s3_others.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "namespace": "default",
+      "machineHostname": "ckad9977",
+      "question": "Use: `ssh ckad9977`, then `ssh cluster3-worker`\n\nThe worker node `cluster3-worker` runs an outdated kubelet (`v1.36.7`). Upgrade `kubeadm` and `kubelet` on `cluster3-worker` to **exactly** `v1.37.0` (the version of the control plane).\n\n- Drain the node before the upgrade (ignore DaemonSets) and make it schedulable again afterwards\n- The Kubernetes apt repository on the node is configured for `v1.36`, and the packages are on hold\n- Do **not** upgrade the control plane",
       "concepts": [
         "kubeadm upgrade",
         "kubelet",
@@ -567,15 +658,15 @@
       "verification": [
         {
           "id": "1",
-          "description": "cluster3-worker kubelet is v1.35.8",
-          "verificationScriptFile": "q18_s1_kubelet.sh",
+          "description": "cluster3-worker kubelet and kubeadm are exactly v1.37.0",
+          "verificationScriptFile": "q20_s1_version.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "2",
           "description": "Node is Ready and schedulable, control plane untouched",
-          "verificationScriptFile": "q18_s2_schedulable.sh",
+          "verificationScriptFile": "q20_s2_schedulable.sh",
           "expectedOutput": "0",
           "weightage": 1
         }

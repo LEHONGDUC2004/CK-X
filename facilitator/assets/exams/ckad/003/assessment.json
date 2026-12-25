@@ -79,7 +79,7 @@
       "id": "3",
       "namespace": "orders",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nIn namespace `orders`, Deployment `api` crashes on start because it cannot reach its database.\n\n1. Create a Service named `db` that exposes Deployment `db` on port `5432`.\n2. Add an initContainer named `wait-for-db` with image `busybox:1.36` to Deployment `api` that runs `until nslookup db.orders.svc.cluster.local; do sleep 2; done`, so that `api` only starts once `db` can be resolved.\n3. Make sure the new `api` Pod runs without restarts.",
+      "question": "Use: `ssh ckad9988`\n\nIn namespace `orders`, Deployment `api` crashes on start because it cannot reach its database at `db:5432`.\n\n1. Make Deployment `db` reachable inside the cluster under this name and port.\n2. Container `api` must only start once the name `db.orders.svc.cluster.local` resolves. Add an initContainer named `wait-for-db` (image `busybox:1.36`) to Deployment `api` that waits for it.\n3. Make sure the new `api` Pod runs without restarts.",
       "concepts": [
         "init-containers",
         "services",
@@ -146,7 +146,7 @@
       "id": "5",
       "namespace": "shopfront",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nDeployment `catalog` in namespace `shopfront` needs two changes, but they must reach the Pods together in **one** new revision:\n\n- image `nginx:1.26-alpine`\n- container requests `cpu: 50m` and `memory: 32Mi`\n\nPause the rollout of the Deployment, make both changes, then resume it. Make sure the rollout completes.",
+      "question": "Use: `ssh ckad9988`\n\nDeployment `catalog` in namespace `shopfront` needs two changes, and they must reach the Pods together, in **one** new revision:\n\n- image `nginx:1.26-alpine`\n- container requests `cpu: 50m` and `memory: 32Mi`\n\nMake both changes and make sure that all Pods run the new version.",
       "concepts": [
         "deployments",
         "rollout",
@@ -214,7 +214,7 @@
       "id": "7",
       "namespace": "reports-db",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nThe latest update of Deployment `reports` in namespace `reports-db` never completes: the new Pod cannot start while the old one still holds the lock on the shared volume.\n\nChange the Deployment's update strategy so that old Pods are stopped before new ones are created, and make sure the update (environment variable `VERSION=2`) completes.",
+      "question": "Use: `ssh ckad9977`\n\nThe latest update of Deployment `reports` in namespace `reports-db` never completes: the new Pod cannot start while the old one still holds the lock on the shared volume.\n\nChange the Deployment, so that all old Pods are terminated before any new one is created, and make sure the update (environment variable `VERSION=2`) completes.",
       "concepts": [
         "deployments",
         "strategy",
@@ -427,7 +427,7 @@
         },
         {
           "id": "3",
-          "description": "The four RBAC objects exist with the requested names",
+          "description": "The four RBAC objects grant exactly what was asked",
           "verificationScriptFile": "q13_s3_objects.sh",
           "expectedOutput": "0",
           "weightage": 1
@@ -438,7 +438,7 @@
       "id": "14",
       "namespace": "hardened",
       "machineHostname": "ckad9977",
-      "question": "Use: `ssh ckad9977`\n\nHarden Deployment `heartbeat` in namespace `hardened`. Its container `heartbeat` must:\n\n1. use a read-only root filesystem\n2. run as user ID `1000` with `runAsNonRoot: true`\n3. use the seccomp profile `RuntimeDefault`\n\nThe application writes to `/tmp` and must keep working: give it a writable `emptyDir` volume at `/tmp`. Make sure the new Pod is running.",
+      "question": "Use: `ssh ckad9977`\n\nHarden Deployment `heartbeat` in namespace `hardened`. Its container `heartbeat` must:\n\n1. use a read-only root filesystem\n2. run as user ID `1000`, and Kubernetes must refuse to start it as root\n3. use the default seccomp profile of the container runtime\n\nThe application writes to `/tmp` and must keep working. What it writes there may be lost together with the Pod. Make sure the new Pod is running.",
       "concepts": [
         "security-context",
         "seccomp",
@@ -472,7 +472,7 @@
       "id": "15",
       "namespace": "vault-demo",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nDeployment `vault-client` in namespace `vault-demo` must authenticate to Vault with a dedicated token.\n\n1. Make the Deployment use ServiceAccount `vault-client`.\n2. Mount a `projected` volume at `/var/run/vault` that contains a ServiceAccount token at path `token` with audience `vault` and an expiration of `3600` seconds.\n3. Make sure the new Pod is running.",
+      "question": "Use: `ssh ckad9999`\n\nDeployment `vault-client` in namespace `vault-demo` must authenticate to Vault with a dedicated token.\n\n1. Make the Deployment use ServiceAccount `vault-client`.\n2. Give the container a token of this ServiceAccount in the file `/var/run/vault/token`. It must be issued for the audience `vault`, be valid for `3600` seconds, and be renewed by the kubelet.\n3. Make sure the new Pod is running.",
       "concepts": [
         "serviceaccounts",
         "projected-volumes",
@@ -481,7 +481,7 @@
       "verification": [
         {
           "id": "1",
-          "description": "Projected token (audience vault, 3600s) at /var/run/vault",
+          "description": "Projected token (audience vault, 3600s) at /var/run/vault/token",
           "verificationScriptFile": "q15_s1_projected_token.sh",
           "expectedOutput": "0",
           "weightage": 2
@@ -587,7 +587,7 @@
       "id": "18",
       "namespace": "chat",
       "machineHostname": "ckad9999",
-      "question": "Use: `ssh ckad9999`\n\nExpose Deployment `chat` in namespace `chat`:\n\n1. Create a ClusterIP Service named `chat` on port `80` that always sends the requests of one client to the same Pod (session affinity by client IP).\n2. Create a NodePort Service named `chat-np` on port `80` with node port `30180`.",
+      "question": "Use: `ssh ckad9999`\n\nExpose Deployment `chat` in namespace `chat`:\n\n1. Create a ClusterIP Service named `chat` on port `80` that always sends the requests of one client to the same Pod.\n2. Create a NodePort Service named `chat-np` on port `80` with node port `30180`.",
       "concepts": [
         "services",
         "session-affinity",
@@ -621,7 +621,7 @@
       "id": "19",
       "namespace": "multi",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `nginx`:\n\n1. host `api.local`: every path (path `/`, type `Prefix`) goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` (type `Exact`) goes to Service `admin`; every other path on `admin.local` goes to Service `fallback`\n3. requests for any other host go to Service `fallback`",
+      "question": "Use: `ssh ckad9988`\n\nNamespace `multi` runs the Services `api`, `admin` and `fallback` (all port `80`).\n\nCreate an Ingress named `multi` in namespace `multi` with IngressClass `nginx`:\n\n1. host `api.local`: every path goes to Service `api`\n2. host `admin.local`: only the exact path `/dashboard` goes to Service `admin`; every other path on `admin.local` goes to Service `fallback`\n3. requests for any other host go to Service `fallback`",
       "concepts": [
         "ingress",
         "default-backend",

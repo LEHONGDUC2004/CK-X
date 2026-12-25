@@ -177,7 +177,7 @@
       "id": "7",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a custom bridge network named `app-network` with subnet `172.18.0.0/16`. Then run two containers:\n\n- Container `app1` using `alpine` image with network `app-network` and command to keep it running\n- Container `app2` using `alpine` image with network `app-network` and command to ping `app1` 3 times",
+      "question": "Create a custom bridge network named `app-network` with subnet `10.20.0.0/16`. Then run two containers:\n\n- Container `app1` using `alpine` image with network `app-network` and command to keep it running\n- Container `app2` using `alpine` image with network `app-network` and command to ping `app1` 3 times",
       "concepts": ["docker", "networking", "dns"],
       "verification": [
         {
@@ -350,8 +350,8 @@
       "id": "13",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "A container named `broken-container` is running but not working correctly. Use Docker troubleshooting techniques to:\n\n- Check the container logs\n- Exec into the container to inspect files\n- Fix the issue (it's a missing file at `/app/config.json`)\n- Save your findings in `/tmp/exam/q13/diagnosis.txt`",
-      "concepts": ["docker", "troubleshooting", "logs", "exec"],
+      "question": "A container named `broken-container` has stopped because of an error. Use Docker troubleshooting techniques to:\n\n- Check the container logs\n- Fix the issue (it's a missing file at `/app/config.json`) and get the container running again\n- Save your findings in `/tmp/exam/q13/diagnosis.txt`",
+      "concepts": ["docker", "troubleshooting", "logs"],
       "verification": [
         {
           "id": "1",
@@ -426,19 +426,19 @@
       "id": "16",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Configure and use Docker Content Trust (DCT) to sign and verify images:\n\n- Enable Docker Content Trust\n- Pull a signed image (docker.io/library/alpine:latest)\n- Configure a passphrase for signing\n- Build, sign and push a custom image to a local registry\n\nDocument your commands in `/tmp/exam/q16/dct-commands.sh`.",
-      "concepts": ["docker", "security", "content trust", "signing"],
+      "question": "A local image registry runs on `localhost:5000`. Publish an image and use it by its immutable digest:\n\n- Build the image in `/tmp/exam/q16/secure-app` and push it as `localhost:5000/secure-app:v1`\n- Write the digest reference of the pushed image (`localhost:5000/secure-app@sha256:...`) to `/tmp/exam/q16/digest.txt`\n- Pull the image by that digest and run a container named `digest-app` from the digest reference, not from the tag",
+      "concepts": ["docker", "security", "registry", "digest"],
       "verification": [
         {
           "id": "1",
-          "description": "Docker Content Trust is enabled",
+          "description": "The image is in the local registry",
           "verificationScriptFile": "q16_s1_validate_dct_enabled.sh",
           "expectedOutput": "0",
           "weightage": 3
         },
         {
           "id": "2",
-          "description": "Command file exists with correct commands",
+          "description": "The digest is recorded and digest-app runs from it",
           "verificationScriptFile": "q16_s2_validate_commands.sh",
           "expectedOutput": "0",
           "weightage": 5

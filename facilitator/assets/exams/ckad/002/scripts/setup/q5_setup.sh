@@ -10,6 +10,9 @@ metadata:
   namespace: api
 spec:
   replicas: 3
+  # not the default 25%/25%, which would already satisfy the task
+  strategy:
+    rollingUpdate: {maxSurge: 50%, maxUnavailable: 50%}
   selector:
     matchLabels: {app: api}
   template:

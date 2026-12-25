@@ -12,32 +12,9 @@ fi
 # Get health check parameters
 health_check=$(docker inspect --format='{{json .Config.Healthcheck}}' healthy-app)
 
-# Check for required parameters
-if [[ $health_check == *"30000000000"* ]]; then  # 30s in nanoseconds
-  echo "✅ Health check interval is set to 30s"
-else
-  echo "❌ Health check interval is not set to 30s"
-  exit 1
-fi
-
-if [[ $health_check == *"10000000000"* ]]; then  # 10s in nanoseconds
-  echo "✅ Health check timeout is set to 10s"
-else
-  echo "❌ Health check timeout is not set to 10s"
-  exit 1
-fi
-
-if [[ $health_check == *"5000000000"* ]]; then  # 5s in nanoseconds
-  echo "✅ Health check start period is set to 5s"
-else
-  echo "❌ Health check start period is not set to 5s"
-  exit 1
-fi
-
-if [[ $health_check == *"\"Retries\":3"* ]]; then
-  echo "✅ Health check retries is set to 3"
-else
-  echo "❌ Health check retries is not set to 3"
+# Each parameter on its own field (durations are in nanoseconds)
+if ! jq -e '.Interval == 30000000000 and .Timeout == 10000000000 and .StartPeriod == 5000000000 and .Retries == 3' <<< "${health_check:-null}" > /dev/null; then
+  echo "❌ Expected interval 30s, timeout 10s, start period 5s, retries 3; found: $health_check"
   exit 1
 fi
 

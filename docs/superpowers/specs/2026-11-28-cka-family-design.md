@@ -122,3 +122,18 @@ Ngày: 2026-11-28 · Theo `2026-11-27-six-labs-per-exam-design.md`. Sen dặn l�
 | 18 | ckad9977 | 4 | CA expiry dates |
 | 19 | ckad9977 | 8 | kubelet with three faults. Lỗi: containerd is stopped and disabled; the kubelet drop-in starts `/usr/local/bin/kubelet`, which does not exist; `cgroupDriver: cgroupfs` while the node uses systemd. |
 | 20 | ckad9977 | 8 | API server restarted again and again. Lỗi: `--etcd-cafile` points at a file that does not exist; `--authorization-mode=Node,RBACX`; the liveness probe checks port 6444, so the kubelet kills a running API server. |
+
+## Cập nhật 23/12/2026 (rà theo curriculum chính thức v1.37)
+
+Các bảng trên là thiết kế ban đầu. Những câu đã đổi:
+
+| Câu | Trước | Bây giờ | Lý do |
+|---|---|---|---|
+| cka-001 Q10 | etcd snapshot | Nâng cấp worker 1.36.7 → 1.37.0 bằng kubeadm | curriculum có vòng đời cluster, không còn etcd backup |
+| cka-004 Q17 | sysctl | cài gói `.deb` + bật service + sysctl | giống câu cri-dockerd của đề thật |
+| cka-004 | 80 điểm, Troubleshooting 19% | 100 điểm, đúng tỷ trọng 30/25/20/15/10 | |
+| cka-005 Q15 | etcd snapshot + member list | Helm: đưa release hỏng về bản chạy được rồi đổi một giá trị | thiếu Helm |
+| cka-006 Q10, Q11 | cluster2 | cluster1 | Q14 làm hỏng controller-manager của cluster2 |
+| cka-006 Q15 | etcd status + defrag | Kustomize: cài operator vào namespace khác, tạo CR | thiếu Kustomize và operator |
+
+Hạ worker xuống bản cũ rồi cho thí sinh nâng cấp chạy được trên kind (gói từ pkgs.k8s.io), nên ghi chú "không có kubeadm upgrade" ở phần Khuôn chung không còn đúng với worker. Nâng cấp control plane vẫn chưa có.

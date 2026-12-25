@@ -1,16 +1,9 @@
 #!/bin/bash
-export KUBECONFIG="${KUBECONFIG:-/home/candidate/.kube/kubeconfig}"
-retry(){ for i in 1 2 3 4 5; do "$@" && return 0; sleep 5; done; return 1; }
-wait_api(){ for i in $(seq 1 80); do kubectl get --raw /readyz >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
-kubectl apply -f - <<'EOF'
-apiVersion: v1
-kind: Namespace
-metadata: {name: prod, labels: {env: prod}}
----
-apiVersion: v1
-kind: Namespace
-metadata: {name: public, labels: {env: public}}
----
+# Q1: prod/public namespaces with web + client Pods, no NetworkPolicy
+kubectl delete namespace prod public --ignore-not-found --wait=true >/dev/null 2>&1
+kubectl create namespace prod >/dev/null && kubectl label namespace prod env=prod >/dev/null
+kubectl create namespace public >/dev/null && kubectl label namespace public env=public >/dev/null
+kubectl apply -f - >/dev/null <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: web, namespace: prod}
@@ -20,7 +13,8 @@ spec:
   template:
     metadata: {labels: {app: web}}
     spec:
-      containers: [{name: nginx, image: nginx:1.27-alpine, ports: [{containerPort: 80}]}]
+      terminationGracePeriodSeconds: 2
+      containers: [{name: nginx, image: "nginx:1.27-alpine", ports: [{containerPort: 80}]}]
 ---
 apiVersion: v1
 kind: Service
@@ -38,7 +32,8 @@ spec:
   template:
     metadata: {labels: {app: client}}
     spec:
-      containers: [{name: c, image: busybox:1.37, command: ["sleep", "infinity"]}]
+      terminationGracePeriodSeconds: 2
+      containers: [{name: c, image: "busybox:1.37", command: ["sleep", "infinity"]}]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -49,7 +44,8 @@ spec:
   template:
     metadata: {labels: {app: public-web}}
     spec:
-      containers: [{name: nginx, image: nginx:1.27-alpine, ports: [{containerPort: 80}]}]
+      terminationGracePeriodSeconds: 2
+      containers: [{name: nginx, image: "nginx:1.27-alpine", ports: [{containerPort: 80}]}]
 ---
 apiVersion: v1
 kind: Service
@@ -67,6 +63,10 @@ spec:
   template:
     metadata: {labels: {app: client}}
     spec:
-      containers: [{name: c, image: busybox:1.37, command: ["sleep", "infinity"]}]
-EOF
+      terminationGracePeriodSeconds: 2
+      containers: [{name: c, image: "busybox:1.37", command: ["sleep", "infinity"]}]
+YAML
+for d in prod/web prod/client public/public-web public/client; do
+  kubectl -n "${d%/*}" rollout status deploy/"${d#*/}" --timeout=120s >/dev/null 2>&1
+done
 exit 0

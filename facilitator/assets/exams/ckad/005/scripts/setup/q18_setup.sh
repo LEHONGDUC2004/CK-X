@@ -31,6 +31,17 @@ spec:
       volumes: [{name: conf, configMap: {name: api-conf}}]
 ---
 apiVersion: v1
+kind: Pod
+metadata: {name: other, namespace: core, labels: {app: other}}
+spec:
+  containers:
+  - name: other
+    image: nginx:1.25-alpine
+    ports: [{containerPort: 8080}]
+    volumeMounts: [{name: conf, mountPath: /etc/nginx/conf.d}]
+  volumes: [{name: conf, configMap: {name: api-conf}}]
+---
+apiVersion: v1
 kind: Service
 metadata: {name: api, namespace: core}
 spec:
@@ -70,4 +81,5 @@ spec:
     ports: [{protocol: TCP, port: 8080}]
 YAML
 kubectl -n edge wait --for=condition=Ready pod/client --timeout=90s >/dev/null 2>&1
+kubectl -n core wait --for=condition=Ready pod/other --timeout=90s >/dev/null 2>&1
 exit 0
