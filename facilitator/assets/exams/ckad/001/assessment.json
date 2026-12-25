@@ -467,11 +467,12 @@
       "id": "14",
       "namespace": "team",
       "machineHostname": "ckad9988",
-      "question": "Use: `ssh ckad9988`\n\nPrepare namespace `team` for a new team.\n\n1. Create a LimitRange named `defaults` so that every container that does not declare resources gets requests `cpu: 100m`, `memory: 64Mi` and limits `cpu: 200m`, `memory: 128Mi`.\n2. Create a ResourceQuota named `team-quota` that allows at most `5` Pods, `1` CPU of requests and `1Gi` of memory limits in total.\n3. Create a Pod named `probe` with image `nginx:1.25-alpine` **without** any resources, and make sure it runs with the default values.",
+      "question": "Use: `ssh ckad9988`\n\nPrepare namespace `team` for a new team. The Pod `old-cron` already runs there; leave it as it is.\n\n1. Create a LimitRange named `defaults` so that every container that does not declare resources gets requests `cpu: 100m`, `memory: 64Mi` and limits `cpu: 200m`, `memory: 128Mi`.\n2. Create a ResourceQuota named `team-quota` that allows at most `5` Pods, `1` CPU of requests and `1Gi` of memory limits in total.\n3. Create a Pod named `probe` with image `nginx:1.25-alpine` **without** any resources, and make sure it runs with the default values.\n4. Create a Pod named `steady` with image `nginx:1.25-alpine` whose Quality of Service (QoS) class is `Guaranteed`.\n5. Write the name and QoS class of every Pod in namespace `team` to `/opt/course/14/qos.txt` in this format:\n\n```\nNAME       QOS\npod-1      qos_class\npod-2      qos_class\n```",
       "concepts": [
         "limit-ranges",
         "resource-quotas",
-        "resources"
+        "resources",
+        "qos"
       ],
       "verification": [
         {
@@ -479,7 +480,7 @@
           "description": "LimitRange defaults sets the requested defaults",
           "verificationScriptFile": "q14_s1_limitrange.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 1
         },
         {
           "id": "2",
@@ -493,7 +494,21 @@
           "description": "Pod probe runs with the default resources",
           "verificationScriptFile": "q14_s3_pod_defaults.sh",
           "expectedOutput": "0",
-          "weightage": 2
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "Pod steady runs with QoS class Guaranteed",
+          "verificationScriptFile": "q14_s4_guaranteed.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "5",
+          "description": "/opt/course/14/qos.txt lists every Pod of namespace team with its QoS class",
+          "verificationScriptFile": "q14_s5_qos_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
         }
       ]
     },

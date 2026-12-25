@@ -330,7 +330,7 @@ kubectl -n ci get secret builder-token -o jsonpath='{.data.token}' | base64 -d >
 
 ---
 
-## Question 14: LimitRange defaults and quota (5%)
+## Question 14: LimitRange defaults, quota and QoS (5%)
 
 > Server: `ssh ckad9988`
 
@@ -360,7 +360,35 @@ kubectl -n team run probe --image=nginx:1.25-alpine
 kubectl -n team get pod probe -o jsonpath='{.spec.containers[0].resources}'
 ```
 
-**Common trap:** creating the Pod before the LimitRange. Defaults are applied only at admission time.
+`steady` is `Guaranteed` only when **every** container sets requests equal to limits for **both** CPU and memory. Setting only limits is enough, because requests then default to the limits:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata: {name: steady, namespace: team}
+spec:
+  containers:
+  - name: steady
+    image: nginx:1.25-alpine
+    resources:
+      limits: {cpu: 200m, memory: 128Mi}
+```
+
+```bash
+kubectl apply -f steady.yaml
+kubectl -n team get pod -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass > /opt/course/14/qos.txt
+cat /opt/course/14/qos.txt
+# NAME       QOS
+# old-cron   BestEffort
+# probe      Burstable
+# steady     Guaranteed
+```
+
+**Common traps:**
+- creating the Pod before the LimitRange. Defaults are applied only at admission time, so `old-cron` stays `BestEffort`.
+- `probe` declares no resources but is **not** `BestEffort`: the LimitRange gave it requests lower than its limits, so it is `Burstable`.
+- setting only CPU for `steady`: the LimitRange then adds memory 64Mi/128Mi and the Pod becomes `Burstable`.
+- writing the file before `steady` exists.
 
 ---
 
