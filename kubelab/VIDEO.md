@@ -1,5 +1,15 @@
 # Xem lý thuyết khi làm lab
 
+## Google Drive trực tuyến
+
+Mở **Video → Google Drive** trong K3s hoặc kubeadm. Bạn chỉ cần trình duyệt và quyền xem video. Khi gặp lỗi trình phát nhúng, bấm **Mở trên Drive** để kiểm tra quyền bằng tài khoản Google của bạn. Không nhập mật khẩu Google vào KubeLab.
+
+Dùng **Đánh dấu đã học** để lưu tiến độ. Khung Drive không báo vị trí phát về KubeLab. Hãy tua thủ công tới thời điểm ghi ở mục thực hành. Ghi chú và trạng thái hoàn thành lưu theo mã bài trong trình duyệt.
+
+Danh mục dùng `kubelab/cka-drive.json`. Để thay danh mục riêng, sao chép tệp vào `kubelab/.state/cka-drive.json`, thay các trường `driveId` bằng mã video của bạn và tải lại trang. Chỉ dùng ID nằm giữa `/file/d/` và `/view`. Không cần thêm token hoặc mật khẩu. Giữ mã chương và bài khớp với các mốc trong `public/notes.js`.
+
+## Trình phát trên máy
+
 Trong K3s hoặc kubeadm, bấm **Video** để mở thư viện và xem tiếp bài gần nhất. Bấm mốc trên thẻ lý thuyết hoặc trong **6 tuần** để đi thẳng tới đoạn tương ứng. Tìm bài theo mã, tên hoặc chương ở cột trái. Khi phát hết bài, KubeLab tự đánh dấu đã học. Bạn cũng có thể tự đánh dấu hoặc bỏ dấu.
 
 Ghi chú ở cột phải tự lưu theo từng video trong trình duyệt. Bấm dấu cộng để chèn mốc thời gian, rồi bấm mốc bên dưới ghi chú để xem lại đoạn đó. Trong **Thực hành liên quan**, bấm mốc để tua hoặc **Mở lab** để chuyển sang terminal. **Trở về lab** đưa bạn về bài đang làm.

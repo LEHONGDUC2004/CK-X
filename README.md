@@ -4,7 +4,7 @@
 
 **6 tuần lý thuyết · 146 lab KubeLab · 6 đề CK-X · 108 câu thi thử**
 
-Học theo lộ trình tiếng Việt, xem video từ thư viện cá nhân, thực hành trên cụm Kubernetes và xem lại từng điểm đã mất khi thi thử.
+Học theo lộ trình tiếng Việt, xem video qua Google Drive hoặc từ thư viện cá nhân, thực hành trên cụm Kubernetes và xem lại từng điểm đã mất khi thi thử.
 
 [**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Video**](#video) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
@@ -44,21 +44,24 @@ Mở [danh mục lab](http://127.0.0.1:30080/labs.html) trong cùng trình duy�
 <a id="video"></a>
 ## Học bằng video trong KubeLab
 
-Mở một bài **K3s** hoặc **kubeadm**, rồi chọn **Video** trên thanh menu để xem tiếp bài gần nhất. Để học đúng phần lý thuyết của lab đang làm, bấm mốc thời gian trên thẻ lý thuyết. Cả 21 lab K3s và 13 lab kubeadm đều có mốc video.
+### Xem trực tuyến mà không cần cài Google Drive
 
-| Khu vực | Bạn có thể làm gì? |
-| --- | --- |
-| Danh sách chương | Tìm bài theo tên hoặc mã, xem tiến độ và đánh dấu bài đã học. Khi video phát hết, KubeLab tự đánh dấu hoàn thành. |
-| Trình phát | Chuyển bài, đổi tốc độ từ 0,75× đến 2× và chọn phụ đề Việt hoặc Anh nếu có. |
-| Ghi chú và thực hành | Chèn mốc thời gian vào ghi chú, bấm mốc để xem lại hoặc chọn **Mở lab** để chuyển sang terminal. |
+1. Sau khi khởi động KubeLab, mở một bài **K3s** hoặc **kubeadm** và chọn **Video** trên thanh menu.
+2. Chọn **Google Drive**. Máy chưa có thư mục video sẽ tự chuyển sang nguồn này. Tìm theo tên bài hoặc mã như `02.09`, rồi bấm phát trong khung video.
+3. Nếu khung phát yêu cầu đăng nhập hoặc bị trình duyệt chặn, chọn **Mở trên Drive** và đăng nhập bằng tài khoản được cấp quyền. Liên kết công khai trên GitHub không cấp thêm quyền xem.
+4. Ghi chú ở cột phải, bấm **Đánh dấu đã học** khi xem xong và chọn **Mở lab** để thực hành nếu bài có liên kết.
 
-**Kết nối thư viện cá nhân** *(tùy chọn)*
+Kho mã nguồn chứa [danh mục 201 liên kết video](kubelab/cka-drive.json) thuộc 17 chương có MP4. Chương 16 Lightning Labs gồm tài liệu HTML. Tệp video và phụ đề nằm ngoài GitHub. Việc phát trực tuyến phụ thuộc vào quyền, hạn mức và tình trạng tệp trên Google Drive.
 
-1. Chuẩn bị thư mục khóa học có các thư mục chương. Ví dụ, tệp video nằm tại `D:\Courses\CKA\07. Security\16. KubeConfig.mp4`. Đặt phụ đề `16. KubeConfig_vi.srt` và `16. KubeConfig_en.srt` cạnh video nếu có.
-2. Tạo `kubelab/.state/video-root.txt` và ghi đường dẫn thư mục gốc trên một dòng, ví dụ `D:\Courses\CKA`. Nếu dùng Google Drive, mở Drive trên máy trước khi vào học.
-3. Khởi động lại KubeLab. Mở **Video** và tìm `07.16` để kiểm tra ví dụ trên. Nếu thư viện dùng cách đánh số khác, xem [hướng dẫn sửa mốc video](kubelab/VIDEO.md).
+| Tính năng | Google Drive | Trên máy |
+| --- | --- | --- |
+| Tìm kiếm, ghi chú, mở lab, nhớ bài gần nhất | Có | Có |
+| Hoàn thành bài | Đánh dấu thủ công | Tự đánh dấu khi phát hết hoặc chọn thủ công |
+| Mốc của 21 lab K3s và 13 lab kubeadm | Hiện thời gian để tự tua | Tự tua đến mốc |
+| Nhớ vị trí từng giây, gắn mốc vào ghi chú | Không đồng bộ từ Drive | Có |
+| Phụ đề và tốc độ | Theo trình phát Google Drive | Phụ đề Việt/Anh khi có tệp SRT và tốc độ 0,75× đến 2× |
 
-> GitHub chỉ chứa trình phát và mốc bài học. Bạn tự kết nối video và phụ đề có quyền sử dụng. Các bài lab và đề thi thử vẫn chạy khi chưa có video. Ghi chú, vị trí xem và tiến độ video lưu trong trình duyệt trên máy đang học. Đừng chia sẻ thư mục `kubelab/.state/`.
+Muốn dùng video lưu trên máy? Làm theo [hướng dẫn kết nối thư mục cá nhân](kubelab/VIDEO.md), rồi chọn **Trên máy**. Tiến độ và ghi chú dùng chung theo mã bài trong cùng trình duyệt. Giữ riêng thư mục `kubelab/.state/` vì có khóa phiên.
 
 <a id="lo-trinh"></a>
 ## Học CKA bằng tiếng Việt

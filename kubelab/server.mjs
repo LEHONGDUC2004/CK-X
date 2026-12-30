@@ -89,7 +89,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Frame-Options','DENY')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://"+host+"; base-uri 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; frame-src https://drive.google.com; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://"+host+"; base-uri 'none'")
  if(req.headers.host!==host)return send(403,{error:'Host'})
  if((req.method==='GET'||req.method==='HEAD')&&(req.url==='/video'||req.url.startsWith('/video/'))){
   if(!auth(req)||state.exam||req.headers['sec-fetch-site']==='cross-site')return res.writeHead(403).end()

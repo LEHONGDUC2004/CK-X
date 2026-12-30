@@ -5,6 +5,7 @@
  panel.innerHTML=`
  <div class="acList">
   <div class="acHead"><strong>Nội dung khóa học</strong><span class="acCount"></span>
+   <div class="acSources"><button class="acOnline">Google Drive</button><button class="acDisk">Trên máy</button></div>
    <progress value="0" max="1"></progress>
    <input type="search" placeholder="Tìm bài học, chương…" aria-label="Tìm video">
   </div>
@@ -12,6 +13,7 @@
  </div>
  <div class="acCenter">
   <div class="acRow"><b class="acChapter"></b><button class="acBack">← Trở về lab</button></div>
+  <div class="acCloud" hidden><a target="_blank" rel="noopener noreferrer">Mở trên Drive ↗</a> · Nếu bị chặn, đăng nhập tài khoản có quyền xem.</div>
   <video controls playsinline preload="metadata"></video>
   <div class="acError" role="status"></div>
   <h2></h2>
@@ -80,7 +82,9 @@
  function save(){
   if(loaded&&active&&movie.currentTime>0)put(active,movie.ended?0:Math.floor(movie.currentTime))
  }
+ let online=false
  function reset(){
+  $('.acFrame')?.remove()
   save();loaded=false;active=null;movie.onloadedmetadata=null
   movie.pause();movie.removeAttribute('src');movie.replaceChildren();movie.load()
  }
@@ -93,6 +97,7 @@
  }
  function links(){
   const box=$('.acLinks');box.replaceChildren()
+  if(online)return
   for(const t of new Set(note.value.match(/\b\d{2,3}:[0-5]\d\b/g)||[])){
    make('button',t,box).onclick=()=>{movie.currentTime=secs(t);movie.play().catch(()=>{})}
   }
@@ -103,7 +108,8 @@
    const row=make('div','',box),time=lab.stamp.slice(6)
    make('small',(lab.mode==='k'?'K3s':'kubeadm')+' · Lab '+lab.n,row)
    make('b',lab.title,row)
-   make('button','▷ '+time,row).onclick=()=>{movie.currentTime=secs(time);movie.play().catch(()=>{})}
+   if(online)make('small','Mốc '+time+' · ',row)
+   else make('button','▷ '+time,row).onclick=()=>{movie.currentTime=secs(time);movie.play().catch(()=>{})}
    make('button','Mở lab →',row).onclick=()=>{hide();teacher.go(lab.mode+lab.n)}
   }
   if(!box.childElementCount)make('p','Bài này chưa có lab gắn trực tiếp.',box)
@@ -119,6 +125,16 @@
   $('.acSave').textContent='Lưu riêng từng video trên trình duyệt này'
   links();related();list()
   $('.acSide').scrollTop=0
+  if(online){
+   const url='https://drive.google.com/file/d/'+row.driveId
+   $('.acCloud a').href=url+'/view'
+   const frame=document.createElement('iframe')
+   frame.className='acFrame';frame.title=row.title;frame.allowFullscreen=true
+   frame.referrerPolicy='no-referrer';frame.src=url+'/preview'
+   movie.after(frame)
+   if(at!=null)$('.acError').textContent='Tua đến '+clock(at)+' trong trình phát Drive.'
+   return
+  }
   const position=at??Number(get(active))
   movie.onloadedmetadata=()=>{
    if(active!==row.id)return
@@ -134,25 +150,41 @@
    track.default=lang==='vi';track.src='/video/'+active+'/'+lang;movie.append(track)
   }
  }
- async function open(target){
+ async function open(target,preferred){
   const ticket=++seq
+  reset();items=[];note.disabled=true;search.value=''
   panel.hidden=false;button.setAttribute('aria-expanded','true')
   document.body.classList.remove('drawer','wide','terminal')
   document.body.classList.add('watching');document.querySelector('main').inert=true
-  note.disabled=true;$('.acError').textContent='Đang mở thư viện…'
-  try{
-   if(!items.length){
-    const res=await fetch('/video')
-    if(!res.ok)throw Error()
+  $('.acChapters').replaceChildren();$('.acLinks').replaceChildren();$('.acLabs').replaceChildren()
+  $('.acCount').textContent='';$('progress').value=0;$('h2').textContent='';note.value=''
+  $('.acChapter').textContent='';$('.acSave').textContent=''
+  $('.acError').textContent='Đang mở thư viện…'
+  const initial=preferred||get('source','disk')
+  for(const source of preferred?[initial]:[initial,initial==='disk'?'drive':'disk']){
+   if(seq!==ticket)return
+   const cloud=source==='drive'
+   movie.hidden=true;$('.acCloud').hidden=true;$('.acActions').hidden=true;$('.acStamp').hidden=true
+   $('.acOnline').setAttribute('aria-pressed',cloud)
+   $('.acDisk').setAttribute('aria-pressed',!cloud)
+   try{
+    const res=await fetch(cloud?'/video/drive':'/video')
+    if(!res.ok)continue
     const rows=await res.json()
     if(seq!==ticket)return
-    if(!rows.length)throw Error()
-    items=rows
-   }
-   const id=target?.slice(0,5)||get('last')||article.querySelector('[data-stamp]')?.dataset.stamp.slice(0,5)
-   play(items.find(x=>x.id===id)||items[0],target?secs(target.slice(6)):undefined)
-  }catch{if(seq===ticket)$('.acError').textContent='Không mở được thư viện. Kiểm tra Google Drive và tệp .state/video-root.txt rồi mở lại Video.'}
+    if(!Array.isArray(rows)||!rows.length||cloud&&rows.some(x=>!/^[-_a-zA-Z0-9]{20,100}$/.test(x.driveId)))continue
+    online=cloud;items=rows;put('source',source)
+    movie.hidden=cloud;$('.acCloud').hidden=!cloud;$('.acActions').hidden=false
+    $('.acStamp').hidden=cloud;$('select').hidden=cloud
+    const id=target?.slice(0,5)||get('last')||article.querySelector('[data-stamp]')?.dataset.stamp.slice(0,5)
+    play(items.find(x=>x.id===id)||items[0],target?secs(target.slice(6)):undefined)
+    return
+   }catch{}
+  }
+  if(seq===ticket)$('.acError').textContent='Không mở được nguồn này. Hãy chọn Google Drive hoặc kiểm tra thư mục video trên máy.'
  }
+ $('.acOnline').onclick=()=>open(null,'drive')
+ $('.acDisk').onclick=()=>open(null,'disk')
  movie.onerror=()=>{if(active)$('.acError').textContent='Không phát được video. Kiểm tra Google Drive rồi chọn lại bài.'}
  movie.onpause=save
  window.addEventListener('pagehide',save)

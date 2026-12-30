@@ -1,0 +1,1210 @@
+{
+  "items": [
+    {
+      "id": "01.01",
+      "chapter": "01. Introduction",
+      "title": "Course Introduction",
+      "driveId": "1gfwyPGHIqJxyRuhbgYke2WuujIS9sAhJ"
+    },
+    {
+      "id": "01.02",
+      "chapter": "01. Introduction",
+      "title": "Certification",
+      "driveId": "1Y9dcLZlKYzFigDF09tUuZbjla6ErC0vu"
+    },
+    {
+      "id": "01.04",
+      "chapter": "01. Introduction",
+      "title": "The Kubernetes Trilogy",
+      "driveId": "1n57cpvlIVIAiGZfBCV5jD3J2m-lAO-Cg"
+    },
+    {
+      "id": "02.01",
+      "chapter": "02. Core Concepts",
+      "title": "Core Concepts - Section Introduction",
+      "driveId": "1_pk131NGL2s1Q_Rb9cIRkTVFYQNHjlYa"
+    },
+    {
+      "id": "02.03",
+      "chapter": "02. Core Concepts",
+      "title": "Cluster Architecture",
+      "driveId": "1Qky1ZGCFTc-NzcrfS2lEMna6p58I3Udm"
+    },
+    {
+      "id": "02.04",
+      "chapter": "02. Core Concepts",
+      "title": "Docker-vs-ContainerD",
+      "driveId": "1IiLMWF1BUinaAMRSHF-ri9O-NJr1Lu_k"
+    },
+    {
+      "id": "02.05",
+      "chapter": "02. Core Concepts",
+      "title": "A note on Docker deprecation",
+      "driveId": "1kezO-nP1j1IFTuOO-IZleXu_b4ewyEwN"
+    },
+    {
+      "id": "02.06",
+      "chapter": "02. Core Concepts",
+      "title": "ETCD For Beginners",
+      "driveId": "18VEKg7DaRUZNac1FXWRJucuRd_cFVr8z"
+    },
+    {
+      "id": "02.07",
+      "chapter": "02. Core Concepts",
+      "title": "ETCD in Kubernetes",
+      "driveId": "1ji5t7j4P0AtWwSDkX6ra1QhvekNsQ2T_"
+    },
+    {
+      "id": "02.09",
+      "chapter": "02. Core Concepts",
+      "title": "Kube-API Server",
+      "driveId": "1xcrfki9TQQcm-vqFQnH6SxdJXioUQ5dg"
+    },
+    {
+      "id": "02.10",
+      "chapter": "02. Core Concepts",
+      "title": "Kube Controller Manager",
+      "driveId": "1hx1FWqdEDGf69bGseRPehHmr8r-JUoou"
+    },
+    {
+      "id": "02.11",
+      "chapter": "02. Core Concepts",
+      "title": "Kube Scheduler",
+      "driveId": "1BEBQ8GrrNY8SPZ_vfry3baUIYGLWgBq0"
+    },
+    {
+      "id": "02.12",
+      "chapter": "02. Core Concepts",
+      "title": "Kubelet",
+      "driveId": "1C7wzdoE2b29iqpDtzb4gwJC7jF67q_zz"
+    },
+    {
+      "id": "02.13",
+      "chapter": "02. Core Concepts",
+      "title": "Kube Proxy",
+      "driveId": "1w-Swq9Qmrj4i7cCbMeS2cuaCFHuypMbL"
+    },
+    {
+      "id": "02.14",
+      "chapter": "02. Core Concepts",
+      "title": "Pods",
+      "driveId": "1mo_UPIsBKqomzqObqiYy2T1uH9L_ob4J"
+    },
+    {
+      "id": "02.15",
+      "chapter": "02. Core Concepts",
+      "title": "Pods with YAML",
+      "driveId": "1KXI2t-UlKPr7TEg4ejTCId_IItVLOjR4"
+    },
+    {
+      "id": "02.16",
+      "chapter": "02. Core Concepts",
+      "title": "Demo - Pods with YAML",
+      "driveId": "1_l65UX2q0ZUA6h4w3ggExdGTD2Mfbc9Q"
+    },
+    {
+      "id": "02.17",
+      "chapter": "02. Core Concepts",
+      "title": "Practice Test Introduction",
+      "driveId": "1jbdgheuoArb_yz3-2ju5psifeY_nwpVS"
+    },
+    {
+      "id": "02.18",
+      "chapter": "02. Core Concepts",
+      "title": "Demo Accessing Labs",
+      "driveId": "1eHi1w-dsnzGQVRBhPlk4AUCJBRzkmvOV"
+    },
+    {
+      "id": "02.20",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - Pods (optional)",
+      "driveId": "14B2-LmN_zVX010iEYVD_9aXVVa7aYcN6"
+    },
+    {
+      "id": "02.21",
+      "chapter": "02. Core Concepts",
+      "title": "Recap - ReplicaSets",
+      "driveId": "1jg370eioGyfRgXS0b_g0GBrlbZYci4I_"
+    },
+    {
+      "id": "02.23",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - ReplicaSets (optional)",
+      "driveId": "1Qou3AWdHFbFaRqqQmi1F_Ppf8QbnpgYh"
+    },
+    {
+      "id": "02.24",
+      "chapter": "02. Core Concepts",
+      "title": "Deployments",
+      "driveId": "13gS6IQmgNEuDc6Ycl9XSsdDRqBqrAJiq"
+    },
+    {
+      "id": "02.28",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - Deployments (optional)",
+      "driveId": "14P4BAZD9wmOtcz-M4n9O77zaOLqbf87v"
+    },
+    {
+      "id": "02.29",
+      "chapter": "02. Core Concepts",
+      "title": "Services",
+      "driveId": "1LBTkcUuQoXWaOhlqGbR5-nNhUkNijZtt"
+    },
+    {
+      "id": "02.30",
+      "chapter": "02. Core Concepts",
+      "title": "Services Cluster IP",
+      "driveId": "1l6NRYHHXkcYOvs9WomyIDK8HCF0D616Q"
+    },
+    {
+      "id": "02.31",
+      "chapter": "02. Core Concepts",
+      "title": "Services - Loadbalancer",
+      "driveId": "1RHP9r9ejkoEJJY6j97rmVoP60dM2JziA"
+    },
+    {
+      "id": "02.33",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - Services (optional)",
+      "driveId": "1L9WEbBldfY55f6ZsgxODkyPTKEcojyS8"
+    },
+    {
+      "id": "02.34",
+      "chapter": "02. Core Concepts",
+      "title": "Namespaces",
+      "driveId": "10NDfXystHp5YeJKfBRuYIjvp0xKQal8e"
+    },
+    {
+      "id": "02.36",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - Namespaces (optional)",
+      "driveId": "1RxJ8J29dGGDcocXniqM2dllABB2oFi7l"
+    },
+    {
+      "id": "02.37",
+      "chapter": "02. Core Concepts",
+      "title": "Imperative vs Declarative",
+      "driveId": "1kTFiii52wY2bRUr9tw554ac0xJVCEZ-q"
+    },
+    {
+      "id": "02.39",
+      "chapter": "02. Core Concepts",
+      "title": "Kubectl Explain Command",
+      "driveId": "18iorCQhN78GWkzGIYpCTA3DdWexSMd9h"
+    },
+    {
+      "id": "02.41",
+      "chapter": "02. Core Concepts",
+      "title": "Lab Solution - Imperative Commands (optional)",
+      "driveId": "1VL3rqB86eeCfmS5sPV-FGCCtLFagU8Zp"
+    },
+    {
+      "id": "02.42",
+      "chapter": "02. Core Concepts",
+      "title": "Kubectl Apply Command",
+      "driveId": "1kvKcwmD-vzplucosWpKzHkDR5QpBtGW2"
+    },
+    {
+      "id": "02.44",
+      "chapter": "02. Core Concepts",
+      "title": "A Quick Reminder",
+      "driveId": "1BSaEUgA9Rw93xGUd3nLF4CRYLUyJfyug"
+    },
+    {
+      "id": "03.01",
+      "chapter": "03. Scheduling",
+      "title": "Scheduling - Section Introduction",
+      "driveId": "1csLimHjNG4QZ4elKiFvGVxcunWm_8u6F"
+    },
+    {
+      "id": "03.03",
+      "chapter": "03. Scheduling",
+      "title": "Manual Scheduling",
+      "driveId": "1yt4UsBA9jev3_sozBIB1Hcm3tZvpuoSh"
+    },
+    {
+      "id": "03.05",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution -  Manual Scheduling (optional)",
+      "driveId": "15a41TIK3m6Kh0Wy3lRaAtqnzxQpvM2Ay"
+    },
+    {
+      "id": "03.06",
+      "chapter": "03. Scheduling",
+      "title": "Labels and Selectors",
+      "driveId": "1D4emqjFJzFpKs2DO2rJ5h_Q-MCDT2D1i"
+    },
+    {
+      "id": "03.08",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution  Labels and Selectors  (Optional)",
+      "driveId": "1ALiOBMjkXgxq2RC7j21cFqCupuhvt-Eu"
+    },
+    {
+      "id": "03.09",
+      "chapter": "03. Scheduling",
+      "title": "Taints and Tolerations",
+      "driveId": "1KY-_XhmESp7li3ys1jXIBwHL4Dszv0Kw"
+    },
+    {
+      "id": "03.11",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution -  Taints and Tolerations (Optional)",
+      "driveId": "1hhOq4sNjbIAxD_-rj1seHvE3cziezgm4"
+    },
+    {
+      "id": "03.12",
+      "chapter": "03. Scheduling",
+      "title": "Node Selectors",
+      "driveId": "1RCuxeD9l1Dk8z3Q6XmP4_PjOo6TzRHNK"
+    },
+    {
+      "id": "03.13",
+      "chapter": "03. Scheduling",
+      "title": "Node Affinity",
+      "driveId": "1amX--jL_E1Qs9q_JDeWO1xtMnPkR_LhP"
+    },
+    {
+      "id": "03.15",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution - Node Affinity (Optional)",
+      "driveId": "1j6P2eGV9vRLUIXpEgWVtIDzUTwD_er73"
+    },
+    {
+      "id": "03.16",
+      "chapter": "03. Scheduling",
+      "title": "Taints and Tolerations vs Node Affinity",
+      "driveId": "1Xzkle1iigtBoJTm_KBhXPuLfcuK-Ch-R"
+    },
+    {
+      "id": "03.17",
+      "chapter": "03. Scheduling",
+      "title": "Resource Limits",
+      "driveId": "1U3DhV4BiH3gtj-vYWItkOC6gkhgCBl3r"
+    },
+    {
+      "id": "03.20",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution - Resource Limits",
+      "driveId": "108pawRmZx9AgM7aihLfB5RMsMND_HkS9"
+    },
+    {
+      "id": "03.21",
+      "chapter": "03. Scheduling",
+      "title": "DaemonSets",
+      "driveId": "1SoBxosQxST2W41K3eA38Eli_TkfLG36Q"
+    },
+    {
+      "id": "03.23",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution - DaemonSets (optional)",
+      "driveId": "1YdIYVzm8xC9P4hFesW9C9SGFOuhNPMDf"
+    },
+    {
+      "id": "03.24",
+      "chapter": "03. Scheduling",
+      "title": "Static Pods",
+      "driveId": "1VXGhWD9hqWAClt66vS1rBbtTh05ibuAW"
+    },
+    {
+      "id": "03.26",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution - Static Pods (Optional)",
+      "driveId": "1LaK3El7lXq5_Uc6m6f38RifwXFXTL77T"
+    },
+    {
+      "id": "03.27",
+      "chapter": "03. Scheduling",
+      "title": "Priority Classes",
+      "driveId": "1rgbL4jrOtqfSxBr_L2aagtg1lWYDBXjL"
+    },
+    {
+      "id": "03.29",
+      "chapter": "03. Scheduling",
+      "title": "Multiple Schedulers",
+      "driveId": "1FArQBDKBgDFiaRaV6Ii4_spk4DaTxCxR"
+    },
+    {
+      "id": "03.31",
+      "chapter": "03. Scheduling",
+      "title": "Lab Solution - Multiple Scheduler",
+      "driveId": "1rbmC6rVuMAy3VeD_YdIK-X4_zoolQAx3"
+    },
+    {
+      "id": "03.32",
+      "chapter": "03. Scheduling",
+      "title": "Configuring Scheduler Profiles",
+      "driveId": "1CD7cUXYTE8zVyGccyN9MCUmMMdnAJ9gE"
+    },
+    {
+      "id": "03.34",
+      "chapter": "03. Scheduling",
+      "title": "(2025 Updates)Admission Controllers",
+      "driveId": "1jtmHbJEXXkf0suhIEamcwgTT8qXSNLnb"
+    },
+    {
+      "id": "03.36",
+      "chapter": "03. Scheduling",
+      "title": "(2025 Updates)Lab Solution Admission Controllers",
+      "driveId": "1s9ZiD1gnoN892DHevzmjDHK02n2ErXI7"
+    },
+    {
+      "id": "03.37",
+      "chapter": "03. Scheduling",
+      "title": "(2025 Updates)Validating and Mutating Admission Controllers",
+      "driveId": "1Op4xjQQn8GWpTyUKK5rUWfsZfzbu7O7I"
+    },
+    {
+      "id": "03.39",
+      "chapter": "03. Scheduling",
+      "title": "(2025 Updates)Lab Solution Validating and Mutating Admission Controllers",
+      "driveId": "1wcuwnFfAo9i7xWw0m1LnjROj7ZQSXf2p"
+    },
+    {
+      "id": "04.01",
+      "chapter": "04. Logging & Monitoring",
+      "title": "Logging and Monitoring - Section Introduction",
+      "driveId": "1RyWnkj-G3lbMKOgalcJ7guKM0g8RVCb8"
+    },
+    {
+      "id": "04.03",
+      "chapter": "04. Logging & Monitoring",
+      "title": "Monitor Cluster Components",
+      "driveId": "1hzmN0Pe31hU0nDJyW7giewYudAcFbIJx"
+    },
+    {
+      "id": "04.05",
+      "chapter": "04. Logging & Monitoring",
+      "title": "Lab Solution Monitor Cluster Components",
+      "driveId": "1c-YrkRsMe0lHtMde1DeUGe45M71YYG89"
+    },
+    {
+      "id": "04.06",
+      "chapter": "04. Logging & Monitoring",
+      "title": "Managing Application Logs",
+      "driveId": "1Nvr5gWy8GB4rzyCueNtCEbNSYej0BRaa"
+    },
+    {
+      "id": "04.08",
+      "chapter": "04. Logging & Monitoring",
+      "title": "Lab Solution Logging  (Optional)",
+      "driveId": "1KK8kC0dwC8JUYVeXq8Y6Ow3nH5PZk2k2"
+    },
+    {
+      "id": "05.01",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Application Lifecycle Management - Section Introduction",
+      "driveId": "1vze_KdcGLtC_WDvIkDJznPR5eYhWfmSl"
+    },
+    {
+      "id": "05.03",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Rolling Updates and Rollbacks",
+      "driveId": "1EM_fNgjayiwB8ZYsDXUJ2roYiKrejjsm"
+    },
+    {
+      "id": "05.05",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Lab Solution Rolling update",
+      "driveId": "1c7SW5A6IqjMTrnKC92G0ZdsmZeoJaS1O"
+    },
+    {
+      "id": "05.07",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Commands and Arguments in Docker",
+      "driveId": "1AL3iLgpz81ZFKhsvy7W3HXHYzkuv-O12"
+    },
+    {
+      "id": "05.08",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Commands and Arguments in Kubernetes",
+      "driveId": "1ypgM4539ngisLxfIinyOMa9ekrYkDrQa"
+    },
+    {
+      "id": "05.10",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Lab Solution -  Commands and Arguments (Optional)",
+      "driveId": "1bDw9DuIXZ4QGgtBJxcVWMMbrEtwCEu02"
+    },
+    {
+      "id": "05.11",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Configure Environment Variables in Applications",
+      "driveId": "1Osxwjn6vNQ9ZTVIZ4JpJ5iyKOFh-nQx-"
+    },
+    {
+      "id": "05.12",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Configuring ConfigMaps in Applications",
+      "driveId": "1Hklpt9HvsYzvX7NFY6qeG84qsMX9LvMi"
+    },
+    {
+      "id": "05.14",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Lab Solution -  Env Variables (Optional)",
+      "driveId": "1gs8sQsElPqv3DIC2K9EF7TF2j24GRI0l"
+    },
+    {
+      "id": "05.15",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Secrets",
+      "driveId": "1DabjJBwR2BFuMIk3_1pKAPvj5FnniLKf"
+    },
+    {
+      "id": "05.18",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Lab Solution -  Secrets (Optional)",
+      "driveId": "1mXQb47GsxZnqwsktY7637PRv0Pmdeptn"
+    },
+    {
+      "id": "05.19",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Demo Encrypting Secret Data at Rest",
+      "driveId": "1JjwIatDc7jYZtEdEYXrdSBritxPB5cdi"
+    },
+    {
+      "id": "05.22",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Multi Container Pods",
+      "driveId": "1enN7fppOwklzLK1c77G32gs_FwD48Ojf"
+    },
+    {
+      "id": "05.23",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Multi container Pods Design Pattern",
+      "driveId": "1jeDdqSQ4J_wDxqev3Zp5JTxNbc3NKIKM"
+    },
+    {
+      "id": "05.27",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "Lab Solution - Init Containers (Optional)",
+      "driveId": "1kXf3o8bOcKUxc1Sx_VbkXP4Ql8yj56zV"
+    },
+    {
+      "id": "05.29",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "(2025 Updates) Introduction to Autoscaling",
+      "driveId": "1LjuVcWLZ-2I0SMHM_ob6LH8EqSEvoDmH"
+    },
+    {
+      "id": "05.30",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "(2025 Updates) Horizontal Pod Autoscaler (HPA)",
+      "driveId": "1arrW5NXrOQLbTQWpGb0sNbJ5RC4dx4eB"
+    },
+    {
+      "id": "05.33",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "(2025 Updates) In-Place Resize of Pods",
+      "driveId": "1wogLgP0LS3edddObrExgWtqAEsIMZHbx"
+    },
+    {
+      "id": "05.34",
+      "chapter": "05. Application Lifecycle Management",
+      "title": "(2025 Updates) Vertical Pod Autoscaling (VPA)",
+      "driveId": "1DXoY4r5kjsqHbacvcjjkEsufcLn5uggg"
+    },
+    {
+      "id": "06.01",
+      "chapter": "06. Cluster Maintenance",
+      "title": "Cluster Maintenance - Section Introduction",
+      "driveId": "1PD4BosDNVPiQb-pKA7ZEtRyLok7KUCIB"
+    },
+    {
+      "id": "06.03",
+      "chapter": "06. Cluster Maintenance",
+      "title": "OS Upgrades",
+      "driveId": "1cNortPf-uTL5_d-jW1md3me7o8VGtXSp"
+    },
+    {
+      "id": "06.05",
+      "chapter": "06. Cluster Maintenance",
+      "title": "Kubernetes Releases",
+      "driveId": "1-ysDTRst-4fLLs0t8FxOIgzhe7Gfd6M_"
+    },
+    {
+      "id": "06.07",
+      "chapter": "06. Cluster Maintenance",
+      "title": "Cluster Upgrade Introduction",
+      "driveId": "1MVVSQRwmyKycPN6_Nn37-yhRfHpVL4eD"
+    },
+    {
+      "id": "06.08",
+      "chapter": "06. Cluster Maintenance",
+      "title": "Demo - Cluster upgrade",
+      "driveId": "1qjmB_UEYAccaUVIXOJWNmQTrkAmOUxTS"
+    },
+    {
+      "id": "06.10",
+      "chapter": "06. Cluster Maintenance",
+      "title": "Backup and Restore Methods",
+      "driveId": "1nQ7K2NKHEw0ZrzjMVPITP7AdqLJrnR0p"
+    },
+    {
+      "id": "07.01",
+      "chapter": "07. Security",
+      "title": "Security - Section Introduction",
+      "driveId": "1wfcY1J_Jzb9LL8HW9ZjaZvfUFpri1gmD"
+    },
+    {
+      "id": "07.03",
+      "chapter": "07. Security",
+      "title": "Kubernetes Security Primitives",
+      "driveId": "1PwOskBIBB6tKwwqyYvjBAHPGfpW4exfJ"
+    },
+    {
+      "id": "07.04",
+      "chapter": "07. Security",
+      "title": "Authentication",
+      "driveId": "1APPvZoA56kSSpvyjYJ3aYfK-6RlP-UJh"
+    },
+    {
+      "id": "07.05",
+      "chapter": "07. Security",
+      "title": "TLS Introduction",
+      "driveId": "194L3eVQBlz3luV8UPJWQ_7OLxMGPytVP"
+    },
+    {
+      "id": "07.06",
+      "chapter": "07. Security",
+      "title": "TLS Basics",
+      "driveId": "13--TfC1f2RuxevwT6_xe6ZpDeWyP4WGT"
+    },
+    {
+      "id": "07.07",
+      "chapter": "07. Security",
+      "title": "TLS in Kubernetes",
+      "driveId": "1Db4c5c-Ic57pjh6svXD9cChWVis2klJ_"
+    },
+    {
+      "id": "07.08",
+      "chapter": "07. Security",
+      "title": "TLS in Kubernetes - Certificate Creation",
+      "driveId": "1g56n9O0qwqldYHtpq1Zf3rsPbp_5FSzI"
+    },
+    {
+      "id": "07.09",
+      "chapter": "07. Security",
+      "title": "View Certificate Details",
+      "driveId": "1HIQwRtp14qrFgDemazdIxbWFBhi1hmzh"
+    },
+    {
+      "id": "07.12",
+      "chapter": "07. Security",
+      "title": "Lab Solution - View Certification Details",
+      "driveId": "11UtEXvpZnRMkvqbyA7ugss1gQd7uOlhO"
+    },
+    {
+      "id": "07.13",
+      "chapter": "07. Security",
+      "title": "Certificates API",
+      "driveId": "198Sz0k63dkktUirFfuqUsRAhWVAIZ0to"
+    },
+    {
+      "id": "07.15",
+      "chapter": "07. Security",
+      "title": "Lab Solution - Certificates API",
+      "driveId": "1IEwAoEGkCe9_hNt3URPFvb53kFmJWB61"
+    },
+    {
+      "id": "07.16",
+      "chapter": "07. Security",
+      "title": "KubeConfig",
+      "driveId": "1CuVnvi1oyI6-E5RMr0AZMsO6hi-CVg3J"
+    },
+    {
+      "id": "07.18",
+      "chapter": "07. Security",
+      "title": "Lab Solution - KubeConfig",
+      "driveId": "1bZvObWi8I2Op-yEbOgdqgaN-HRyeb2iW"
+    },
+    {
+      "id": "07.20",
+      "chapter": "07. Security",
+      "title": "API Groups",
+      "driveId": "1prVsPGyzuLKkIZl7f7VL6rE-ahzzmL6W"
+    },
+    {
+      "id": "07.21",
+      "chapter": "07. Security",
+      "title": "Authorization",
+      "driveId": "15lZ6QW2EKmokoLm6HZ_Ck08l6SVZXW6g"
+    },
+    {
+      "id": "07.22",
+      "chapter": "07. Security",
+      "title": "Role Based Access Controls",
+      "driveId": "15spv6Uk9ryrzg2GGb5EiuCqK0Y6RKrnJ"
+    },
+    {
+      "id": "07.24",
+      "chapter": "07. Security",
+      "title": "Lab Solution - Role-Based Access Controls",
+      "driveId": "1cH6qRArpG7pdOMWQts30_LG3Dhewd7Ya"
+    },
+    {
+      "id": "07.25",
+      "chapter": "07. Security",
+      "title": "Cluster Roles",
+      "driveId": "1Z-sDmdg3bpFS-ViWB_QGzToKq0OEQGJn"
+    },
+    {
+      "id": "07.27",
+      "chapter": "07. Security",
+      "title": "Lab Solution - Cluster Roles",
+      "driveId": "185Q0czhe3WC-jbmddm_3bpM1Y9Cp0Wyj"
+    },
+    {
+      "id": "07.28",
+      "chapter": "07. Security",
+      "title": "Service Accounts",
+      "driveId": "1HKd7nnsD9hhblZKGRQooVZ7NaO6tmjhN"
+    },
+    {
+      "id": "07.30",
+      "chapter": "07. Security",
+      "title": "Lab Solution  Service Accounts",
+      "driveId": "19H2WfUPBUMCbA2RUEU2_CbxJeV-Djb3B"
+    },
+    {
+      "id": "07.31",
+      "chapter": "07. Security",
+      "title": "Image Security",
+      "driveId": "1YpUx0c5d3yR_fUJU7IllrhN3EopkkueF"
+    },
+    {
+      "id": "07.33",
+      "chapter": "07. Security",
+      "title": "Lab Solution - Image Security",
+      "driveId": "1VIsbGjq_bg1KobcjUHvW9qaX3TS5qkyd"
+    },
+    {
+      "id": "07.34",
+      "chapter": "07. Security",
+      "title": "Pre-requisite - Security in Docker",
+      "driveId": "1NfrpRlhOKq1sPo_XxbTNsDZ5vVvwlteo"
+    },
+    {
+      "id": "07.35",
+      "chapter": "07. Security",
+      "title": "Security Contexts",
+      "driveId": "1uqQtL-FpaT3I3r84B0OhIBPiJDKSYsNR"
+    },
+    {
+      "id": "07.37",
+      "chapter": "07. Security",
+      "title": "Lab Solution -  Security Contexts",
+      "driveId": "1hSUQlpT0yLrVgi-QXu0jqb-gfg3ltBd8"
+    },
+    {
+      "id": "07.38",
+      "chapter": "07. Security",
+      "title": "Network Policy",
+      "driveId": "13pL1f6lFKjxSg1flogeLF2HYfV5x6ogu"
+    },
+    {
+      "id": "07.39",
+      "chapter": "07. Security",
+      "title": "Developing network policies",
+      "driveId": "1MrHLaCVua6gXh2-cPCWuI0FZRWtjhHFo"
+    },
+    {
+      "id": "07.41",
+      "chapter": "07. Security",
+      "title": "Lab Solution -  Network Policies (optional)",
+      "driveId": "1gqZp9QnfvA3Ia9X2RqIFVpywMEnHA8bX"
+    },
+    {
+      "id": "07.43",
+      "chapter": "07. Security",
+      "title": "(2025 Updates)Custorm Resource Definition (CRD)",
+      "driveId": "1c2T1kZlGn3vr0BhoWhzeTabDiod3UNHR"
+    },
+    {
+      "id": "07.45",
+      "chapter": "07. Security",
+      "title": "(2025 Updates) Custom Controllers",
+      "driveId": "1f8S2Jo56-a8QooH6hunc4quDwO9vHHkt"
+    },
+    {
+      "id": "07.46",
+      "chapter": "07. Security",
+      "title": "(2025 Updates) Operator Framework",
+      "driveId": "1h1HgdXKwheABRJutQ3pMgpIloEBJAprv"
+    },
+    {
+      "id": "08.01",
+      "chapter": "08. Storage",
+      "title": "Storage - Section Introduction",
+      "driveId": "1YJmKTAWtfj0skV8Qn_wa6eRAnVZGapFO"
+    },
+    {
+      "id": "08.02",
+      "chapter": "08. Storage",
+      "title": "Docker Storage - Introduction",
+      "driveId": "1MclqAOvkLOOisunAQVxj5-ZkYbfAy6Jp"
+    },
+    {
+      "id": "08.03",
+      "chapter": "08. Storage",
+      "title": "Storage in Docker",
+      "driveId": "1rTb9uuzOmJWwb5c5tTHRgJO2c9i1Yv9k"
+    },
+    {
+      "id": "08.04",
+      "chapter": "08. Storage",
+      "title": "Volume Driver Plugins in Docker",
+      "driveId": "1pGLPez2dIw9BgfcKdlq4zJ4Kz7JKIbMR"
+    },
+    {
+      "id": "08.05",
+      "chapter": "08. Storage",
+      "title": "Container Storage Interface",
+      "driveId": "1XRmF-G4AkgJGaNhCtWJ4Yp-wPqGPHcBv"
+    },
+    {
+      "id": "08.06",
+      "chapter": "08. Storage",
+      "title": "Volumes",
+      "driveId": "1Qk36AUhE-OR4kyBcbrnZ8LEOoNns5hd0"
+    },
+    {
+      "id": "08.07",
+      "chapter": "08. Storage",
+      "title": "Persistent Volumes",
+      "driveId": "1TKqgPe8RObQd4Bf5Prk6e-yqYECi0nJd"
+    },
+    {
+      "id": "08.08",
+      "chapter": "08. Storage",
+      "title": "Persistent Volume Claims",
+      "driveId": "1CqnkhBPRKPwPPRgd0kWuuZzI5JjnOwEA"
+    },
+    {
+      "id": "08.11",
+      "chapter": "08. Storage",
+      "title": "Lab Solution - Persistent Volumes and Persistent Volume Claims",
+      "driveId": "1ObaxPG_vmAVZBSKkMFTVNb5L8a3_5LVJ"
+    },
+    {
+      "id": "08.14",
+      "chapter": "08. Storage",
+      "title": "Storage Class",
+      "driveId": "1bq759S_t7ayy4QRtuYNavxfcpHM2atRh"
+    },
+    {
+      "id": "08.16",
+      "chapter": "08. Storage",
+      "title": "Lab Solution - Storage Class",
+      "driveId": "1X_o4XpApNEJxGHCiYgoBdpUslukqPcY3"
+    },
+    {
+      "id": "09.01",
+      "chapter": "09. Networking",
+      "title": "Networking - Introduction",
+      "driveId": "1jxtjp3CT3UDW7BE5owA_Hjz5-7aDHuOX"
+    },
+    {
+      "id": "09.03",
+      "chapter": "09. Networking",
+      "title": "Prerequisite Switching, Routing, Gateways CNI in Kubernetes",
+      "driveId": "12JVu1O16XaE4YehrST9Bbvx7SRx2PxZ2"
+    },
+    {
+      "id": "09.04",
+      "chapter": "09. Networking",
+      "title": "Prerequisite DNS",
+      "driveId": "1cRn7IEHR3t_P-4KVIw8JwyOoMLndtuam"
+    },
+    {
+      "id": "09.06",
+      "chapter": "09. Networking",
+      "title": "Prerequisite Network Namespaces",
+      "driveId": "1SI1-XllO0PM3_D_I2Afb15wjizykQAIV"
+    },
+    {
+      "id": "09.08",
+      "chapter": "09. Networking",
+      "title": "Prerequisite Docker Networking",
+      "driveId": "1XP3y6uM0YmI0SETB2Y9RTRrvkKZwXbMc"
+    },
+    {
+      "id": "09.09",
+      "chapter": "09. Networking",
+      "title": "Prerequisite CNI",
+      "driveId": "1VmBf8Yoog-WH0YwNss7p4Vf9rWSTnnA6"
+    },
+    {
+      "id": "09.10",
+      "chapter": "09. Networking",
+      "title": "Cluster Networking",
+      "driveId": "19wKphhlMD18mS-kpx0S4xJs9WwZvzhK3"
+    },
+    {
+      "id": "09.13",
+      "chapter": "09. Networking",
+      "title": "Lab Solution - Explore Environment (optional)",
+      "driveId": "1tL7DSbe8tyexY5mTvhA9rtlzt8psWVQb"
+    },
+    {
+      "id": "09.14",
+      "chapter": "09. Networking",
+      "title": "Pod Networking",
+      "driveId": "14fklU3oOC3dPNbZSH0kJ2Ca8Gfrb7Doi"
+    },
+    {
+      "id": "09.15",
+      "chapter": "09. Networking",
+      "title": "CNI in kubernetes",
+      "driveId": "1nrZdbsh4ApIJB0cqUxBxea6s9oGQaQgY"
+    },
+    {
+      "id": "09.17",
+      "chapter": "09. Networking",
+      "title": "CNI weave",
+      "driveId": "14Numb9EaUAPUfvqLgfRhR75waRBWb_9T"
+    },
+    {
+      "id": "09.19",
+      "chapter": "09. Networking",
+      "title": "Lab Solution - Explore CNI (optional)",
+      "driveId": "1x9AQzKWjLSSkK6IYA4PXMko7azqLOW-X"
+    },
+    {
+      "id": "09.20",
+      "chapter": "09. Networking",
+      "title": "ipam weave",
+      "driveId": "1RaycRYseN2CDEyCKs7KgwocqFhiWEe3p"
+    },
+    {
+      "id": "09.22",
+      "chapter": "09. Networking",
+      "title": "Service Networking",
+      "driveId": "1tIItyxzjhT28aNyHIvLDCzfLjyZCQfKu"
+    },
+    {
+      "id": "09.24",
+      "chapter": "09. Networking",
+      "title": "Lab Solution - Service Networking (optional)",
+      "driveId": "1oFiIhcwZr_lNnw1sH_ddfoz0DxpcrrHC"
+    },
+    {
+      "id": "09.25",
+      "chapter": "09. Networking",
+      "title": "DNS in kubernetes",
+      "driveId": "1ACUAR36OZNM7Ygp4LR71l1XNFvi7WomQ"
+    },
+    {
+      "id": "09.26",
+      "chapter": "09. Networking",
+      "title": "CoreDNS in Kubernetes",
+      "driveId": "1aCVj6a86jsBaY9okT4rook8b3C3MF2pM"
+    },
+    {
+      "id": "09.28",
+      "chapter": "09. Networking",
+      "title": "Lab Solution -  Explore DNS (optional)",
+      "driveId": "1svsx2X9f4q32JXK82_rEGURuJXTLGndZ"
+    },
+    {
+      "id": "09.29",
+      "chapter": "09. Networking",
+      "title": "Ingress",
+      "driveId": "1sbPqbeAS57TgboZuRLpXO0NbfOxltbkh"
+    },
+    {
+      "id": "09.33",
+      "chapter": "09. Networking",
+      "title": "Lab Solution -  Ingress Networking 1  - (optional)",
+      "driveId": "1VXYtDOCUTm62ROnrSaDZoV3bvChGF8LY"
+    },
+    {
+      "id": "09.35",
+      "chapter": "09. Networking",
+      "title": "Lab Solution - Ingress Networking - 2 (optional)",
+      "driveId": "1_5Oco_lnvccnFz6fXaDCCaFvZvChzyia"
+    },
+    {
+      "id": "09.36",
+      "chapter": "09. Networking",
+      "title": "Introduction to Gateway API (2025 updates)",
+      "driveId": "1lQyihcmzvjRXnDTWdDt--bvr_W9vWsYw"
+    },
+    {
+      "id": "10.01",
+      "chapter": "10. Design and Install a Kubernetes Cluster",
+      "title": "Design a Kubernetes Cluster",
+      "driveId": "1I6dJBfJWvNcMhd_E1TgstJCAvGpOX1Ri"
+    },
+    {
+      "id": "10.02",
+      "chapter": "10. Design and Install a Kubernetes Cluster",
+      "title": "Choosing Kubernetes Infrastructure",
+      "driveId": "1JDh81g04A0FM0z0VjuraR_kOgSSyL9pU"
+    },
+    {
+      "id": "10.03",
+      "chapter": "10. Design and Install a Kubernetes Cluster",
+      "title": "Configure High Availability",
+      "driveId": "1dRAKIQl2oQxr1j1py-AkjoX8JvKUgRsZ"
+    },
+    {
+      "id": "10.04",
+      "chapter": "10. Design and Install a Kubernetes Cluster",
+      "title": "ETCD in HA",
+      "driveId": "14hA-ZXMU3xpnGXlp8vM0jZyBTP6YeI3I"
+    },
+    {
+      "id": "11.01",
+      "chapter": "11. Install Kubernetes the kubeadm way",
+      "title": "Deployment With kubeadm - Introduction",
+      "driveId": "1xejo286yWp-O4reYtj7XeSrdMAiKcWqj"
+    },
+    {
+      "id": "11.03",
+      "chapter": "11. Install Kubernetes the kubeadm way",
+      "title": "Deployment With Kubeadm - Provision VMs With Vagrant",
+      "driveId": "1ZpT3lUyShODBEIBUz0M9Zzj2Fa-r8i_R"
+    },
+    {
+      "id": "11.04",
+      "chapter": "11. Install Kubernetes the kubeadm way",
+      "title": "Demo - Deployment with Kubeadm",
+      "driveId": "1nZ5W3i9K5m6ARex7CsLipc_60R1REc8o"
+    },
+    {
+      "id": "11.06",
+      "chapter": "11. Install Kubernetes the kubeadm way",
+      "title": "Lab Solution - Deploy a Kubernetes Cluster using kubeadm  (Optional)",
+      "driveId": "1_MFRYPtNFpi1l_zGAYX_OzZ58SXG7PoM"
+    },
+    {
+      "id": "12.01",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Helm - Introduction",
+      "driveId": "1cOCXi59b9tpuCW3ly0mLnIZG8C4JlCws"
+    },
+    {
+      "id": "12.02",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Installation and Configuration",
+      "driveId": "13rdGWE7fYCbFj4gozQeQmOMesBPLWWDZ"
+    },
+    {
+      "id": "12.04",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "A Quick Note on Helm2 vs Helm3",
+      "driveId": "12T3mEiXl86FqRkTjNOX4uWiTXEoUguhj"
+    },
+    {
+      "id": "12.05",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Helm Components",
+      "driveId": "1VmONAhEF3fiu9o3HJd-gedvoLj5Ll-3y"
+    },
+    {
+      "id": "12.06",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Helm Charts",
+      "driveId": "1YAQt_OccCHkitn3ZE8tGF_XvZ3PaEeec"
+    },
+    {
+      "id": "12.07",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Working With Helm - Basics",
+      "driveId": "10zqnJFvf8rsIqGdl0R1xavPtK2EmJ3wQ"
+    },
+    {
+      "id": "12.08",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Customizing Chart Parameters",
+      "driveId": "1HtqdtR54tRhvp1RvZpugUyox0NeLTSk-"
+    },
+    {
+      "id": "12.10",
+      "chapter": "12. (2025 Updates)Helm Basics",
+      "title": "Lifecycle Management With Helm",
+      "driveId": "15gxouWBWMavo-qT85mSYcDKo_C6RkWdZ"
+    },
+    {
+      "id": "13.01",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Kustomize Problem Statement and Ideology",
+      "driveId": "1iBRt6RE8WU-pyudoCcGxh42yVjt-_p6S"
+    },
+    {
+      "id": "13.02",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Kustomize vs Helm",
+      "driveId": "1PsJVeYymCeY6ouORBEqUG2zw5hoes0IA"
+    },
+    {
+      "id": "13.03",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "InstallationSetup",
+      "driveId": "1f_CxKyFr5tF5XWSK5fX7ObZmOdDGH2i3"
+    },
+    {
+      "id": "13.04",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "The kustomization.yaml File",
+      "driveId": "1jjf1ajhHVqkiFyZguyE2tKG5v4jSuJ7m"
+    },
+    {
+      "id": "13.05",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Kustomize Output",
+      "driveId": "183qsErUp4Md8O1uGgcWMchVDwbZ0PToC"
+    },
+    {
+      "id": "13.06",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Kustomize ApiVersion & Kind",
+      "driveId": "1FZAgrwvyetdot-x5i59WDlaVKacUyhnZ"
+    },
+    {
+      "id": "13.07",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Managing Directories",
+      "driveId": "1aA4tFP6fe0vzy9-ZbvEQs8bhaPM6Zoeb"
+    },
+    {
+      "id": "13.08",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Managing Directories Demo",
+      "driveId": "1hD_nzhPdJJ3qU5zUMpKGDNHo77tPGztH"
+    },
+    {
+      "id": "13.10",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Common Transformers",
+      "driveId": "1p5jhT_myZQYdbA3-eAFLoRoUjEYtofni"
+    },
+    {
+      "id": "13.11",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Image Transformers",
+      "driveId": "1a0EhGrn0GnQawRgO6f1y3yAELHle3CGv"
+    },
+    {
+      "id": "13.12",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Transformers Demo",
+      "driveId": "1lh6vQumS6Tqh_WDr76QjQFuVgVdqUEEo"
+    },
+    {
+      "id": "13.14",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Patches Intro",
+      "driveId": "1PLJQNie2bOGnL1Qx_fIWjKRP3SOvHBdk"
+    },
+    {
+      "id": "13.15",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Different Types of Patches",
+      "driveId": "1izQ5dGr3TwjFRjtfxp_Zx3EGpN7otxQi"
+    },
+    {
+      "id": "13.16",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Patches Dictionary",
+      "driveId": "1wZKB1c6KkOOdpPnafFZPzS-RBUE6o1Ak"
+    },
+    {
+      "id": "13.17",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Patches List",
+      "driveId": "1A4HwtX3t7NK7GvnW4df0L3m2ejwrfxEL"
+    },
+    {
+      "id": "13.19",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Overlays",
+      "driveId": "1gMrmfTplR80kvsab6FO9LXH_LlxrIx6V"
+    },
+    {
+      "id": "13.21",
+      "chapter": "13. (2025 Updates)Kustomize Basics",
+      "title": "Components",
+      "driveId": "1gpN631C6ocXzW9jKMIbKAcKBZA3OuaUU"
+    },
+    {
+      "id": "14.01",
+      "chapter": "14. Troubleshooting",
+      "title": "Troubleshooting - Section Introduction",
+      "driveId": "1gxrFCWgXjyWKglXv6rPiyOg-wbQ7rxw-"
+    },
+    {
+      "id": "14.02",
+      "chapter": "14. Troubleshooting",
+      "title": "Application Failure",
+      "driveId": "1WWxcKRiqFKfX1hZ9vqWzlcErTTNER5zq"
+    },
+    {
+      "id": "14.04",
+      "chapter": "14. Troubleshooting",
+      "title": "Lab Solution - Application Failure  (Optional)",
+      "driveId": "1r_bZw87CjmNX_I3aKnJwii9glo4aj7sd"
+    },
+    {
+      "id": "14.05",
+      "chapter": "14. Troubleshooting",
+      "title": "Control Plane Failure",
+      "driveId": "1YVPIQZR2k8aGlet6G7MUnsl31T2mX-Za"
+    },
+    {
+      "id": "14.07",
+      "chapter": "14. Troubleshooting",
+      "title": "Lab Solution - Control Plane Failure  (Optional)",
+      "driveId": "179vuZ4ynOORPKMyx2zxca59T7Irp3Gmo"
+    },
+    {
+      "id": "14.08",
+      "chapter": "14. Troubleshooting",
+      "title": "Worker Node Failure",
+      "driveId": "1L24OJeOCkF7xIcZa_EwGg708jCvTSHMo"
+    },
+    {
+      "id": "14.10",
+      "chapter": "14. Troubleshooting",
+      "title": "Lab Solution - Worker Node Failure  (Optional)",
+      "driveId": "13I3a_Rq2BzMHACi4U1K771TNFq3qAMJT"
+    },
+    {
+      "id": "15.03",
+      "chapter": "15. Other Topics",
+      "title": "JSON Path in Kubernetes",
+      "driveId": "1Nw53Z_DCf0gRYC8yECNRh4l5QqfT0kCE"
+    },
+    {
+      "id": "17.02",
+      "chapter": "17. Mock Exams",
+      "title": "Solution - Mock Exam -1 (Optional)",
+      "driveId": "18vLQSFa8zS5EAcdTBbitn3nuLuzYuycV"
+    },
+    {
+      "id": "17.04",
+      "chapter": "17. Mock Exams",
+      "title": "Mock Exam - 2 - Solution  (Optional)",
+      "driveId": "1kBgW556RQHiEW4Q6-JmR3CDSbBplebuS"
+    },
+    {
+      "id": "17.06",
+      "chapter": "17. Mock Exams",
+      "title": "Mock Exam - 3 - Solution  (Optional)",
+      "driveId": "1ovYwxVniBBP3U0xUhmDe_Ur9CKIJZi84"
+    },
+    {
+      "id": "18.03",
+      "chapter": "18. Bonus Section",
+      "title": "Conclusion",
+      "driveId": "1cGycL-rXDPeD_IyytijB3fVoqpFA0deo"
+    },
+    {
+      "id": "18.04",
+      "chapter": "18. Bonus Section",
+      "title": "What's Next",
+      "driveId": "1kCbXdSQbE-dgXW_JBFjR0-xAGEkoIfyA"
+    }
+  ]
+}

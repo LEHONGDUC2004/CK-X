@@ -29,6 +29,11 @@ export function indexCourse(root){
 }
 export function media(req,res){
  try{
+  if(req.url==='/video/drive'){
+   const file=fs.existsSync('.state/cka-drive.json')?'.state/cka-drive.json':'cka-drive.json'
+   const data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{items:[]}
+   return res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(data.items))
+  }
   if(!cache)cache=indexCourse(fs.readFileSync(rootFile,'utf8').trim())
   if(req.url==='/video'){
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'})
