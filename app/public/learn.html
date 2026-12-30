@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Học CKA · 6 tuần | CK-X</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#172944;font:16px/1.65 system-ui,sans-serif}
+header,main{max-width:1170px;margin:auto;padding:20px;display:flex;gap:26px;align-items:flex-start}header{align-items:center;justify-content:space-between}header b{font-size:21px}header span,small{color:#53637d}main{padding-top:0}
+aside,article{background:white;border:1px solid #dce3ef;border-radius:16px;padding:22px}aside{width:315px;flex:none;position:sticky;top:12px;max-height:96vh;overflow:auto}article{flex:1;min-width:0;padding:clamp(18px,3vw,40px)}
+a,button,summary{cursor:pointer;color:#304acc;font-weight:600}button,a{border:0;background:#eef2ff;font:600 14px/1.5 system-ui;padding:10px 14px;border-radius:9px;text-decoration:none}button:disabled{opacity:.45;cursor:default}a,.primary,nav button[aria-current=true]{background:#344bd4;color:white}
+nav button{display:block;text-align:left;width:100%;margin:4px 0;background:white;color:#344660}nav button:hover,button:hover:not(:disabled),a:hover{filter:brightness(.94)}
+progress{display:block;accent-color:#13876a;width:100%}nav details{margin-top:14px;font-size:14px}summary{padding:6px 0}h1,h2,h3{line-height:1.35}h1{font-size:clamp(24px,3vw,32px);margin:10px 0}h2{font-size:21px;margin-top:30px;border-top:1px solid #e1e6f0;padding-top:24px}h3{font-size:17px}p{margin:10px 0 16px}
+article details,.note,.quiz{border:1px solid #dce4f0;padding:10px 15px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}.note{background:#edf8f5;border:0;color:#175b51}.quiz{background:#f7f9ff}.quiz button{margin:4px;text-align:left}
+pre{background:#112136;color:#e8f4ff;padding:14px;overflow:auto;border-radius:8px;font:14px/1.65 monospace}
+footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px;align-items:center;justify-content:space-between}label{cursor:pointer;font-weight:600;color:#146e5d}input{accent-color:#13876a;width:17px;height:17px;vertical-align:middle}#content{overflow-wrap:anywhere}
+@media(max-width:780px){main{display:block}aside{width:100%;position:static;max-height:45vh;margin-bottom:14px}header,main{padding:12px;gap:8px}header span{display:none}nav details{margin:2px 0}header b{font-size:17px}aside{padding:14px}article{padding:16px}footer label{width:100%;order:-1}}
+</style>
+<header><b>CK-X <span> / </span> Học CKA</b><a href="/">← Về trang thi</a></header>
+<main>
+<aside><b id="count">Lộ trình 6 tuần</b><progress value="0" max="30"></progress><nav aria-label="Lộ trình"></nav></aside>
+<article><div id="content">Đang tải bài học…</div>
+<footer hidden><button id="prev">← Bài trước</button><label><input type="checkbox" id="done"> Đã học xong</label><button id="next" class="primary">Bài tiếp →</button></footer>
+<small>Tiến độ đọc lưu trên trình duyệt này, độc lập với điểm thi.</small></article>
+</main>
+<script src="/js/learn.js"></script>
+</html>

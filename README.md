@@ -2,15 +2,33 @@
 
 # CKA Practice Vietnam 🇻🇳
 
-**6 đề thi thử · 108 câu thực hành · 269 tiêu chí chấm điểm**
+**6 tuần học · 34 chuyên đề · 6 đề thi thử · 108 câu thực hành**
 
 Dựng Kubernetes trên máy cá nhân, làm bài qua SSH và xem lại từng điểm đã mất.
 
-[**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
+[**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
 </div>
 
 > Bản tùy chỉnh của [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X), dựa trên [CK-X Simulator của Sailor.sh](https://github.com/sailor-sh/CK-X). Dự án độc lập dành cho việc tự học. Các đề mô phỏng được tạo với sự hỗ trợ của AI, không phải đề chính thức của CNCF, Linux Foundation hay PSI.
+
+<a id="lo-trinh"></a>
+## Học CKA bằng tiếng Việt
+
+Sau khi [cài đặt](#cai-dat), chọn **Học CKA · 6 tuần** cạnh **START EXAM** hoặc mở [trang học trên máy](http://127.0.0.1:30080/learn.html). Bạn có thể đọc bài khi chưa mở phiên thi. Mỗi tuần có 5 buổi, kèm câu hỏi tự kiểm tra và phần giải nghĩa lệnh có thể mở từng bước.
+
+| Tuần | Nội dung | Mục tiêu cuối tuần |
+|:---:|---|---|
+| 1 | Kiến trúc và kubeadm | Giải thích đường đi của yêu cầu tạo Pod và cách worker gia nhập cụm |
+| 2 | Workload và lập lịch | Phân tích vì sao Pod được đặt lên một node cụ thể |
+| 3 | Mạng và lưu trữ | Lần theo kết nối từ Service đến Pod và kiểm tra PVC |
+| 4 | Quyền và bảo trì | Kiểm tra RBAC và lập kế hoạch bảo trì node |
+| 5 | Chẩn đoán sự cố | Chọn phép kiểm tra phù hợp trong 10 tình huống lỗi |
+| 6 | Thi thử và chữa bài | Làm đề có giới hạn thời gian và ôn lại điểm yếu từ báo cáo |
+
+Đánh dấu **Đã học xong** để lưu tiến độ trên trình duyệt. Trang sẽ nhớ buổi đang đọc khi bạn quay lại. Điểm thi được chấm riêng theo 269 tiêu chí của CK-X.
+
+> Các ví dụ lệnh dùng tên máy và tệp của KubeLab. Kho này tích hợp phần lý thuyết, không kèm môi trường KubeLab riêng. Khi thi, dùng đúng máy SSH và namespace trong đề. Không chạy lệnh dựng lại cụm trên máy thi.
 
 ## Chọn đề phù hợp
 
@@ -94,7 +112,7 @@ Xem thêm [hướng dẫn triển khai](scripts/COMPOSE-DEPLOY.md) và [cách vi
 
 ## Nguồn và giấy phép
 
-Bản Việt Nam bổ sung hướng dẫn này và tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
+Bản Việt Nam tích hợp [lộ trình học](app/public/cka-study.json), bổ sung tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
 
 - **Nền tảng** · [Sailor.sh](https://github.com/sailor-sh/CK-X) · [Business Source License 1.1](LICENSE). Giữ nguyên giấy phép, thương hiệu và thông báo bản quyền. Giấy phép giới hạn việc cung cấp dịch vụ hosted/managed và sử dụng thương mại.
 - **Bộ đề và bản tùy chỉnh nguồn** · [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X). Xem [README nguồn](README.upstream.md) để biết đầy đủ ghi công và điều khoản.
