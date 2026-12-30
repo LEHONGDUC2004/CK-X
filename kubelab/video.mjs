@@ -1,3 +1,4 @@
+import {narrate} from './narrate.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {pipeline} from 'node:stream'
@@ -39,6 +40,8 @@ export function media(req,res){
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'})
    return res.end(JSON.stringify(cache.items))
   }
+  const speech=/^\/video\/speech\/(\d{2}\.\d{2})\/(\d{1,5})$/.exec(req.url)
+  if(speech)return narrate(res,cache.files.get(speech[1]+'/vi'),speech[1],Number(speech[2]))
   const key=req.url.slice(7),file=cache.files.get(key)
   if(!file||!fs.lstatSync(file).isFile())return res.writeHead(404).end()
   if(key.includes('/')){

@@ -83,7 +83,107 @@
   if(loaded&&active&&movie.currentTime>0)put(active,movie.ended?0:Math.floor(movie.currentTime))
  }
  let online=false
+ // Narration uses the Vietnamese captions as a clock, independently of visible subtitles.
+ const dubBar=document.createElement('div')
+ dubBar.className='acRow acDub';dubBar.hidden=true
+ dubBar.innerHTML=`<label>Âm thanh <select aria-label="Âm thanh"><option value="vi">Tiếng Việt · AI</option><option value="original">Tiếng Anh gốc</option></select></label>
+ <label>Phụ đề <select aria-label="Phụ đề"><option value="en">Tiếng Anh</option><option value="vi">Tiếng Việt</option><option value="both">Song ngữ</option><option value="off">Tắt</option></select></label>
+ <small role="status"></small>`
+ $('.acActions').after(dubBar)
+ const [sound,captions]=dubBar.querySelectorAll('select'),status=dubBar.querySelector('small')
+ const voice=new Audio()
+ let vi,tracks=[],current=-1,session=0,usingDub=false,trackOK=true,priorMute=false
+ const warm=new Map()
+ function stopSpeech(){
+  voice.pause();current=-1
+  if(usingDub)status.textContent=''
+ }
+ function clearSpeech(){
+  session++;stopSpeech()
+  voice.removeAttribute('src');voice.load()
+  for(const el of warm.values()){el.removeAttribute('src');el.load()}
+  warm.clear()
+  if(usingDub)movie.muted=priorMute
+  usingDub=false;vi=null;tracks=[];dubBar.hidden=true
+ }
+ function failedVoice(){
+  if(!usingDub)return
+  stopSpeech();usingDub=false;movie.muted=priorMute
+  sound.value='original'
+  status.textContent='Chưa phát được giọng Việt. Đang dùng tiếng gốc.'
+ }
+ function syncVoice(){
+  if(!usingDub||!vi?.cues||movie.paused||movie.seeking||movie.ended||movie.readyState<3)return
+  const cues=vi.cues,t=movie.currentTime
+  let lo=0,hi=cues.length
+  while(lo<hi){const mid=(lo+hi)>>1;if(cues[mid].startTime<=t)lo=mid+1;else hi=mid}
+  const i=lo-1,c=cues[i]
+  if(i===current&&i>=0)return
+  if(!c||c.endTime<=t||c.endTime-t<0.15)return
+  stopSpeech();current=i
+  const epoch=session
+  const url=n=>'/video/speech/'+active+'/'+n
+  status.textContent='Đang chuẩn bị giọng đọc…'
+  voice.onloadedmetadata=()=>{
+   if(current!==i||epoch!==session||!usingDub)return
+   const duration=Math.max(.25,(cues[i+1]?.startTime??c.endTime)-c.startTime)
+   const scale=Math.max(.94,Math.min(1.42,voice.duration/duration))
+   const offset=Math.max(0,movie.currentTime-c.startTime)
+   voice.playbackRate=Math.max(.6,Math.min(2.25,scale*movie.playbackRate))
+   if(offset>.45)voice.currentTime=Math.min(voice.duration,offset*scale)
+  }
+  voice.onplaying=()=>{if(current===i)status.textContent=''}
+  voice.onerror=()=>{if(current===i&&epoch===session)failedVoice()}
+  voice.src=url(i)
+  voice.volume=movie.volume
+  voice.play().catch(err=>{if(err.name!=='AbortError'&&epoch===session&&current===i)failedVoice()})
+  for(const n of warm.keys())if(n<=i||n>i+3)warm.delete(n)
+  for(let n=i+1;n<=i+3&&n<cues.length;n++)if(!warm.has(n)){
+   const el=new Audio();el.preload='auto';el.src=url(n);warm.set(n,el)
+  }
+ }
+ function setTracks(){
+  for(const el of tracks){
+   const show=captions.value===el.srclang||captions.value==='both'
+   el.track.mode=show?'showing':'hidden'
+  }
+ }
+ function setVoice(){
+  stopSpeech()
+  if(!usingDub)priorMute=movie.muted
+  usingDub=sound.value==='vi'&&!!vi&&trackOK
+  movie.muted=usingDub||priorMute
+  status.textContent=vi&&trackOK?'':'Bài này thiếu phụ đề Việt. Đang dùng tiếng gốc.'
+  setTracks();syncVoice()
+ }
+ function initSpeech(){
+  const epoch=session
+  tracks=Array.from(movie.querySelectorAll('track'))
+  vi=tracks.find(el=>el.srclang==='vi')?.track
+  trackOK=true
+  dubBar.hidden=false
+  sound.options[0].disabled=!vi
+  sound.value=vi?get('voice','vi'):'original'
+  for(const opt of captions.options)opt.disabled=opt.value==='both'?tracks.length<2:opt.value!=='off'&&!tracks.some(el=>el.srclang===opt.value)
+  captions.value=get('subtitle','en')
+  if(!captions.selectedOptions.length||captions.selectedOptions[0].disabled)captions.value=tracks[0]?.srclang||'off'
+  for(const el of tracks){
+   el.onload=()=>{if(epoch===session)syncVoice()}
+   el.onerror=()=>{if(epoch===session&&el.srclang==='vi'){trackOK=false;sound.value='original';setVoice()}}
+  }
+  setVoice()
+ }
+ sound.onchange=()=>{put('voice',sound.value);setVoice()}
+ captions.onchange=()=>{put('subtitle',captions.value);setTracks()}
+ for(const event of ['timeupdate','playing'])movie.addEventListener(event,syncVoice)
+ for(const event of ['pause','waiting','seeking','ended'])movie.addEventListener(event,stopSpeech)
+ movie.addEventListener('ratechange',()=>{if(!movie.paused){stopSpeech();syncVoice()}})
+ movie.addEventListener('volumechange',()=>{
+  voice.volume=movie.volume
+  if(usingDub&&!movie.muted){priorMute=false;sound.value='original';sound.onchange()}
+ })
  function reset(){
+  clearSpeech()
   $('.acFrame')?.remove()
   save();loaded=false;active=null;movie.onloadedmetadata=null
   movie.pause();movie.removeAttribute('src');movie.replaceChildren();movie.load()
@@ -136,19 +236,31 @@
    return
   }
   const position=at??Number(get(active))
-  movie.onloadedmetadata=()=>{
+  movie.onloadedmetadata=async()=>{
    if(active!==row.id)return
    if(position>0&&position<movie.duration)movie.currentTime=position
    loaded=true
    movie.playbackRate=Number(get('rate','1'))
-   movie.play().catch(()=>{})
+   const epoch=session
+   if(usingDub){
+    status.textContent='Đang chuẩn bị giọng đọc…'
+    try{
+     const cue=Array.from(vi.cues||[]).findIndex(x=>x.endTime>movie.currentTime)
+     const res=await fetch('/video/speech/'+active+'/'+Math.max(0,cue),{signal:AbortSignal.timeout(20000)})
+     if(!res.ok)throw Error()
+     await res.arrayBuffer()
+     if(epoch===session&&usingDub)status.textContent=''
+    }catch{if(epoch===session)failedVoice()}
+   }
+   if(epoch===session)movie.play().catch(()=>{})
   }
   movie.src='/video/'+active
   for(const lang of row.subs){
    const track=document.createElement('track')
    track.kind='subtitles';track.srclang=lang;track.label=lang==='vi'?'Tiếng Việt':'English'
-   track.default=lang==='vi';track.src='/video/'+active+'/'+lang;movie.append(track)
+   track.default=lang==='en';track.src='/video/'+active+'/'+lang;movie.append(track)
   }
+  initSpeech()
  }
  async function open(target,preferred){
   const ticket=++seq

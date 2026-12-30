@@ -6,7 +6,7 @@
 
 Học theo lộ trình tiếng Việt, xem video qua Google Drive hoặc từ thư viện cá nhân, thực hành trên cụm Kubernetes và xem lại từng điểm đã mất khi thi thử.
 
-[**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Video**](#video) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
+[**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Video**](#video) · [**Thuyết minh**](#thuyet-minh) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
 </div>
 
@@ -59,12 +59,30 @@ Kho mã nguồn chứa [danh mục 201 liên kết video](kubelab/cka-drive.json
 | Hoàn thành bài | Đánh dấu thủ công | Tự đánh dấu khi phát hết hoặc chọn thủ công |
 | Mốc của 21 lab K3s và 13 lab kubeadm | Hiện thời gian để tự tua | Tự tua đến mốc |
 | Nhớ vị trí từng giây, gắn mốc vào ghi chú | Không đồng bộ từ Drive | Có |
-| Phụ đề và tốc độ | Theo trình phát Google Drive | Phụ đề Việt/Anh khi có tệp SRT và tốc độ 0,75× đến 2× |
+| Phụ đề và tốc độ | Theo trình phát Google Drive | Anh, Việt, song ngữ hoặc tắt. Tốc độ từ 0,75× đến 2× |
+| Thuyết minh tiếng Việt | Theo âm thanh có sẵn trong video | Piper đọc phụ đề Việt ngay trên máy |
 
 Muốn dùng video lưu trên máy? Làm theo [hướng dẫn kết nối thư mục cá nhân](kubelab/VIDEO.md), rồi chọn **Trên máy**. Tiến độ và ghi chú dùng chung theo mã bài trong cùng trình duyệt. Giữ riêng thư mục `kubelab/.state/` vì có khóa phiên.
 
+<a id="thuyet-minh"></a>
+### Nghe tiếng Việt, đọc phụ đề tiếng Anh
+
+Trong **Video → Trên máy**, chọn **Âm thanh → Tiếng Việt · AI** và **Phụ đề → Tiếng Anh**. Bạn có thể nghe phần giải thích bằng tiếng Việt trong khi đối chiếu thuật ngữ Kubernetes bằng tiếng Anh. Khi tạm dừng hoặc tua video, giọng đọc đi theo mốc phụ đề.
+
+- **Cài lần đầu trên Windows** — Chuẩn bị Python 3.12 và làm theo [hướng dẫn cài Piper trong KubeLab](kubelab/VIDEO.md#thuyet-minh). Cần Internet để tải thư viện và mô hình giọng đọc một lần.
+- **Chuẩn bị phụ đề** — Đặt hai tệp `_vi.srt` và `_en.srt` cạnh video cùng tên. Piper dùng bản Việt để đọc, còn bạn có thể chọn ngôn ngữ hiển thị riêng.
+- **Khi nghe tiếng gốc** — Kiểm tra nguồn đang là **Trên máy**, mô hình đã cài và bài có phụ đề Việt. KubeLab dùng tiếng gốc nếu thiếu giọng đọc hoặc phụ đề Việt.
+
 <a id="lo-trinh"></a>
 ## Học CKA bằng tiếng Việt
+
+**Trong KubeLab**, bấm **6 tuần** để xem 30 buổi học. Thanh chọn tuần ở phía trên giữ nguyên vị trí khi bạn cuộn qua các buổi. Trên điện thoại, sáu tuần được xếp thành hai hàng để dễ chọn.
+
+1. Chọn tuần và mở phần kiến thức cần ôn. Mỗi buổi có khung riêng với mục tiêu, tiêu chí hoàn thành và các lab liên quan.
+2. Bấm mốc **Video** nếu có để xem phần lý thuyết, rồi chọn bài K3s hoặc kubeadm để thực hành.
+3. Theo dõi số tiêu chí đã đạt. KubeLab tự đánh dấu buổi học khi bạn hoàn thành các lab và câu chẩn đoán đi kèm. Bạn cũng có thể tự đánh dấu để theo dõi lịch học.
+
+**Trang lý thuyết CK-X**
 
 Sau khi [cài đặt](#cai-dat), chọn **Học CKA · 6 tuần** cạnh **START EXAM** hoặc mở [trang học trên máy](http://127.0.0.1:30080/learn.html). Bạn có thể đọc bài khi chưa mở phiên thi. Mỗi tuần có 5 buổi, kèm câu hỏi tự kiểm tra và phần giải nghĩa lệnh có thể mở từng bước.
 

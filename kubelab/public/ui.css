@@ -168,3 +168,56 @@ body.watching main{visibility:hidden}
 
 .tline button.videoStamp{background:#203653;color:#c2e4ff;padding:4px 9px;border-radius:6px;white-space:nowrap}
 .tline button.videoStamp:hover{background:#264e81}
+
+#academy .acDub{justify-content:flex-start;gap:10px 18px;margin-top:14px;font-size:13px;color:#becce5}
+#academy .acDub select{padding:5px 9px;color:white}
+#academy .acDub small{color:#f3d290}
+#academy:has(.acDub:not([hidden])) video{max-height:max(180px,calc(100dvh - 360px))}
+
+/* Six-week roadmap: keep navigation visible and scroll only the syllabus. */
+#road{--gutter:clamp(14px,2.5vw,26px);--tint:#f5f7fc;--edge:#d9e1ed;--sub:#475974;--accent:#304bb8}
+#road>.roadTop,#road>.roadStats,#road>.weekNav{flex:none;padding-inline:var(--gutter)}
+#road .roadScroll{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:20px var(--gutter) 26px;overflow-wrap:anywhere}
+#road .roadScroll>h2{margin:0 0 5px;font-size:21px}
+#road .roadScroll p{margin:5px 0 10px;color:var(--sub);line-height:1.55}
+#road .roadScroll .focus{font-size:14px;border-left:3px solid #8498ea;padding:8px 12px;background:var(--tint);margin:12px 0 16px}
+#road .roadScroll details{margin:7px 0;padding:0 14px;border:1px solid var(--edge);border-radius:9px}
+#road .roadScroll summary{padding:10px 0;font-size:14px;font-weight:600}
+#road .day{display:block;margin:14px 0;padding:16px 18px;border:1px solid var(--edge);border-radius:12px;background:var(--tint)}
+#road .day .tline{gap:8px 12px}
+#road .day label{flex:1 1 275px;display:flex;gap:10px;align-items:center;font-weight:650;font-size:16px;cursor:pointer}
+#road .day input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--green)}
+#road .day .completeMark{font-size:13px;color:var(--sub);font-weight:500}
+#road .day:has(input:checked){border-left:4px solid #159875}
+#road .day:has(input:checked) .completeMark{color:var(--green)}
+#road .day p{margin:10px 0 12px}
+#road .targets{display:flex;gap:7px;flex-wrap:wrap}
+#road .targets>*{white-space:normal;max-width:100%;text-align:left;background:white;color:var(--accent);border:1px solid var(--edge);padding:7px 10px;border-radius:8px;font-size:13px}
+#road .targets>*:hover,#road .fault button:hover{border-color:var(--accent)}
+#road .fault{display:grid;gap:7px;border-top:1px solid var(--edge);margin-top:14px;padding-top:13px}
+#road .fault button{text-align:left;justify-content:flex-start;border:1px solid var(--edge);white-space:normal}
+#road .fault button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#road .roadScroll>.tline{margin-top:18px}
+@media(prefers-color-scheme:dark){
+ #road{--edge:#364256;--sub:#c3ccdb;--tint:#1c2432;--accent:#afbeff;--green:#63dfbd;color:#f2f5fa;background:#111722;--line:#364256}
+ #road .roadStats,#road .weekNav button:not([aria-pressed=true]),#road .targets>*{background:#222d40;color:#c1d1ff}
+ #road .targets small{color:#adc0ea}
+}
+@media(max-width:760px){
+ #road .weekNav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-block:8px}
+ #road .weekNav button{padding:5px 7px;font-size:12px}
+ #road .roadTop{padding-block:10px 6px}
+ #road .roadTop .eyebrow{display:none}
+ #road .roadTop h2{font-size:18px}
+ #road .roadStats{gap:3px 10px;font-size:12px;padding-block:5px}
+ #road .roadScroll{padding-top:14px}
+ #road .day{padding:12px}
+ #road .day label{flex-basis:100%;font-size:15px}
+ #road .targets>*{flex:1 1 100%;justify-content:flex-start}
+}
+@media(max-height:540px){
+ #road .roadStats,#road .roadTop .eyebrow{display:none}
+ #road .roadTop{padding-block:4px}
+ #road .weekNav{display:flex;overflow-x:auto;padding-block:4px}
+ #road .weekNav button{flex:none;flex-direction:row;padding:6px}
+}
