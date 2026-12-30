@@ -2,6 +2,9 @@
 process.env.TRACK_METRICS = 'false'; // never call the metric server from tests
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const redisClient = require('../src/utils/redisClient');
 const sshService = require('../src/services/sshService');
 const remoteDesktopService = require('../src/services/remoteDesktopService');
@@ -110,4 +113,91 @@ test('grading keeps the question order and ranks against the pass mark of the la
   assert.strictEqual(data.percentageScore, 66);
   assert.strictEqual(data.passMark, 67);
   assert.strictEqual(data.rank, 'low', '66% is not a pass when the lab needs 67%');
+});
+
+/** A finished, not yet graded exam of two questions (5 points each); checks named in `failing` fail */
+function finishedExam(t) {
+  const lab = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-'));
+  t.after(() => fs.rmSync(lab, { recursive: true }));
+  const q = (id) => ({ id, verification: [{ id: '1', verificationScriptFile: `q${id}_s1.sh`, weightage: 5 }] });
+  fs.writeFileSync(path.join(lab, 'config.json'), '{}');
+  fs.writeFileSync(path.join(lab, 'assessment.json'), JSON.stringify({ questions: [q('1'), q('2')] }));
+
+  const redis = { status: 'READY', result: null };
+  t.mock.method(redisClient, 'getExamInfo', async () => ({ assetPath: path.relative(process.cwd(), lab), config: {} }));
+  t.mock.method(redisClient, 'getExamStatus', async () => redis.status);
+  t.mock.method(redisClient, 'getExamResult', async () => redis.result);
+  t.mock.method(redisClient, 'updateExamStatus', async (_id, s) => { redis.status = s; });
+  t.mock.method(redisClient, 'persistExamResult', async (_id, r) => { redis.result = JSON.parse(JSON.stringify(r)); });
+
+  const failing = new Set();
+  const checks = [];
+  t.mock.method(sshService, 'executeCommand', async (cmd) => {
+    const check = cmd.match(/q\d+_s\d+/)[0];
+    checks.push(check);
+    return { exitCode: failing.has(check) ? 1 : 0, stdout: '', stderr: '' };
+  });
+  const gradeAll = async () => {
+    await examService.evaluateExam('e1', {});
+    while (redis.status === 'EVALUATING') await new Promise(setImmediate);
+  };
+  return { redis, failing, checks, gradeAll };
+}
+
+test('grading one question again runs only its checks, updates the total and keeps the first grading', async (t) => {
+  const { redis, failing, checks, gradeAll } = finishedExam(t);
+  failing.add('q1_s1');
+  await gradeAll();
+  const first = redis.result;
+  assert.strictEqual(first.totalScore, 5);
+  assert.ok(!('firstGrading' in first));
+
+  failing.clear();
+  checks.length = 0;
+  const { data } = await examService.evaluateExam('e1', { questionId: '1' });
+  assert.deepStrictEqual(checks, ['q1_s1']);
+  assert.deepStrictEqual([data.totalScore, data.totalPossibleScore, data.percentageScore], [10, 10, 100]);
+  assert.deepStrictEqual(data.evaluationResults.map((e) => e.id), ['1', '2']);
+  assert.strictEqual(redis.status, 'EVALUATED');
+  assert.strictEqual(redis.result.totalScore, 10);
+  assert.deepStrictEqual(redis.result.firstGrading, first);
+
+  await examService.evaluateExam('e1', { questionId: '2' });
+  assert.deepStrictEqual(redis.result.firstGrading, first, 'the very first grading, not the one before');
+
+  await gradeAll();
+  assert.strictEqual(redis.result.totalPossibleScore, 10, 'grading everything counts no question twice');
+  assert.deepStrictEqual(redis.result.firstGrading, first);
+});
+
+test('one question is refused before the exam is graded, beside another grading and when unknown', async (t) => {
+  const { redis, checks, gradeAll } = finishedExam(t);
+  const refusal = async (questionId) => {
+    const before = redis.status;
+    const r = await examService.evaluateExam('e1', { questionId });
+    assert.strictEqual(r.success, false);
+    assert.strictEqual(redis.status, before, 'a refused grading leaves the status alone');
+    return r.error;
+  };
+  assert.strictEqual(await refusal('1'), 'Cannot grade one question now');
+  await gradeAll();
+  checks.length = 0;
+  await refusal('99');
+  redis.status = 'EVALUATING';
+  assert.strictEqual(await refusal('1'), 'Cannot grade one question now');
+  assert.deepStrictEqual(checks, []);
+});
+
+test('two questions at the same moment: the second is refused, so neither result is lost', async (t) => {
+  const { redis, failing, gradeAll } = finishedExam(t);
+  failing.add('q1_s1').add('q2_s1');
+  await gradeAll();
+  failing.clear();
+
+  const both = await Promise.all(['1', '2'].map((questionId) => examService.evaluateExam('e1', { questionId })));
+  assert.deepStrictEqual(both.map((r) => r.success), [true, false]);
+  assert.strictEqual(redis.result.totalScore, 5);
+
+  await examService.evaluateExam('e1', { questionId: '2' });
+  assert.strictEqual(redis.result.totalScore, 10, 'graded once the first one is done');
 });

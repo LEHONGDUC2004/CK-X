@@ -100,6 +100,11 @@
     text-align: center;
 }
 
+.first-grading {
+    margin: 10px 0 0;
+    color: #666;
+}
+
 .rank-display {
     display: flex;
     align-items: center;
@@ -157,6 +162,30 @@
 
 .question-score {
     font-size: 16px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.re-evaluate-question {
+    margin-left: 15px;
+    padding: 6px 12px;
+    min-width: 125px;
+    background-color: white;
+    color: #1565c0;
+    border: 1px solid #1565c0;
+}
+
+.re-evaluate-question:hover:not(:disabled) {
+    color: white;
+}
+
+.re-evaluate-question:disabled {
+    background-color: white;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .verification-items {

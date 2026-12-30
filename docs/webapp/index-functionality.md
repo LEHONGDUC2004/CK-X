@@ -88,6 +88,7 @@ The `index.html` file serves as the main landing page for the CK-X Simulator. He
 </section>
 ```
 - **Main CTA**: "START EXAM" button triggers exam selection flow
+- **Exam scores**: first attempt and retakes at every exam, as graded at End Exam (`/facilitator/api/v1/exams/scores`); hidden until there is one
 - **Scroll Indicator**: Visual cue for content below
 
 #### Features Section

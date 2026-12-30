@@ -341,13 +341,14 @@ async function cleanupExamEnvironment(examId) {
  * 
  * @param {string} examId - The ID of the exam to evaluate
  * @param {Array} questions - Array of questions with verification steps
+ * @param {Object} examConfig - the lab config.json
+ * @param {Object} [stored] - from the stored result: `keep`, the results of questions that are
+ *   not graded this time, and `firstGrading`, the result of the first grading
  * @returns {Promise<Object>} Result object with evaluation data
  */
-async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
+async function evaluateExamOnJumphost(examId, questions, examConfig = {}, { keep = [], firstGrading } = {}) {
   try {
-    let totalScore = 0;
-    let totalPossibleScore = 0;
-    const evaluationResults = [];
+    const evaluationResults = [...keep];
 
     //log number of questions 
     logger.info(`Number of questions to evaluate: ${questions.length}`);
@@ -374,7 +375,6 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
       for (const verification of question.verification) {
         const verificationScript = verification.verificationScriptFile;
         const weightage = parseInt(verification.weightage, 10);
-        totalPossibleScore += weightage;
 
         try {
           // Execute the verification script directly using sshService
@@ -391,7 +391,6 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
           // Determine if the verification passed
           const isValid = result.exitCode === 0;
           const score = isValid ? weightage : 0;
-          totalScore += score;
 
           // Log info about verification
           logger.info(`Verification ID: ${verification.id}`);
@@ -446,6 +445,10 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
     });
     evaluationResults.sort((a, b) => Number(a.id) - Number(b.id));
 
+    const checks = evaluationResults.flatMap((r) => r.verificationResults);
+    const totalScore = checks.reduce((total, c) => total + c.score, 0);
+    const totalPossibleScore = checks.reduce((total, c) => total + c.weightage, 0);
+
     // Calculate percentage score
     const percentageScore = totalPossibleScore > 0 ? 
       Math.round((totalScore / totalPossibleScore) * 100) : 0;
@@ -469,7 +472,8 @@ async function evaluateExamOnJumphost(examId, questions, examConfig = {}) {
       passMark,
       rank,
       evaluationResults,
-      completedAt: new Date().toISOString()
+      completedAt: new Date().toISOString(),
+      firstGrading
     };
 
     // Store result in Redis using the new persistExamResult method

@@ -344,6 +344,8 @@ services:
       - REDIS_PORT=6379
       - TRACK_METRICS=true # based on the environment variable TRACK_METRICS, the facilitator will send metrics to the metric server
       - RESETTER_URL=http://resetter:3000 # resets the jumphosts when a session is terminated
+    volumes:
+      - ./exam-reports:/exam-reports:ro # Saved sessions: the dashboard lists their scores
     restart: unless-stopped
     depends_on:
       - jumphost

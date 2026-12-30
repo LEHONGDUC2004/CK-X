@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const completedAtElement = document.getElementById('completedAt');
     const totalScoreElement = document.getElementById('totalScore');
     const totalPossibleScoreElement = document.getElementById('totalPossibleScore');
+    const firstGradingElement = document.getElementById('firstGrading');
     const rankTextElement = document.getElementById('rankText');
     const rankBadgeElement = document.getElementById('rankBadge');
     const questionsContainer = document.getElementById('questionsContainer');
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Configuration for polling
     const POLLING_INTERVAL = 2000; // 5 seconds
-    const MAX_POLLING_TIME = 100000; // 10 minutes (600 seconds)
+    const MAX_POLLING_TIME = 600000; // 10 minutes (600 seconds)
     let pollingStartTime = 0;
     let pollingTimer = null;
     let currentExamId = null; // Store the current exam ID
@@ -157,6 +158,36 @@ document.addEventListener('DOMContentLoaded', function() {
             reEvaluateBtn.disabled = false;
             reEvaluateBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Re-evaluate Exam';
             showError('Failed to start re-evaluation: ' + error.message);
+        });
+    }
+    
+    // Grade one question again: the server returns the whole updated result, the page stays as it is until then
+    function reEvaluateQuestion(questionId, button) {
+        // One grading at a time, the server refuses a second one
+        document.querySelectorAll('#reEvaluateBtn, .re-evaluate-question').forEach(b => { b.disabled = true; });
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Evaluating...';
+        
+        fetch(`/facilitator/api/v1/exams/${currentExamId}/evaluate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ questionId })
+        })
+        .then(async response => {
+            const data = await response.json().catch(() => ({})); // an nginx error page is not JSON
+            if (!response.ok) {
+                throw new Error(data.message || `HTTP error! Status: ${response.status}`);
+            }
+            renderExamResults(data);
+            document.querySelector(`#question-${questionId} button`).focus({ preventScroll: true });
+        })
+        .catch(error => {
+            console.error(`Error re-evaluating question ${questionId}:`, error);
+            showError(`Failed to re-evaluate question ${questionId}: ${error.message}`);
+        })
+        .finally(() => {
+            reEvaluateBtn.disabled = false;
         });
     }
     
@@ -370,6 +401,8 @@ document.addEventListener('DOMContentLoaded', function() {
         // Update score
         totalScoreElement.textContent = results.totalScore;
         totalPossibleScoreElement.textContent = results.totalPossibleScore;
+        firstGradingElement.textContent = results.firstGrading
+            ? `First graded: ${results.firstGrading.percentageScore}% (${formatDate(results.firstGrading.completedAt)})` : '';
         
         // Pass or fail against the pass mark of the real exam (older results do not carry it)
         rankTextElement.textContent = `${results.percentageScore}%` + (results.passMark
@@ -406,6 +439,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Create question card
                 const questionCard = document.createElement('div');
                 questionCard.className = 'question-card';
+                questionCard.id = `question-${question.id}`;
                 
                 // Create question header
                 const questionHeader = document.createElement('div');
@@ -413,7 +447,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 questionHeader.innerHTML = `
                     <h3 class="question-title">Question ${question.id}</h3>
                     <div class="question-score">${questionScore} of ${questionPossibleScore}</div>
+                    <button class="btn re-evaluate-question" aria-label="Re-evaluate question ${question.id}">
+                        <i class="fas fa-sync-alt"></i> Re-evaluate
+                    </button>
                 `;
+                questionHeader.querySelector('button').addEventListener('click', event => {
+                    reEvaluateQuestion(question.id, event.currentTarget);
+                });
                 
                 // Create verification list
                 const verificationList = document.createElement('ul');
@@ -453,7 +493,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Add retry button event listener
-    retryButton.addEventListener('click', fetchExamResults);
+    retryButton.addEventListener('click', () => fetchExamResults()); // not the click event as exam ID
     
     // Start by fetching exam results
     fetchExamResults();

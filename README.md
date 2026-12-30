@@ -109,11 +109,13 @@ docker compose down --volumes --remove-orphans
 Terminating a session deletes its clusters and resets the exam servers. Right before that, the session is saved to `exam-reports/<start>_<lab>_<id>/` in this folder (kept by every command above, also the full reset; ignored by git):
 
 - `REPORT.md`: start here. Score, time used, points lost per concept, and for every question that lost points: the question, what each failed check printed, where your work is, and the reference answer
-- `result.json`, `questions.json`, `answers.md`, `exam.json`: the grading with each check's output, the questions, the reference answers, the exam settings and times
+- `result.json`, `questions.json`, `answers.md`, `exam.json`: the grading with each check's output (and the first grading, if you graded again), the questions, the reference answers, the exam settings and times
 - `clusters/<cluster>/`: each cluster as you left it: every object as YAML (`namespaces/<ns>.yaml`, `cluster-scoped.yaml`), events, `describe` output, pod logs
 - `servers/<host>/`: what you did on each server: `commands.txt` (every command with its time), the files you created under `/home/candidate`, `/root`, `/tmp/exam` and `/opt`
 
 To turn it into a study plan, ask Claude Code in this repository: *"Analyse exam-reports/&lt;folder&gt;: for every lost point say what I did wrong, the right way to do it and what to practise"*.
+
+The dashboard lists your score at every exam from these folders, first attempt and retakes. Only the grading at End Exam counts, not what you grade again after corrections.
 
 While a session is still open, the same report is at `http://localhost:30080/facilitator/api/v1/exams/<exam id>/report`.
 

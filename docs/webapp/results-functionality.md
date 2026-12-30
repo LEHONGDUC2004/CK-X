@@ -152,6 +152,8 @@ The `results.html` file provides a comprehensive results interface for the CK-X 
    - Learning resources
 
 2. **Re-evaluation**
+   - The whole exam (button at the top) or one question (button on its card), which takes only as long as its own checks
+   - The total follows; the score of the first grading stays below it
    - Score recalculation
    - Performance reassessment
    - Result updates

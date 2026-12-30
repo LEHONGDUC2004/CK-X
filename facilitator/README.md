@@ -100,6 +100,9 @@ The service is accessible at:
   - Get a list of all exams
   - Returns an array of exam objects containing id, name, category, description, etc.
 
+- **GET /api/v1/exams/scores**
+  - The score at every exam, newest first: the first attempt and its `retakes`, as graded at End Exam. Read from `/exam-reports` (the saved sessions) and the open exam
+
 - **POST /api/v1/exams/**
   - Create a new exam
   - Returns exam ID and type (placeholder)
@@ -113,8 +116,9 @@ The service is accessible at:
   - Returns empty object (placeholder)
 
 - **POST /api/v1/exams/:examId/evaluate/**
-  - Evaluate an exam
-  - Returns empty object (placeholder)
+  - Grade the whole exam in the background: poll `/status` until `EVALUATED`, then read `/result`
+  - With `{ "questionId": "13" }`: grade only that question again, wait for it and return the updated result. `409` if the exam has not been graded yet or another grading is running
+  - The result of the first grading is kept in `firstGrading`
 
 - **POST /api/v1/exams/:examId/end**
   - End an exam

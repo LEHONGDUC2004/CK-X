@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Loading labs on page load...');
     // Load labs data when the page loads
     fetchLabs(false);
+    fetchExamScores();
 
     // Function to check current exam status
     function checkCurrentExamStatus() {
@@ -243,6 +244,41 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
         });
+    }
+    
+    // List the score at every exam: first attempt and retakes; stays hidden when there is none
+    function fetchExamScores() {
+        fetch('/facilitator/api/v1/exams/scores')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch exam scores. Status: ' + response.status);
+                }
+                return response.json();
+            })
+            .then(exams => {
+                const section = document.getElementById('examScores');
+                const rows = section.querySelector('tbody');
+                const day = time => new Date(time)
+                    .toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+                exams.forEach(exam => {
+                    const row = rows.insertRow();
+                    row.insertCell().textContent = day(exam.startedAt);
+                    const name = row.insertCell();
+                    name.textContent = exam.name;
+                    if (exam.openedBefore) {
+                        const note = document.createElement('small');
+                        note.textContent = 'Opened before without grading';
+                        name.appendChild(note);
+                    }
+                    row.insertCell().textContent = `${exam.percentageScore}% (${exam.totalScore}/${exam.totalPossibleScore})`;
+                    row.insertCell().textContent = exam.retakes
+                        .map(retake => `${retake.percentageScore}% (${day(retake.startedAt)})`).join(', ');
+                });
+                section.hidden = exams.length === 0;
+            })
+            .catch(error => {
+                console.error('Error fetching exam scores:', error);
+            });
     }
     
     // Fetch labs from the facilitator API

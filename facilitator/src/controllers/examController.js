@@ -155,6 +155,12 @@ async function evaluateExam(req, res) {
   const result = await examService.evaluateExam(examId, req.body);
   
   if (!result.success) {
+    if (result.error === 'Cannot grade one question now') {
+      return res.status(409).json({
+        error: result.error,
+        message: result.message
+      });
+    }
     return res.status(500).json({ 
       error: result.error,
       message: result.message
@@ -347,6 +353,20 @@ async function getExamReport(req, res) {
 }
 
 /**
+ * Get the score at every exam (first attempt and retakes), for the dashboard
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+async function getExamScores(req, res) {
+  try {
+    return res.status(200).json(await reportService.examScores());
+  } catch (error) {
+    logger.error('Error reading the exam scores', { error: error.message });
+    return res.status(500).json({ error: 'Failed to read the exam scores', message: error.message });
+  }
+}
+
+/**
  * Update exam events
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
@@ -447,6 +467,7 @@ module.exports = {
   getExamStatus,
   getExamResult,
   getExamReport,
+  getExamScores,
   updateExamEvents,
   submitMetrics
 }; 

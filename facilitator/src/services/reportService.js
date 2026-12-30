@@ -104,6 +104,10 @@ function renderReport({ examId, examInfo = {}, result, questions = [], answers =
     out.push(`- Ended: ${fmtTime(events.examEndTime)}${used}${allowed}`);
   }
   if (result && result.completedAt) out.push(`- Graded: ${fmtTime(result.completedAt)}`);
+  if (result && result.firstGrading) {
+    const first = result.firstGrading;
+    out.push(`- First grading: ${first.totalScore} / ${first.totalPossibleScore} (${first.percentageScore}%), ${fmtTime(first.completedAt)}. The score above is the latest one.`);
+  }
   if (result && result.outputsNote) out.push(`- Note: ${result.outputsNote}`);
   out.push('');
 
@@ -178,7 +182,7 @@ function renderReport({ examId, examInfo = {}, result, questions = [], answers =
     '## What is in this folder', '',
     '| Path | What it holds |',
     '|---|---|',
-    '| `result.json` | the grading: every check, its points and what it printed (`output`) |',
+    '| `result.json` | the grading: every check, its points and what it printed (`output`); `firstGrading` has the same for the first grading, if questions were graded again |',
     '| `questions.json`, `answers.md`, `exam.json` | the questions, the reference answers, the exam settings and times |',
     '| `clusters/<cluster>/namespaces/<ns>.yaml` | every object of that namespace at the end of the exam, in full |',
     '| `clusters/<cluster>/cluster-scoped.yaml` | cluster-wide objects: StorageClasses, PVs, ClusterRoles, ... |',
@@ -214,10 +218,65 @@ async function buildReport(examId) {
   return renderReport({ examId, examInfo, result, questions, answers });
 }
 
+/**
+ * The candidate's score at every exam, newest first: the first attempt and its retakes. Only the grading
+ * at End Exam counts, never what was graded again after corrections. Sessions nobody started on the exam
+ * page (API test runs) are left out.
+ * Reads the sessions saved in ./exam-reports and the one that is still open.
+ * shortcut: an exam is its lab id + total points, so a lab rewritten with the same total counts as a
+ * retake; compare questions.json once that happens
+ */
+async function examScores(dir = '/exam-reports') {
+  const sessions = [];
+  const add = (info, result, questions) => {
+    const startedAt = info && info.events && info.events.examStartTime;
+    if (!startedAt) return;
+    const first = result && (result.firstGrading || result);
+    const points = first
+      ? first.totalPossibleScore
+      : sum(questions.flatMap((q) => q.verification.map((v) => v.weightage)));
+    sessions.push({ exam: `${info.config.lab}/${points}`, name: info.name, startedAt, first });
+  };
+
+  const currentId = await redisClient.getCurrentExamId();
+  const current = currentId && await redisClient.getExamResult(currentId);
+  if (current) add(await redisClient.getExamInfo(currentId), current);
+
+  for (const folder of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    const read = (file) => {
+      try {
+        const json = JSON.parse(fs.readFileSync(path.join(dir, folder, file), 'utf8'));
+        return json.data || json;
+      } catch (error) {
+        return null; // not every session has every file
+      }
+    };
+    const exam = read('exam.json');
+    if (!exam || exam.id === currentId) continue;
+    // result-first-grading.json: kept by hand before results carried firstGrading
+    add(exam.info, read('result-first-grading.json') || read('result.json'), (read('questions.json') || {}).questions || []);
+  }
+
+  const opened = new Set();
+  const exams = new Map();
+  for (const { exam, name, startedAt, first } of sessions.sort((a, b) => a.startedAt - b.startedAt)) {
+    if (!first) {
+      opened.add(exam);
+      continue;
+    }
+    const { totalScore, totalPossibleScore, percentageScore } = first;
+    const score = { startedAt, totalScore, totalPossibleScore, percentageScore };
+    if (exams.has(exam)) exams.get(exam).retakes.push(score);
+    else exams.set(exam, { name, ...score, openedBefore: opened.has(exam), retakes: [] });
+  }
+  return [...exams.values()].reverse();
+}
+
 module.exports = {
   reportDirName,
   saveExamReport,
   answerSections,
   renderReport,
-  buildReport
+  buildReport,
+  examScores
 };

@@ -301,23 +301,34 @@ async function getExamQuestions(examId) {
   }
 }
 
+// True while one question is graded. Two at once would each write back the other's old result.
+let gradingQuestion = false;
+
 /**
- * Evaluate an exam
+ * Evaluate an exam. The whole exam is graded in the background (poll its status); with
+ * `questionId` only that question is graded again, and the updated result is returned.
  * @param {string} examId - The exam ID
  * @param {Object} evaluationData - The evaluation data
+ * @param {string} [evaluationData.questionId] - Grade only this question of a graded exam
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function evaluateExam(examId, evaluationData) {
+async function evaluateExam(examId, { questionId } = {}) {
+  // Read and set before anything is awaited, so two requests cannot both find it free
+  const busy = gradingQuestion;
+  if (questionId) gradingQuestion = true;
   try {
-    // Update exam status to EVALUATING
-    await redisClient.updateExamStatus(examId, 'EVALUATING');
+    // One question is merged into the stored result: it needs one, and no other grading may replace it meanwhile
+    const previous = await redisClient.getExamResult(examId);
+    if (questionId && (busy || !previous || await redisClient.getExamStatus(examId) === 'EVALUATING')) {
+      return {
+        success: false,
+        error: 'Cannot grade one question now',
+        message: previous
+          ? 'Another grading is still running. Wait for it, or use Re-evaluate Exam.'
+          : 'The exam has not been graded yet. End the exam first.'
+      };
+    }
 
-    MetricService.sendMetrics(examId, {
-      event: {
-        examEvaluationState: 'EVALUATING'
-      }
-    });
-    
     // Get exam data and question information
     const examInfo = await redisClient.getExamInfo(examId);
     if (!examInfo) {
@@ -329,6 +340,10 @@ async function evaluateExam(examId, evaluationData) {
     if (!questionsResponse.success) {
       throw new Error('Failed to get exam questions');
     }
+    const questions = questionsResponse.data.questions.filter((q) => !questionId || String(q.id) === String(questionId));
+    if (questionId && questions.length === 0) {
+      throw new Error(`Question ${questionId} not found`);
+    }
     
     // Get assessment path information
     const assetPath = examInfo.assetPath;
@@ -336,12 +351,28 @@ async function evaluateExam(examId, evaluationData) {
       throw new Error('Asset path not defined in exam info');
     }
     
+    // Update exam status to EVALUATING, only now: a grading that cannot start must not leave it behind
+    await redisClient.updateExamStatus(examId, 'EVALUATING');
+
+    MetricService.sendMetrics(examId, {
+      event: {
+        examEvaluationState: 'EVALUATING'
+      }
+    });
+
+    // The first grading is the real exam score: later ones carry it along
+    const firstGrading = previous ? previous.firstGrading || previous : undefined;
+    if (questionId) {
+      const keep = previous.evaluationResults.filter((r) => String(r.id) !== String(questionId));
+      return await jumphostService.evaluateExamOnJumphost(examId, questions, examInfo.config, { keep, firstGrading });
+    }
+
     // Start evaluation asynchronously using Promise
     // This will happen in the background while the response is sent back to the client
     Promise.resolve().then(async () => {
       try {
         // Call the jumphost service to perform the evaluation
-        await jumphostService.evaluateExamOnJumphost(examId, questionsResponse.data.questions, examInfo.config);
+        await jumphostService.evaluateExamOnJumphost(examId, questions, examInfo.config, { firstGrading });
       } catch (error) {
         logger.error(`Error in async exam evaluation for exam ${examId}`, { error: error.message });
         // Update exam status to EVALUATION_FAILED
@@ -364,6 +395,8 @@ async function evaluateExam(examId, evaluationData) {
       error: 'Failed to start exam evaluation',
       message: error.message
     };
+  } finally {
+    if (questionId && !busy) gradingQuestion = false;
   }
 }
 

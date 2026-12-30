@@ -19,6 +19,13 @@ router.post('/', validateCreateExam, examController.createExam);
 router.get('/current', examController.getCurrentExam);
 
 /**
+ * @route GET /api/v1/exams/scores
+ * @desc Get the score at every exam as graded at End Exam: first attempt and retakes, newest first
+ * @access Public
+ */
+router.get('/scores', examController.getExamScores);
+
+/**
  * @route GET /api/v1/exams/:examId/assets
  * @desc Get exam assets
  * @access Public
