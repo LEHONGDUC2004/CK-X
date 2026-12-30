@@ -117,3 +117,47 @@ header nav a.ckxLink:hover,header nav a.ckxLink:focus-visible{background:var(--l
 @media(max-width:900px){header nav svg{display:none}header .brand small{display:none}}
 @media(max-width:760px){header nav a.ckxLink{font-size:12px;padding-inline:3px}header nav{min-width:0;overflow-x:auto;white-space:nowrap;gap:2px;justify-content:safe space-evenly}header nav>*{flex-shrink:0}header:has(.ckxLink) #random{white-space:nowrap}}
 @media(max-width:380px){header nav a.ckxLink,header nav button,header nav .bankLink{font-size:11px;padding-inline:1px}}
+
+#watchCourse[aria-expanded=true]{color:var(--blue);border-bottom-color:currentColor}
+body.watching header nav button.active{color:var(--muted);border-bottom-color:transparent}
+body.watching main{visibility:hidden}
+#academy{position:fixed;inset:var(--head) 0 0;z-index:11;display:grid;grid-template-columns:clamp(260px,19vw,350px) minmax(0,1fr) clamp(280px,20vw,370px);background:#10141d;color:#edf2ff;--ac:#9cafff;color-scheme:dark}
+#academy>*{min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#41495a transparent}
+.acList,.acSide{background:#181e29}
+.acList{display:flex;flex-direction:column;border-right:1px solid #303949}
+.acHead,.acSide{padding:20px}
+.acHead{display:grid;gap:9px;border-bottom:1px solid #323a4b}
+.acHead progress{width:100%;height:8px;accent-color:#829aff}
+#academy small,.acCount,.acChapter,#academy p{font-size:13px;color:#adbbd1}
+#academy :is(input,textarea,select,button){color:inherit;border:1px solid #364358;border-radius:8px;background:#212a39;font:inherit;font-size:14px;padding:8px 11px}
+#academy :is(input,textarea){background:#101722;width:100%;min-width:0}
+#academy button:hover,#academy summary:hover{background:#2d3950}
+#academy button:disabled{opacity:.45}
+#academy :focus-visible{outline:2px solid var(--ac)}
+.acChapters{overflow:auto;scrollbar-width:thin;scrollbar-color:#46516b transparent;padding-bottom:30px}
+#academy details{padding:0;margin:0;border:0;border-bottom:1px solid #2b3445;background:none}
+#academy summary{padding:14px 18px;font-size:14px;color:#e5ebfa;cursor:pointer;font-weight:600}
+#academy .acChapters button{display:flex;width:100%;justify-content:flex-start;align-items:baseline;text-align:left;padding:10px 16px;gap:11px;background:transparent;border:0;border-left:3px solid transparent;border-radius:0;color:#c3cfe2}
+#academy .acChapters button:hover{background:#222c3d}
+#academy button[aria-current=true]{background:#283657;border-color:#94a7ff;color:white}
+#academy .finished span:first-child,#academy button[aria-pressed=true]{color:#6aebbe}
+.acCenter{padding:clamp(14px,1.6vw,32px)}
+.acRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#academy video{width:100%;aspect-ratio:16/9;max-height:calc(100dvh - 295px);display:block;background:#000;border-radius:10px;margin-top:16px}
+#academy h2{font-size:clamp(19px,1.5vw,26px);margin:16px 0;line-height:1.35}
+.acActions{justify-content:flex-start}
+#academy .acNext{background:#475ed4;border-color:#667ce9;color:white}
+.acDone{margin-left:auto}
+.acSide{border-left:1px solid #303949}
+#academy textarea{display:block;margin:14px 0 6px;min-height:135px;height:29dvh;resize:vertical;line-height:1.65}
+.acLinks{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 18px;margin-bottom:18px;border-bottom:1px solid #323b4d}
+#academy .acLinks button,#academy .acStamp{color:#adbeff;font-size:13px;padding:5px 8px}
+.acLabs>div{background:#111824;border:1px solid #303e54;border-radius:10px;padding:14px;margin-top:14px}
+.acLabs b{display:block;margin:5px 0 12px}
+.acLabs button{margin-right:5px}
+.acError{color:#ffce90}
+@media(max-width:1100px){#academy{grid-template-columns:260px 1fr;grid-template-rows:auto 1fr;overflow:auto}.acList{grid-row:1/3;max-height:calc(100dvh - var(--head));position:sticky;top:0}#academy .acCenter,#academy .acSide{overflow:visible}#academy textarea{height:150px}}
+@media(max-width:760px){#academy{display:flex;flex-direction:column}#academy>*{flex:none}.acList{position:static;order:2;max-height:60dvh}.acSide{order:3}#academy video{max-height:55dvh}.acDone{margin:0}.acHead{padding:12px}.acRow{gap:5px}#academy .acActions>*{padding:7px;font-size:13px}}
+
+.tline button.videoStamp{background:#203653;color:#c2e4ff;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.tline button.videoStamp:hover{background:#264e81}

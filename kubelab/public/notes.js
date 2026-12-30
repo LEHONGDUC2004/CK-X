@@ -206,7 +206,7 @@ const faults=[
 
 const read=k=>{try{return localStorage.getItem('cka-v1-'+k)}catch{return null}}
 const save=(k,v)=>{try{localStorage.setItem('cka-v1-'+k,v)}catch{}}
-const ref=t=>t?'<small class="srt">Phụ đề · Chương '+t.slice(0,2)+' · Bài '+t.slice(3,5)+' · '+t.slice(6)+'</small>':''
+const ref=t=>t?'<button class="videoStamp" data-stamp="'+t+'">&#9655; Video '+t.slice(0,5)+' &middot; '+t.slice(6)+'</button>':''
 const dialog=document.createElement('dialog')
 dialog.id='road'
 dialog.setAttribute('aria-label','Lộ trình CKA 6 tuần')
@@ -374,7 +374,7 @@ async function start(){
   await go((isM?'m':'k')+(i+1))
  }
 }
-return {topic,hint,open,start,key,stages,theory,extra,reviewed:start=>save('reviewed',start)}
+return {go,topic,hint,open,start,key,stages,theory,extra,reviewed:start=>save('reviewed',start)}
 })()
 
 const stepTicks=(()=>{

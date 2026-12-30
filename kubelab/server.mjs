@@ -1,3 +1,4 @@
+import {media} from './video.mjs'
 import {drills,drillReady} from './drills.mjs'
 import {multiAction,multiSocket} from './multi-api.mjs'
 import http from 'node:http'
@@ -9,7 +10,8 @@ import {labs,checkLab} from './lessons.mjs'
 import {tasks,grade} from './tasks.mjs'
 const host='127.0.0.1:8871',origin='http://'+host
 fs.mkdirSync('.state',{recursive:true})
-const token=randomBytes(32).toString('hex')
+const existing=process.argv.includes('--resume')&&fs.existsSync('.state/key')?fs.readFileSync('.state/key','utf8').trim():''
+const token=/^[a-f0-9]{64}$/.test(existing)?existing:randomBytes(32).toString('hex')
 const path='.state/progress.json'
 const state=fs.existsSync(path)?JSON.parse(fs.readFileSync(path)):{done:[],lesson:0,exam:null,history:[]}
 function save(){fs.writeFileSync(path+'.tmp',JSON.stringify(state));fs.renameSync(path+'.tmp',path)}
@@ -43,7 +45,7 @@ setInterval(async()=>{
   try{await finish()}catch(e){console.error(e.message);retry=Date.now()+10000}finally{busy=false}
  }
 },1000)
-const files={'/drills':['public/drills.html','text/html'],'/drills.js':['public/drills.js','application/javascript'],'/drills.css':['public/drills.css','text/css'],'/kubeadm':['public/kubeadm.html','text/html'],'/multi.js':['public/multi.js','application/javascript'],'/multi.css':['public/multi.css','text/css'],'/notes.js':['public/notes.js','application/javascript'],'/':['public/index.html','text/html'],'/ui.css':['public/ui.css','text/css'],'/ui.js':['public/ui.js','application/javascript'],'/icons.js':['node_modules/lucide/dist/umd/lucide.min.js','application/javascript'],'/xterm.css':['node_modules/@xterm/xterm/css/xterm.css','text/css'],'/xterm.js':['node_modules/@xterm/xterm/lib/xterm.js','application/javascript'],'/fit.js':['node_modules/@xterm/addon-fit/lib/addon-fit.js','application/javascript']}
+const files={'/video.js':['public/video.js','application/javascript'],'/drills':['public/drills.html','text/html'],'/drills.js':['public/drills.js','application/javascript'],'/drills.css':['public/drills.css','text/css'],'/kubeadm':['public/kubeadm.html','text/html'],'/multi.js':['public/multi.js','application/javascript'],'/multi.css':['public/multi.css','text/css'],'/notes.js':['public/notes.js','application/javascript'],'/':['public/index.html','text/html'],'/ui.css':['public/ui.css','text/css'],'/ui.js':['public/ui.js','application/javascript'],'/icons.js':['node_modules/lucide/dist/umd/lucide.min.js','application/javascript'],'/xterm.css':['node_modules/@xterm/xterm/css/xterm.css','text/css'],'/xterm.js':['node_modules/@xterm/xterm/lib/xterm.js','application/javascript'],'/fit.js':['node_modules/@xterm/addon-fit/lib/addon-fit.js','application/javascript']}
 function auth(req){return req.headers.cookie?.split('; ').includes('cka_session='+token)}
 async function command(action,d){
  if(['resume','pause','rebuild','nodes-info','nodes-check','nodes-go'].includes(action)){
@@ -89,6 +91,11 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://"+host+"; base-uri 'none'")
  if(req.headers.host!==host)return send(403,{error:'Host'})
+ if((req.method==='GET'||req.method==='HEAD')&&(req.url==='/video'||req.url.startsWith('/video/'))){
+  if(!auth(req)||state.exam||req.headers['sec-fetch-site']==='cross-site')return res.writeHead(403).end()
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+  return media(req,res)
+ }
  if(req.method==='GET'&&Object.hasOwn(files,req.url)){
   const [p,m]=files[req.url];res.setHeader('Content-Type',m+'; charset=utf-8');return fs.createReadStream(p).pipe(res)
  }

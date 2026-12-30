@@ -4,9 +4,9 @@
 
 **6 tuần lý thuyết · 146 lab KubeLab · 6 đề CK-X · 108 câu thi thử**
 
-Dựng Kubernetes trên máy cá nhân, làm bài qua SSH và xem lại từng điểm đã mất.
+Học theo lộ trình tiếng Việt, xem video từ thư viện cá nhân, thực hành trên cụm Kubernetes và xem lại từng điểm đã mất khi thi thử.
 
-[**Tải trọn bộ**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
+[**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Video**](#video) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
 </div>
 
@@ -40,6 +40,25 @@ Mở [danh mục lab](http://127.0.0.1:30080/labs.html) trong cùng trình duy�
 - **Cập nhật bản cũ** · Sau khi lưu bài và kết thúc phiên, chạy `docker compose up -d --build --no-deps webapp` rồi `docker compose restart nginx` để tải giao diện mới. Không chạy hai bản KubeLab cùng lúc trên cùng các cổng.
 
 [Hướng dẫn KubeLab](kubelab/HUONG-DAN.md) · [12 bài chuyên sâu](kubelab/LAB-NANG-CAO.md) · [Mã nguồn các bài theo chủ đề](kubelab/drills)
+
+<a id="video"></a>
+## Học bằng video trong KubeLab
+
+Mở một bài **K3s** hoặc **kubeadm**, rồi chọn **Video** trên thanh menu để xem tiếp bài gần nhất. Để học đúng phần lý thuyết của lab đang làm, bấm mốc thời gian trên thẻ lý thuyết. Cả 21 lab K3s và 13 lab kubeadm đều có mốc video.
+
+| Khu vực | Bạn có thể làm gì? |
+| --- | --- |
+| Danh sách chương | Tìm bài theo tên hoặc mã, xem tiến độ và đánh dấu bài đã học. Khi video phát hết, KubeLab tự đánh dấu hoàn thành. |
+| Trình phát | Chuyển bài, đổi tốc độ từ 0,75× đến 2× và chọn phụ đề Việt hoặc Anh nếu có. |
+| Ghi chú và thực hành | Chèn mốc thời gian vào ghi chú, bấm mốc để xem lại hoặc chọn **Mở lab** để chuyển sang terminal. |
+
+**Kết nối thư viện cá nhân** *(tùy chọn)*
+
+1. Chuẩn bị thư mục khóa học có các thư mục chương. Ví dụ, tệp video nằm tại `D:\Courses\CKA\07. Security\16. KubeConfig.mp4`. Đặt phụ đề `16. KubeConfig_vi.srt` và `16. KubeConfig_en.srt` cạnh video nếu có.
+2. Tạo `kubelab/.state/video-root.txt` và ghi đường dẫn thư mục gốc trên một dòng, ví dụ `D:\Courses\CKA`. Nếu dùng Google Drive, mở Drive trên máy trước khi vào học.
+3. Khởi động lại KubeLab. Mở **Video** và tìm `07.16` để kiểm tra ví dụ trên. Nếu thư viện dùng cách đánh số khác, xem [hướng dẫn sửa mốc video](kubelab/VIDEO.md).
+
+> GitHub chỉ chứa trình phát và mốc bài học. Bạn tự kết nối video và phụ đề có quyền sử dụng. Các bài lab và đề thi thử vẫn chạy khi chưa có video. Ghi chú, vị trí xem và tiến độ video lưu trong trình duyệt trên máy đang học. Đừng chia sẻ thư mục `kubelab/.state/`.
 
 <a id="lo-trinh"></a>
 ## Học CKA bằng tiếng Việt
