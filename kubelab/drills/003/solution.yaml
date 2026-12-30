@@ -1,0 +1,11 @@
+# kubectl annotate pod web owner=platform
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  annotations:
+    owner: platform
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine

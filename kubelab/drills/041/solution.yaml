@@ -1,0 +1,8 @@
+# kubectl create configmap settings --from-literal=MODE=prod --from-literal=LOG=info
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+data:
+  MODE: prod
+  LOG: info

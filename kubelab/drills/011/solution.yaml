@@ -1,0 +1,17 @@
+# kubectl scale deploy web --replicas=3
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels: &id001
+      app: web
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      containers:
+      - name: app
+        image: nginx:alpine

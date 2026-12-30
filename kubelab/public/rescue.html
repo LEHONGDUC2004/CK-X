@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KubeLab · Lab chuyên sâu CKA</title><link rel="stylesheet" href="/xterm.css"><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/drills.css"><style>
+#paper details{margin:8px 0;padding:12px;border:1px solid #d2dcea;border-radius:10px}
+#paper details summary{cursor:pointer;font-size:14px;line-height:1.5}
+#paper details pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:none}
+#paper details.good{border-color:#86d4bd;background:#edfdf6;color:#05674d}
+#paper details span{font-weight:bold;margin-right:7px}
+#paper h1{font-size:23px}
+#paper .goal{font-size:15px;line-height:1.55}
+#paper .muted{font-size:13px;line-height:1.5}
+</style></head>
+<body>
+<header><div class="brand"><button id="menu" aria-label="Danh sách bài">☰</button><span>KubeLab</span><small>CKA</small></div><nav><a href="http://127.0.0.1:8871/#lo-trinh">← Lộ trình</a><button class="active">Lab chuyên sâu</button><a href="http://127.0.0.1:8871/kubeadm">kubeadm</a><a class="ckxLink" href="http://127.0.0.1:30080/" target="_blank" rel="noopener noreferrer" aria-label="CK-X · Mở thi thử CKA trong tab mới" title="Mở CK-X trong tab mới · Nếu đã dừng, chạy Mo Thi Thu CKA.cmd"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>CK-X</a></nav><button id="random">Trộn bài</button></header>
+<main>
+<aside><div id="filters"><b id="stats"></b><progress max="12" value="0"></progress><input id="find" type="search" placeholder="Tìm tên hoặc số bài" aria-label="Tìm bài"><select id="topics" aria-label="Chủ đề"><option value="">Tất cả chủ đề</option></select><select id="filter" aria-label="Loại bài"><option value="">Tất cả bài</option><option value="todo">Chưa đạt</option><option value="fix">Sửa cấu hình có sẵn</option><option value="done">Đã đạt</option></select></div><div id="list"></div></aside>
+<section id="paper"><article></article><footer></footer></section>
+<section id="lab"><div class="terminalbox"><div class="bartop"><b>Terminal</b><span id="conn"></span><button class="right" id="connect">Kết nối lại</button></div><div id="shell"></div><div id="statusline">kubeadm · cka-rescue <span id="session" class="right"></span></div></div><div id="report" role="status"></div></section></main>
+<div id="mobile"><button id="showLesson">Đề bài</button><button id="showShell">Terminal</button></div>
+<div id="toast" hidden></div><div id="welcome"><div class="loader"></div><h2>KubeLab</h2><p id="boot">Đang kết nối…</p></div>
+<script src="/xterm.js"></script><script src="/fit.js"></script><script src="/rescue.js"></script></body></html>

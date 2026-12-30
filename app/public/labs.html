@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>146 bài thực hành CKA · CK-X</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;color:#172944;font:16px/1.55 system-ui,sans-serif}
+main,header{max-width:1150px;margin:auto;padding:22px}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #dce3ef}header b{margin-right:auto;font-size:20px}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;margin:6px 0}
+a{color:#344bd4;text-decoration:none;font-weight:600}
+button,input,select{font:inherit;border:1px solid #ccd6e5;background:white;border-radius:9px;color:inherit;padding:10px 14px;max-width:100%}
+button{font-size:14px;cursor:pointer;font-weight:600}
+button[aria-pressed=true]{color:white;background:#344bd4;border-color:#344bd4}
+input{flex:1;min-width:180px}
+.row{margin:16px 0}small,#total{font-size:14px;color:#53637d}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
+#cards a{border:1px solid #dce3ef;background:white;display:flex;flex-direction:column;gap:9px;border-radius:14px;padding:18px;color:#172944}
+#cards a:hover,#cards a:focus-visible{border-color:#344bd4;box-shadow:0 5px 14px #3344aa10}
+#cards a b{font-size:17px;flex:1}#cards span{font-size:13px;color:#344bd4}
+details{margin:16px 0 24px;padding:12px 16px;border-radius:10px;background:#e3f4f1;color:#175b51}
+summary{cursor:pointer;font-weight:600}code{font-weight:bold}
+@media(max-width:580px){main,header{padding:14px}header a{font-size:14px}nav{gap:5px}button{padding:8px}}
+</style>
+<header><b>CK-X / KubeLab</b><a href="/learn.html">Học 6 tuần</a><a href="/">Thi thử →</a></header>
+<main>
+<h1>146 bài thực hành CKA</h1>
+<small>Chọn bài để mở terminal trong tab mới. Tự gõ lệnh và theo dõi kết quả chấm ngay trong lab.</small>
+<details><summary>Trước khi vào lab, chạy “Mo CK-X va KubeLab.cmd” trên Windows</summary>
+<p>Mở tệp này từ thư mục đã giải nén để khởi động hai dịch vụ và đăng nhập trên trình duyệt mặc định. Nếu gặp lỗi kết nối hoặc hết phiên, hãy chạy lại tệp và dùng cùng trình duyệt.</p>
+<p>K3s và kubeadm dùng cổng 8871. Bài chuyên sâu dùng cổng 8873. Chỉ dựng thêm cụm khi đủ RAM. Chọn bài trong danh mục không tự reset cụm.</p></details>
+<nav aria-label="Nhóm thực hành"></nav>
+<div class="row"><input type="search" placeholder="Tìm tên bài, số bài hoặc chủ đề…" aria-label="Tìm bài"><select aria-label="Chủ đề"></select><span id="total" role="status"></span></div>
+<div id="cards">Đang tải danh mục…</div>
+</main>
+<script src="/js/labs.js"></script>
+</html>

@@ -1,0 +1,38 @@
+export TERM=xterm-256color
+export SYSTEMD_PAGER=cat
+export HISTCONTROL=ignorespace
+export HISTFILE=/dev/null
+export PS1='\[\e[1;36m\]\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\] # '
+alias k=kubectl
+bind 'set bell-style none'
+echo "CKA • $(hostname)   |   Bash • root   |   k = kubectl"
+
+# Local practice only. Report completed commands to the terminal parser.
+if [[ $HOSTNAME == cka-study || $HOSTNAME == kadm-* ]]; then
+  shopt -s cmdhist lithist
+  HISTCONTROL=
+  HISTTIMEFORMAT=
+  __cka_prev=
+  __cka_prompt() {
+    local rc=$? pipe="${PIPESTATUS[*]}" line num cmd
+    line=$(HISTTIMEFORMAT= builtin history 1)
+    if [[ $line =~ ^[[:space:]]*([0-9]+)[*[:space:]][[:space:]](.*)$ ]]; then
+      num=${BASH_REMATCH[1]}
+      cmd=${BASH_REMATCH[2]}
+      if [[ -n $__cka_prev && $num != "$__cka_prev" ]]; then
+        if [[ $cmd == *"kubeadm join "* ]]; then
+          [[ $cmd =~ ^[[:space:]]*kubeadm[[:space:]]+join[[:space:]] ]] && cmd='kubeadm join' || cmd=''
+        fi
+        [[ $pipe == *[1-9]* ]] && rc=1
+        if (( ${#cmd} < 12000 )); then
+          printf '\033]6339;%s;%s\007' "$rc" "$(printf %s "$cmd" | base64 | tr -d '\n')"
+        fi
+      fi
+      __cka_prev=$num
+    else
+      __cka_prev=empty
+    fi
+    return 0
+  }
+  PROMPT_COMMAND=__cka_prompt
+fi

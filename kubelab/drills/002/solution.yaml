@@ -1,0 +1,12 @@
+# kubectl label pod web env=prod tier=api
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  labels:
+    env: prod
+    tier: api
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine

@@ -1,3 +1,4 @@
+name: ck-x
 services:
   # VNC Server (Ubuntu)
   remote-desktop:

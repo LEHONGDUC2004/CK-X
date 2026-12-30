@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+  hostAliases:
+  - ip: 10.10.0.9
+    hostnames:
+    - api.lab

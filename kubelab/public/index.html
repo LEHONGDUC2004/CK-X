@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KubeLab · CKA</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/xterm.css"><link rel="stylesheet" href="/ui.css"></head>
+<body>
+<header>
+<div class="brand"><button id="menu" aria-label="Danh sách bài" title="Danh sách bài"><i data-lucide="panel-left"></i></button>
+<svg class="brandicon" viewBox="0 0 40 40" fill="none"><path fill="#4660df" d="M20 0 36 8 40 25 29 39H11L0 25 4 8Z"/><path d="m10 14 6 6-6 6m10 0h9" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>KubeLab</span><small>CKA</small></div>
+<nav><a class="bankLink" href="/drills">100 lab</a><button id="learn"><i data-lucide="book-open"></i>6 tuần</button><button id="nodes"><i data-lucide="network"></i>kubeadm</button><button id="mock"><i data-lucide="timer"></i>Thi thử</button><a class="ckxLink" href="http://127.0.0.1:30080/" target="_blank" rel="noopener noreferrer" aria-label="CK-X · Mở thi thử CKA trong tab mới" title="Mở CK-X trong tab mới · Nếu đã dừng, chạy Mo Thi Thu CKA.cmd"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>CK-X</a><button id="history"><i data-lucide="history"></i>Lịch sử</button></nav>
+<div class="tools"><button id="install"><i data-lucide="monitor-cog"></i><span>Cài đặt từ đầu</span></button><button id="help" aria-label="Trợ giúp"><i data-lucide="circle-help"></i></button></div>
+</header>
+<main>
+<aside><div id="progress"></div><div id="list"></div><div id="sidefoot"></div></aside>
+<section id="paper"><article></article><footer></footer></section>
+<section id="lab"><div class="terminalbox"><div class="bartop"><span><i data-lucide="square-terminal"></i>Terminal</span><div id="conn">Đang kết nối</div><div class="right"><button id="down" title="Giảm cỡ chữ">A−</button><button id="up" title="Tăng cỡ chữ">A+</button><button id="clear" title="Dọn màn hình"><i data-lucide="eraser"></i></button><button id="expand" title="Phóng to / Thu nhỏ"><i data-lucide="maximize-2"></i></button></div></div>
+<div id="shell"></div>
+<div id="statusline"><i data-lucide="boxes"></i><span id="context"></span><span class="right">Bash &nbsp;·&nbsp; K3s v1.37</span></div></div>
+<div class="tip"><i data-lucide="lightbulb"></i><span id="tip"></span></div></section>
+</main>
+<div id="mobile"><button id="showLesson">Bài học</button><button id="showShell">Terminal</button></div>
+<dialog><div id="modal"></div></dialog><div id="toast" hidden></div>
+<div id="welcome"><div class="loader"></div><h2>KubeLab</h2><p id="boot">Đang chuẩn bị môi trường thực hành…</p></div>
+<script src="/icons.js"></script><script src="/xterm.js"></script><script src="/fit.js"></script><script src="/notes.js"></script><script src="/ui.js"></script></body></html>

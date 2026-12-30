@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+  initContainers:
+  - name: audit
+    image: busybox:1.37
+    command:
+    - sleep
+    - '3600'
+    restartPolicy: Always

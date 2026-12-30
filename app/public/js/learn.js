@@ -52,10 +52,14 @@ function start({weeks,lessons,guides,faults,good}) {
       const item=fold(root,title)
       lines.forEach(line=>el(item,'p',line))
     }
-    if (d.refs.length) el(root,'small','Ví dụ dùng môi trường KubeLab riêng. Tên máy, tệp và quyền có thể khác CK-X. Chỉ chạy lệnh thay đổi cụm trong lab cá nhân phù hợp.')
+    if (d.refs.length) el(root,'small','Mở hệ thống bằng Mo CK-X va KubeLab.cmd để dùng terminal. Tên máy, tệp và quyền có thể khác CK-X. Chỉ chạy lệnh thay đổi cụm trong lab cá nhân phù hợp.')
     for(const ref of d.refs){
       const l=lessons[ref]
       el(root,'h2',l.title)
+      const link=el(root,'a','Mở lab tương ứng ↗')
+      link.href='http://127.0.0.1:8871/'+(ref[0]==='m'?'kubeadm':'')+'#bai-'+ref.slice(1)
+      link.target='_blank'
+      link.rel='noopener noreferrer'
       el(root,'h3',l.heading)
       el(root,'p',l.why)
       if(l.note){

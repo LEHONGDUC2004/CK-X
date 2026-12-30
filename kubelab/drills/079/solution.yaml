@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    volumeMounts:
+    - name: data
+      mountPath: /tmp/mode
+      subPath: MODE
+  volumes:
+  - name: data
+    configMap:
+      name: settings

@@ -17,3 +17,7 @@
 *.woff binary
 *.woff2 binary
 *.ttf  binary
+
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+kubelab/multi/start text eol=lf

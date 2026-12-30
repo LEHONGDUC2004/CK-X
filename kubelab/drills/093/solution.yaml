@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: budget
+spec:
+  selector:
+    matchLabels:
+      app: web
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow

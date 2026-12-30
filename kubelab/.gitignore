@@ -1,0 +1,6 @@
+.state/
+node_modules/
+*.png
+*.zip
+*.log
+qa*.mjs

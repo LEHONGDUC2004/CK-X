@@ -2,15 +2,44 @@
 
 # CKA Practice Vietnam 🇻🇳
 
-**6 tuần học · 34 chuyên đề · 6 đề thi thử · 108 câu thực hành**
+**6 tuần lý thuyết · 146 lab KubeLab · 6 đề CK-X · 108 câu thi thử**
 
 Dựng Kubernetes trên máy cá nhân, làm bài qua SSH và xem lại từng điểm đã mất.
 
-[**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
+[**Tải trọn bộ**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
 </div>
 
 > Bản tùy chỉnh của [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X), dựa trên [CK-X Simulator của Sailor.sh](https://github.com/sailor-sh/CK-X). Dự án độc lập dành cho việc tự học. Các đề mô phỏng được tạo với sự hỗ trợ của AI, không phải đề chính thức của CNCF, Linux Foundation hay PSI.
+
+## Bắt đầu nhanh trên Windows
+
+1. Cài [Docker Desktop](https://www.docker.com/products/docker-desktop/) với WSL 2 và Linux containers (amd64), cùng [Node.js 24 LTS](https://nodejs.org/en/download). Kiểm tra tài nguyên và lưu ý an toàn ở [phần cài đặt](#cai-dat).
+2. [Tải một tệp ZIP](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) rồi giải nén vào thư mục ngắn như `C:\Labs\CK-X`. Giữ nguyên thư mục `kubelab` bên trong.
+3. Mở Docker Desktop rồi nhấp đúp **Mo CK-X va KubeLab.cmd**. Lần đầu cần Internet để dựng image và tải thư viện. Trình duyệt mặc định sẽ mở danh mục. Nếu terminal chưa sẵn sàng, đợi K3s khởi động.
+4. Chọn **Học 6 tuần**, **146 lab thực hành** hoặc **Thi thử**. Những lần sau, dùng lại cùng tệp CMD để khởi động và nhận phiên terminal mới.
+
+> Một lần tải mã nguồn đã có cả ba phần. Các image Docker, gói npm và tài nguyên dùng khi dựng cụm vẫn cần tải từ Internet. Trình khởi động KubeLab hỗ trợ Windows với Docker context `desktop-linux`. Các lệnh Compose bên dưới chỉ chạy phần web CK-X, lý thuyết và thi thử.
+
+<a id="kubelab"></a>
+## 146 lab KubeLab
+
+Mở [danh mục lab](http://127.0.0.1:30080/labs.html) trong cùng trình duyệt sau khi chạy tệp CMD. Lọc theo nhóm, tên, chủ đề hoặc mã như `d42`. Trong trang học, chọn **Mở lab tương ứng** để luyện ngay kiến thức đang đọc.
+
+| Nhóm | Số bài | Nội dung | Cổng |
+|---|---:|---|---:|
+| K3s | 21 | Làm quen kubectl, YAML, workload, mạng, lưu trữ | 8871 |
+| kubeadm | 13 | Dựng control plane, ghép hai worker và bảo trì node | 8871 |
+| Theo chủ đề | 100 | Tạo và sửa tài nguyên, đối chiếu kết quả trên cụm | 8871 |
+| Chuyên sâu | 12 | etcd, Control Plane, Gateway API và containerd | 8873 |
+
+- **Luyện tập** · Gõ lệnh thủ công trong terminal. Mở gợi ý khi cần. Chấm điểm lab và dấu đã đọc lý thuyết được lưu riêng.
+- **Đổi bài** · Với nhóm 100 bài và 12 bài chuyên sâu, chọn **Dựng bài** sau khi xem đề. Reset sẽ xóa dữ liệu tạm trong môi trường tương ứng. Không dùng cụm thật hoặc thông tin đăng nhập cá nhân để làm lab.
+- **Tiết kiệm RAM** · Dọn bài chuyên sâu, tạm dừng cụm kubeadm và chạy `kubelab/Tam dung CKA Lab.cmd` trước khi thi nhiều cụm. Kết thúc phiên CK-X trước khi chạy `Dung CK-X.cmd`.
+- **Dữ liệu cá nhân** · Giữ riêng `kubelab/.state/` và `exam-reports/`. Không chia sẻ URL khởi động có khóa phiên. Nếu đổi trình duyệt hoặc hết phiên, chạy lại tệp CMD bằng trình duyệt mặc định.
+- **Cập nhật bản cũ** · Sau khi lưu bài và kết thúc phiên, chạy `docker compose up -d --build --no-deps webapp` rồi `docker compose restart nginx` để tải giao diện mới. Không chạy hai bản KubeLab cùng lúc trên cùng các cổng.
+
+[Hướng dẫn KubeLab](kubelab/HUONG-DAN.md) · [12 bài chuyên sâu](kubelab/LAB-NANG-CAO.md) · [Mã nguồn các bài theo chủ đề](kubelab/drills)
 
 <a id="lo-trinh"></a>
 ## Học CKA bằng tiếng Việt
@@ -28,7 +57,7 @@ Sau khi [cài đặt](#cai-dat), chọn **Học CKA · 6 tuần** cạnh **START
 
 Đánh dấu **Đã học xong** để lưu tiến độ trên trình duyệt. Trang sẽ nhớ buổi đang đọc khi bạn quay lại. Điểm thi được chấm riêng theo 269 tiêu chí của CK-X.
 
-> Các ví dụ lệnh dùng tên máy và tệp của KubeLab. Kho này tích hợp phần lý thuyết, không kèm môi trường KubeLab riêng. Khi thi, dùng đúng máy SSH và namespace trong đề. Không chạy lệnh dựng lại cụm trên máy thi.
+> Các ví dụ lệnh dùng tên máy và tệp của KubeLab. KubeLab và các cụm thi CK-X chạy riêng. Khi thi, dùng đúng máy SSH và namespace trong đề. Không chạy lệnh dựng lại cụm trên máy thi.
 
 ## Chọn đề phù hợp
 
@@ -44,14 +73,14 @@ Giao diện mở sẵn danh mục **CKA**. Đề bài và tên các nút giữ n
 | CKA-006 | 20 | 50 | 100 | Rất khó |
 
 <a id="cai-dat"></a>
-## 1. Cài đặt
+## 1. Cài đặt và yêu cầu tài nguyên
 
 Chuẩn bị [Docker Desktop](https://www.docker.com/products/docker-desktop/) với Linux containers hoặc Docker Engine kèm Compose v2. Trên Windows, bật WSL 2. Mỗi đề CKA dựng **3 cụm Kubernetes**. Dự án gốc khuyến nghị 6–8 lõi CPU, RAM 16 GB và 40 GB ổ đĩa trống cho môi trường nhiều cụm. Cần Internet để tải image và chart.
 
 > [!WARNING]
 > Chỉ chạy trên máy thực hành đáng tin cậy. Một số container có đặc quyền và dịch vụ reset dùng Docker socket. Giữ cổng 30080 trên loopback. Không chuyển tiếp cổng ra Internet hoặc nhập thông tin đăng nhập thật vào lab.
 
-**Lần đầu** — tải ZIP từ nút **Code → Download ZIP** rồi giải nén, hoặc clone repo bằng Git. Mở terminal trong thư mục có `docker-compose.yaml` và chạy lần lượt các lệnh sau.
+**Chạy riêng CK-X bằng Compose** — bỏ qua bước này nếu đã dùng trình khởi động trọn bộ. Mở terminal trong thư mục có `docker-compose.yaml` và chạy lần lượt các lệnh sau.
 
 ```sh
 docker compose build webapp facilitator remote-desktop remote-terminal jumphost resetter nginx k8s-api-server
@@ -112,7 +141,7 @@ Xem thêm [hướng dẫn triển khai](scripts/COMPOSE-DEPLOY.md) và [cách vi
 
 ## Nguồn và giấy phép
 
-Bản Việt Nam tích hợp [lộ trình học](app/public/cka-study.json), bổ sung tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
+Bản Việt Nam bổ sung [146 lab KubeLab](kubelab), tích hợp [lộ trình học](app/public/cka-study.json), bổ sung tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
 
 - **Nền tảng** · [Sailor.sh](https://github.com/sailor-sh/CK-X) · [Business Source License 1.1](LICENSE). Giữ nguyên giấy phép, thương hiệu và thông báo bản quyền. Giấy phép giới hạn việc cung cấp dịch vụ hosted/managed và sử dụng thương mại.
 - **Bộ đề và bản tùy chỉnh nguồn** · [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X). Xem [README nguồn](README.upstream.md) để biết đầy đủ ghi công và điều khoản.

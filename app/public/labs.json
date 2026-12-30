@@ -1,0 +1,610 @@
+[
+  {
+    "key": "k",
+    "name": "Nền tảng K3s",
+    "items": [
+      [
+        "Làm quen với cụm",
+        "Khởi động"
+      ],
+      [
+        "Từ lệnh đến container",
+        "Khởi động"
+      ],
+      [
+        "Tạo Pod đầu tiên",
+        "Tài nguyên cơ bản"
+      ],
+      [
+        "Đọc và viết YAML",
+        "Tài nguyên cơ bản"
+      ],
+      [
+        "Deployment tự phục hồi",
+        "Tài nguyên cơ bản"
+      ],
+      [
+        "Kết nối bằng Service",
+        "Tài nguyên cơ bản"
+      ],
+      [
+        "Chọn node và tài nguyên",
+        "Vận hành ứng dụng"
+      ],
+      [
+        "Đọc log và sự kiện",
+        "Vận hành ứng dụng"
+      ],
+      [
+        "Đưa cấu hình vào Pod",
+        "Vận hành ứng dụng"
+      ],
+      [
+        "Rollout và rollback",
+        "Vận hành ứng dụng"
+      ],
+      [
+        "Sao lưu và khôi phục",
+        "Vận hành ứng dụng"
+      ],
+      [
+        "Cấp quyền bằng RBAC",
+        "Quyền & dữ liệu"
+      ],
+      [
+        "Cô lập lưu lượng vào",
+        "Quyền & dữ liệu"
+      ],
+      [
+        "Ổ đĩa bền vững",
+        "Quyền & dữ liệu"
+      ],
+      [
+        "Phân giải DNS nội bộ",
+        "Mạng & hạ tầng"
+      ],
+      [
+        "Khai báo Ingress",
+        "Mạng & hạ tầng"
+      ],
+      [
+        "Thiết kế cụm với kubeadm",
+        "Mạng & hạ tầng"
+      ],
+      [
+        "Đóng gói với Helm",
+        "Công cụ & xử lý lỗi"
+      ],
+      [
+        "Tùy biến với Kustomize",
+        "Công cụ & xử lý lỗi"
+      ],
+      [
+        "Tìm lỗi Service",
+        "Công cụ & xử lý lỗi"
+      ],
+      [
+        "Trích xuất với JSONPath",
+        "Công cụ & xử lý lỗi"
+      ]
+    ]
+  },
+  {
+    "key": "m",
+    "name": "Cụm kubeadm",
+    "items": [
+      [
+        "Cài bộ công cụ",
+        "01 · Dựng cụm"
+      ],
+      [
+        "Cấu hình kubeadm",
+        "01 · Dựng cụm"
+      ],
+      [
+        "Khởi tạo control plane",
+        "01 · Dựng cụm"
+      ],
+      [
+        "Cài mạng Pod",
+        "01 · Dựng cụm"
+      ],
+      [
+        "Ghép hai worker",
+        "01 · Dựng cụm"
+      ],
+      [
+        "Gắn nhãn node",
+        "02 · Phân phối ứng dụng"
+      ],
+      [
+        "Trải Pod trên hai máy",
+        "02 · Phân phối ứng dụng"
+      ],
+      [
+        "Giữ ứng dụng sẵn sàng",
+        "02 · Phân phối ứng dụng"
+      ],
+      [
+        "Cordon một worker",
+        "03 · Bảo trì và phục hồi"
+      ],
+      [
+        "Drain an toàn",
+        "03 · Bảo trì và phục hồi"
+      ],
+      [
+        "Bảo trì và uncordon",
+        "03 · Bảo trì và phục hồi"
+      ],
+      [
+        "Taint và toleration",
+        "03 · Bảo trì và phục hồi"
+      ],
+      [
+        "Kiểm tra sau bảo trì",
+        "03 · Bảo trì và phục hồi"
+      ]
+    ]
+  },
+  {
+    "key": "d",
+    "name": "Luyện theo chủ đề",
+    "items": [
+      [
+        "Web đầu tiên",
+        "Pod và vòng đời"
+      ],
+      [
+        "Phân loại Pod",
+        "Pod và vòng đời"
+      ],
+      [
+        "Chủ sở hữu",
+        "Pod và vòng đời"
+      ],
+      [
+        "Không chạy lại",
+        "Pod và vòng đời"
+      ],
+      [
+        "Giới hạn thời gian",
+        "Pod và vòng đời"
+      ],
+      [
+        "Dừng có kiểm soát",
+        "Pod và vòng đời"
+      ],
+      [
+        "Hostname nội bộ",
+        "Pod và vòng đời"
+      ],
+      [
+        "Bản ghi cục bộ",
+        "Pod và vòng đời"
+      ],
+      [
+        "Chờ khởi tạo",
+        "Pod và vòng đời"
+      ],
+      [
+        "Native sidecar",
+        "Pod và vòng đời"
+      ],
+      [
+        "Tăng công suất",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Tạm ngừng workload",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Không chạy song song",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Rollout không gián đoạn",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Độ ổn định",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Lưu phiên bản",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Phát hiện kẹt",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Đóng băng cập nhật",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Tác nhân trên từng máy",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Danh tính ổn định",
+        "Triển khai và điều phối"
+      ],
+      [
+        "Chọn hệ điều hành",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Sửa Pending",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Dung nạp taint",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Chấp nhận mọi giá trị",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Node affinity cứng",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Ưu tiên Linux",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Phân bố theo hostname",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Đặt chỗ",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Guaranteed",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Burstable",
+        "Lập lịch và tài nguyên"
+      ],
+      [
+        "Cổng nội bộ",
+        "Service và Ingress"
+      ],
+      [
+        "Không có backend",
+        "Service và Ingress"
+      ],
+      [
+        "Sai cổng đích",
+        "Service và Ingress"
+      ],
+      [
+        "Phiên cố định",
+        "Service và Ingress"
+      ],
+      [
+        "Service không IP ảo",
+        "Service và Ingress"
+      ],
+      [
+        "Cổng đặt tên",
+        "Service và Ingress"
+      ],
+      [
+        "Mở NodePort",
+        "Service và Ingress"
+      ],
+      [
+        "Bí danh DNS",
+        "Service và Ingress"
+      ],
+      [
+        "Route Exact",
+        "Service và Ingress"
+      ],
+      [
+        "Route Prefix",
+        "Service và Ingress"
+      ],
+      [
+        "Cấu hình ứng dụng",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Sửa chế độ",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Khóa cấu hình",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Biến môi trường",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Downward API",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Nạp ConfigMap",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Chưa sẵn sàng",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Kiểm tra tiến trình",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Khởi động chậm",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Sửa ảnh ứng dụng",
+        "Cấu hình và sức khỏe"
+      ],
+      [
+        "Danh tính riêng",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Tắt gắn token",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Theo dõi Pod",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Chỉ đọc nhật ký",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Kiểm kê ứng dụng",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Quản lý ConfigMap",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Gắn quyền",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Không cần API",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Bỏ đặc quyền",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Seccomp mặc định",
+        "RBAC và bảo vệ Pod"
+      ],
+      [
+        "Chặn chiều vào",
+        "NetworkPolicy"
+      ],
+      [
+        "Chặn chiều ra",
+        "NetworkPolicy"
+      ],
+      [
+        "Giao tiếp nội bộ",
+        "NetworkPolicy"
+      ],
+      [
+        "Chỉ cổng HTTPS",
+        "NetworkPolicy"
+      ],
+      [
+        "Tin cậy namespace",
+        "NetworkPolicy"
+      ],
+      [
+        "Điều kiện AND",
+        "NetworkPolicy"
+      ],
+      [
+        "Điều kiện OR",
+        "NetworkPolicy"
+      ],
+      [
+        "Dải mạng văn phòng",
+        "NetworkPolicy"
+      ],
+      [
+        "Truy vấn DNS",
+        "NetworkPolicy"
+      ],
+      [
+        "Kết nối cơ sở dữ liệu",
+        "NetworkPolicy"
+      ],
+      [
+        "Yêu cầu ổ đĩa",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Chọn PV tĩnh",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Lọc ổ bằng nhãn",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Ổ tạm",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Ổ RAM",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Dữ liệu bền",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Chỉ đọc",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Gắn ConfigMap",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Gắn một khóa",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Thông tin Pod ra tệp",
+        "Volume và lưu trữ"
+      ],
+      [
+        "Chạy một lần",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Chạy song song",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Không thử lại",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Deadline",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Tạm dừng Job",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Indexed Job",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Định kỳ",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Không chồng lịch",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Dừng lịch",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Giữ lịch sử",
+        "Batch và tự động hóa"
+      ],
+      [
+        "Duy trì tối thiểu",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Giới hạn gián đoạn",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Trục xuất Pod lỗi",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Hạn mức Pod",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Hạn mức tài nguyên",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Hạn mức lưu trữ",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "HPA CPU",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "HPA RAM",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Hạn mức Service",
+        "Độ sẵn sàng và giới hạn"
+      ],
+      [
+        "Dọn Job tự động",
+        "Độ sẵn sàng và giới hạn"
+      ]
+    ]
+  },
+  {
+    "key": "r",
+    "name": "Khắc phục sự cố",
+    "items": [
+      [
+        "Mở listener cho cửa hàng",
+        "Gateway API"
+      ],
+      [
+        "Định tuyến theo hostname",
+        "Gateway API"
+      ],
+      [
+        "Khắc phục lỗi backend",
+        "Gateway API"
+      ],
+      [
+        "Sai socket của crictl",
+        "containerd · CRI"
+      ],
+      [
+        "Gỡ khóa dịch vụ runtime",
+        "containerd · CRI"
+      ],
+      [
+        "Sửa cấu hình khiến daemon dừng",
+        "containerd · CRI"
+      ],
+      [
+        "Pod bị kẹt Pending",
+        "Control Plane"
+      ],
+      [
+        "Deployment không sinh Pod",
+        "Control Plane"
+      ],
+      [
+        "API mất kết nối etcd",
+        "Control Plane"
+      ],
+      [
+        "Sao lưu trực tuyến bằng mTLS",
+        "etcd · Phục hồi"
+      ],
+      [
+        "Diễn tập khôi phục ngoại tuyến",
+        "etcd · Phục hồi"
+      ],
+      [
+        "Cứu cụm sau khi xóa nhầm",
+        "etcd · Phục hồi"
+      ]
+    ]
+  }
+]

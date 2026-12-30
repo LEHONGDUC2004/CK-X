@@ -1,0 +1,5 @@
+# kubectl create serviceaccount robot
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: robot

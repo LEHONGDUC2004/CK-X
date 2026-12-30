@@ -1,0 +1,10 @@
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:10px}
+nav a:hover{color:var(--blue)}#pause{border-color:var(--line)}#machines{display:flex;gap:7px}#machines button{flex:1;display:block;background:white;text-align:left;border:1px solid #d0dbe9;padding:9px 12px;white-space:nowrap}#machines button.on{border-color:#5068dc;box-shadow:0 0 0 1px #5068dc;background:#edf1ff;color:#314ac2}#machines small{font-size:12px;display:block;font-weight:500;margin-top:3px}
+#machines svg{margin-right:5px}#shells{flex:1;min-height:0;position:relative}.screen{position:absolute;inset:12px 5px 8px 12px}.screen:not(.on){visibility:hidden;pointer-events:none}#lab{gap:12px}#conn{margin:0;padding:0}
+.cmdrow{color:#43578b;font-weight:600;font-size:13px;padding-left:11px}
+#startbox{background:#fff;box-shadow:0 12px 36px #23304a12;border-radius:18px;border:1px solid var(--line);width:min(560px,100%);padding:30px;text-align:left}#welcome{overflow:auto;display:flex;align-items:safe center;justify-content:center}#startbox>strong{color:var(--blue);letter-spacing:.7px}#startbox p{margin:15px 0;color:#3d506d}#startbox .primary{margin-right:12px}.loader{margin-bottom:14px}
+.cluster{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.cluster div{border:1px solid #ccd7ef;background:#f3f6fe;padding:12px 4px;text-align:center;border-radius:9px}.cluster b,.cluster small{display:block}.cluster svg{color:var(--blue);margin-bottom:5px;width:22px;height:22px}
+.result{margin:14px 0;border-radius:10px;padding:14px;background:#f5f7fc}.result p{margin-top:6px;font-size:14px}.result svg{margin-right:6px}.pass{color:#08765d}.miss{color:#a13b1e}
+body.wide #machines{background:#101827;padding:8px 12px 0}
+@media(max-width:1180px){#machines button{padding:9px 5px;text-align:center}#machines svg{display:none}#machines small{font-size:11px}}
+@media(max-width:760px){#pause span,#statusline .right{display:none}nav a{font-size:12px;padding:4px}#machines button{font-size:13px}#startbox{padding:17px}.cluster small{font-size:11px}#machines{gap:4px}.screen{inset:10px 3px 3px 7px}}

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    volumeMounts:
+    - name: data
+      mountPath: /view
+      readOnly: true
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: cache
