@@ -1,7 +1,7 @@
 services:
   # VNC Server (Ubuntu)
   remote-desktop:
-    image: nishanb/ck-x-simulator-remote-desktop:latest
+    image: local/duckou-ckx-remote-desktop:latest
     platform: linux/amd64
     build:
       context: ./remote-desktop
@@ -32,7 +32,7 @@ services:
 
   # Web Application (not directly exposed to users)
   webapp:
-    image: nishanb/ck-x-simulator-webapp:latest
+    image: local/duckou-ckx-webapp:latest
     init: true # PID 1 of the image ignores SIGTERM: without this every stop waits 10 s for SIGKILL
     build:
       context: ./app
@@ -64,7 +64,7 @@ services:
 
   # Nginx Reverse Proxy - ONLY SERVICE EXPOSED TO USERS
   nginx:
-    image: nishanb/ck-x-simulator-nginx:latest
+    image: local/duckou-ckx-nginx:latest
     build:
       context: ./nginx
     depends_on:
@@ -94,7 +94,7 @@ services:
 
   # Jump Host (ckad9999 and ckad9988)
   jumphost:
-    image: nishanb/ck-x-simulator-jumphost:latest
+    image: local/duckou-ckx-jumphost:latest
     build:
       context: ./jumphost
     hostname: ckad9999
@@ -128,7 +128,7 @@ services:
   # only use ckad9999 leave these idle. Each shares the kubeconfig (all cluster
   # contexts) and the exam-assets volume so setup/validation scripts are present.
   jumphost-2:
-    image: nishanb/ck-x-simulator-jumphost:latest
+    image: local/duckou-ckx-jumphost:latest
     build:
       context: ./jumphost
     hostname: ckad9988
@@ -157,7 +157,7 @@ services:
       retries: 3
 
   jumphost-3:
-    image: nishanb/ck-x-simulator-jumphost:latest
+    image: local/duckou-ckx-jumphost:latest
     build:
       context: ./jumphost
     hostname: ckad9977
@@ -193,7 +193,7 @@ services:
   resetter:
     image: ck-x-simulator-resetter:latest
     init: true
-    pull_policy: build
+    pull_policy: never
     build:
       context: ./resetter
     environment:
@@ -214,7 +214,7 @@ services:
 
   # Remote Terminal Service
   remote-terminal:
-    image: nishanb/ck-x-simulator-remote-terminal:latest
+    image: local/duckou-ckx-remote-terminal:latest
     build:
       context: ./remote-terminal
     hostname: remote-terminal
@@ -238,7 +238,7 @@ services:
 
   # KIND Kubernetes Cluster
   k8s-api-server: # Service name that will be used for DNS resolution
-    image: nishanb/ck-x-simulator-cluster:latest
+    image: local/duckou-ckx-cluster:latest
     init: true
     build:
       context: ./kind-cluster
@@ -325,7 +325,7 @@ services:
 
   # Facilitator Service
   facilitator:
-    image: nishanb/ck-x-simulator-facilitator:latest
+    image: local/duckou-ckx-facilitator:latest
     init: true
     build:
       context: ./facilitator
@@ -342,7 +342,7 @@ services:
       - LOG_LEVEL=info
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - TRACK_METRICS=true # based on the environment variable TRACK_METRICS, the facilitator will send metrics to the metric server
+      - TRACK_METRICS=false # based on the environment variable TRACK_METRICS, the facilitator will send metrics to the metric server
       - RESETTER_URL=http://resetter:3000 # resets the jumphosts when a session is terminated
     volumes:
       - ./exam-reports:/exam-reports:ro # Saved sessions: the dashboard lists their scores

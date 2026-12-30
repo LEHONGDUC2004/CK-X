@@ -319,10 +319,10 @@ document.addEventListener('DOMContentLoaded', function() {
         // Get unique categories
         const categories = [...new Set(labs.map(lab => lab.category))];
         
-        // If CKAD is available, select it by default
-        if (categories.includes('CKAD')) {
-            examCategorySelect.value = 'CKAD';
-            filterLabsByCategory('CKAD');
+        // If CKA is available, select it by default
+        if (categories.includes('CKA')) {
+            examCategorySelect.value = 'CKA';
+            filterLabsByCategory('CKA');
         } else if (categories.length > 0) {
             examCategorySelect.value = categories[0];
             filterLabsByCategory(categories[0]);

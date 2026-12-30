@@ -1,145 +1,101 @@
+<div align="center">
 
-![Master Kubernetes the Right Way (2)](https://github.com/user-attachments/assets/16edd8d8-5f96-4422-8659-3bb490b77204)
+# CKA Practice Vietnam 🇻🇳
 
-# CK-X Simulator 🚀
+**6 đề thi thử · 108 câu thực hành · 269 tiêu chí chấm điểm**
 
-> **Notice — this is a fork, not the original project.**
-> This repository does not claim ownership of the platform or the exam content. It is a fork that **combines two open-source projects**, and all credit goes to their authors and communities 🙏
->
-> - **[CK-X Simulator](https://github.com/sailor-sh/CK-X)** — by **[Sailor.sh](https://github.com/sailor-sh)**. The Kubernetes certification practice platform this repository is built on. Licensed under the Business Source License 1.1.
-> - **[ckad-dojo](https://github.com/TiPunchLabs/ckad-dojo)** — by **Xavier Guéret / [TiPunch Labs](https://ckad-dojo.tipunchlabs.fr/)**. The source of the CKAD exam simulations in earlier versions of this fork (labs `ckad-003` … `ckad-022`). They have since been replaced by original labs, and the git history keeps them. Licensed under **CC BY-NC-SA 4.0** (© 2025 Xavier Guéret).
->
-> See the [Lab Creation Guide](docs/how-to-add-new-labs.md) for how the ckad-dojo exams were mapped into CK-X labs.
->
-> The CKAD labs **`ckad-001`** … **`ckad-006`** (real-exam simulations; 05 and 06 are harder than the real exam) and the multi-cluster lab **`cka-003`** are original exams written for this fork. Each question runs on its own server (`ssh ckad9999` / `ckad9988` / `ckad9977`), and each server has one cluster.
+Dựng Kubernetes trên máy cá nhân, làm bài qua SSH và xem lại từng điểm đã mất.
 
-> 🤖 **Supported by [Claude](https://claude.ai/code)** — Anthropic's Claude Code.
+[**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
-A powerful Kubernetes certification practice environment that provides a realistic exam-like experience for kubernetess exam preparation.
+</div>
 
-## Major Features
+> Bản tùy chỉnh của [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X), dựa trên [CK-X Simulator của Sailor.sh](https://github.com/sailor-sh/CK-X). Dự án độc lập dành cho việc tự học. Các đề mô phỏng được tạo với sự hỗ trợ của AI, không phải đề chính thức của CNCF, Linux Foundation hay PSI.
 
-- **Realistic exam environment** with web-based interface and remote desktop support
-- Comprehensive practice labs for **CKAD, CKA, CKS**, and other Kubernetes certifications
-- **Smart evaluation system** with real-time solution verification
-- **Docker-based deployment** for easy setup and consistent environment
-- **Timed exam mode** with real exam-like conditions and countdown timer 
-- **Fresh servers every session**: terminating a session recreates the exam jumphosts (`ckad9999` / `ckad9988` / `ckad9977`) from their images, so no file or system change carries over to the next session
-- **Exam reports**: before a session is cleaned up, everything it produced is saved to `exam-reports/`, so you can study your weak spots afterwards (see [Exam reports](#exam-reports))
+## Chọn đề phù hợp
 
-## Installation
+Giao diện mở sẵn danh mục **CKA**. Đề bài và tên các nút giữ nguyên tiếng Anh. Hãy thử đề 001 trước để làm quen với việc chuyển máy, sau đó dùng đề 005 và 006 để luyện phân bổ thời gian.
 
-The added CKAD exams are bundled into the images at build time, so install this fork by **building from source**. The upstream published images do **not** include these labs, so build locally rather than using the upstream one-line installer.
+| Đề | Số câu | Tiêu chí chấm | Điểm tối đa | Độ khó |
+|:---|---:|---:|---:|:---|
+| CKA-001 | 16 | 43 | 100 | Khó |
+| CKA-002 | 16 | 35 | 100 | Khó |
+| CKA-003 | 16 | 38 | 100 | Khó |
+| CKA-004 | 18 | 51 | 100 | Khó |
+| CKA-005 | 20 | 52 | 100 | Rất khó |
+| CKA-006 | 20 | 50 | 100 | Rất khó |
 
-```bash
-# Clone this repository
-git clone https://github.com/htthinh1999/CK-X.git
-cd CK-X
+<a id="cai-dat"></a>
+## 1. Cài đặt
 
-# Build all images from source (this bundles the exams) and start the stack
-./compose-deploy.sh
-```
+Chuẩn bị [Docker Desktop](https://www.docker.com/products/docker-desktop/) với Linux containers hoặc Docker Engine kèm Compose v2. Trên Windows, bật WSL 2. Mỗi đề CKA dựng **3 cụm Kubernetes**. Dự án gốc khuyến nghị 6–8 lõi CPU, RAM 16 GB và 40 GB ổ đĩa trống cho môi trường nhiều cụm. Cần Internet để tải image và chart.
 
-`compose-deploy.sh` builds every image locally, starts the services, waits for the Kubernetes cluster to be ready, and prints the access URL. When it finishes, open **http://localhost:30080** in your browser.
+> [!WARNING]
+> Chỉ chạy trên máy thực hành đáng tin cậy. Một số container có đặc quyền và dịch vụ reset dùng Docker socket. Giữ cổng 30080 trên loopback. Không chuyển tiếp cổng ra Internet hoặc nhập thông tin đăng nhập thật vào lab.
 
-Prefer plain Docker Compose (or on Windows)? Run the equivalent directly:
+**Lần đầu** — tải ZIP từ nút **Code → Download ZIP** rồi giải nén, hoặc clone repo bằng Git. Mở terminal trong thư mục có `docker-compose.yaml` và chạy lần lượt các lệnh sau.
 
-```bash
-docker compose up -d --build
-```
-
-then open **http://localhost:30080**. To stop the stack, run `docker compose down --volumes --remove-orphans`.
-
-> **Requirements:** Docker and the Docker Compose plugin. On Windows, enable WSL2 in Docker Desktop and run the commands from a WSL / Git Bash shell.
-
-### Everyday commands
-
-Run them from the repository folder.
-
-Start the stack (no rebuild):
-
-```bash
-docker compose up -d
-```
-
-Apply code or lab changes: rebuild the images and recreate changed containers (this ends any exam that is running):
-
-```bash
-docker compose up -d --build
-```
-
-Show container status:
-
-```bash
+```sh
+docker compose build webapp facilitator remote-desktop remote-terminal jumphost resetter nginx k8s-api-server
+docker compose pull redis registry-cache registry-cache-k8s
+docker compose up -d --no-build --pull never
 docker compose ps
 ```
 
-Show the current exam and its status (PREPARING / READY / ...); needs `jq`:
+Khi các dịch vụ khởi động xong, mở **[http://127.0.0.1:30080](http://127.0.0.1:30080/)**. Lần đầu có thể mất nhiều phút để tải và dựng image.
 
-```bash
-curl -s localhost:30080/facilitator/api/v1/exams/current | jq -r '"\(.info.id) \(.status)"'
+| Thao tác sau khi cài | Windows với Docker Desktop | Terminal |
+|---|---|---|
+| Mở lại | Nhấp đúp **Mo Thi Thu CKA.cmd** | `docker compose up -d --no-build --pull never --no-recreate` |
+| Dừng sau khi kết thúc phiên | Nhấp đúp **Dung CK-X.cmd** | `docker compose stop` |
+
+<a id="lam-bai"></a>
+## 2. Làm bài trên đúng cụm
+
+Chọn **START EXAM → CKA → đề muốn luyện → START EXAM**. Đợi hệ thống dựng cụm. Trong mỗi câu, đọc dòng **Use** trước khi gõ lệnh. Mỗi máy SSH trỏ đến một cụm riêng.
+
+| Lệnh từ terminal chính | Cụm đích | Số worker |
+|---|---|---:|
+| `ssh ckad9999` | cluster1 | 2 |
+| `ssh ckad9988` | cluster2 | 1 |
+| `ssh ckad9977` | cluster3 | 1 |
+
+Ví dụ, nếu đề yêu cầu thao tác trên `ckad9999`, hãy kiểm tra cụm và namespace trước khi sửa tài nguyên.
+
+```sh
+ssh ckad9999
+kubectl config current-context
+kubectl get nodes
+kubectl get namespaces
 ```
 
-Follow the logs while an exam is being prepared or graded:
+Dùng `exit` để quay lại terminal chính khi đổi máy. Tên máy bắt đầu bằng `ckad` vẫn dùng cho đề CKA.
 
-```bash
-docker compose logs -f facilitator k8s-api-server
-```
+<a id="xem-diem"></a>
+## 3. Xem điểm và luyện lại
 
-Run the facilitator tests:
+Chọn **End Exam** để chấm bài. Xem các tiêu chí chưa đạt trước khi đọc lời giải. Khi kết thúc hẳn phiên bằng **Terminate**, hệ thống lưu báo cáo rồi dọn cụm và đặt lại máy thực hành.
 
-```bash
-docker compose run --rm --no-deps --entrypoint npm facilitator test
-```
+- Mở `exam-reports/<phiên>/REPORT.md` để xem điểm, thời gian và câu cần làm lại.
+- Đối chiếu lệnh đã gõ trong `servers/<máy>/commands.txt` với trạng thái tài nguyên của từng cụm.
+- Giữ thư mục báo cáo ở máy cá nhân. Nội dung có thể gồm lịch sử lệnh, log và dữ liệu riêng. Git đã bỏ qua các báo cáo này.
 
-Stop the stack (keeps volumes):
+<a id="xu-ly-loi"></a>
+## 4. Xử lý lỗi
 
-```bash
-docker compose down
-```
+| Hiện tượng | Kiểm tra |
+|---|---|
+| Không mở được trang | Chạy `docker compose ps`, kiểm tra nginx và cổng 30080. |
+| Đề dừng lâu ở PREPARING | Chạy `docker compose logs --tail=80 facilitator k8s-api-server`. Kiểm tra mạng, RAM dành cho Docker và dung lượng đĩa. |
+| Máy chậm khi mở đề | Dừng các lab khác sau khi đã lưu công việc. Kiểm tra mức dùng RAM bằng `docker stats`. |
+| Có tài nguyên nhưng bị trừ điểm | Đối chiếu máy SSH, namespace, tên tài nguyên và từng tiêu chí trong báo cáo. |
 
-Full reset: stop and delete every volume, cluster and exam state:
+Xem thêm [hướng dẫn triển khai](scripts/COMPOSE-DEPLOY.md) và [cách viết lab](docs/how-to-add-new-labs.md).
 
-```bash
-docker compose down --volumes --remove-orphans
-```
+## Nguồn và giấy phép
 
-### Exam reports
+Bản Việt Nam bổ sung hướng dẫn này và tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
 
-Terminating a session deletes its clusters and resets the exam servers. Right before that, the session is saved to `exam-reports/<start>_<lab>_<id>/` in this folder (kept by every command above, also the full reset; ignored by git):
-
-- `REPORT.md`: start here. Score, time used, points lost per concept, and for every question that lost points: the question, what each failed check printed, where your work is, and the reference answer
-- `result.json`, `questions.json`, `answers.md`, `exam.json`: the grading with each check's output (and the first grading, if you graded again), the questions, the reference answers, the exam settings and times
-- `clusters/<cluster>/`: each cluster as you left it: every object as YAML (`namespaces/<ns>.yaml`, `cluster-scoped.yaml`), events, `describe` output, pod logs
-- `servers/<host>/`: what you did on each server: `commands.txt` (every command with its time), the files you created under `/home/candidate`, `/root`, `/tmp/exam` and `/opt`
-
-To turn it into a study plan, ask Claude Code in this repository: *"Analyse exam-reports/&lt;folder&gt;: for every lost point say what I did wrong, the right way to do it and what to practise"*.
-
-The dashboard lists your score at every exam from these folders, first attempt and retakes. Only the grading at End Exam counts, not what you grade again after corrections.
-
-While a session is still open, the same report is at `http://localhost:30080/facilitator/api/v1/exams/<exam id>/report`.
-
-### System requirements
-
-| Resource  | Minimum | Recommended |
-| --------- | ------- | ----------- |
-| RAM       | 8 GB    | 16 GB       |
-| CPU       | 4 cores | 6–8 cores   |
-| Free disk | 20 GB   | 40 GB       |
-
-- **Minimum** runs the full stack and the standard single-cluster labs (CKAD / CKA / CKS / Docker / Helm).
-- **Recommended** is for the multi-cluster exams: the CKAD and CKA multi-cluster labs start **2–3 Kubernetes clusters at once** (each such exam declares its clusters/servers in its `config.json`), so they need the extra RAM and CPU headroom.
-- Also needs outbound internet access (to pull images/charts) and host port `30080` free.
-
-### Detailed deployment
-For prerequisites, management commands, and troubleshooting, see the [Deployment Guide](scripts/COMPOSE-DEPLOY.md).
-
-## Disclaimer
-
-CK-X is an independent tool, not affiliated with CNCF, Linux Foundation, or PSI. We do not guarantee exam success. Please read our [Privacy Policy](docs/PRIVACY_POLICY.md) and [Terms of Service](docs/TERMS_OF_SERVICE.md) for more details about data collection, usage, and limitations.
-
-## License
-
-The platform code is licensed under the Business Source License 1.1 (BSL 1.1). Personal, educational, research, and non-production use is allowed, but commercial/production usage and SaaS monetization require a separate commercial license from Sailor.sh. See the `LICENSE` file for full terms.
-
-**Imported CKAD labs:** the exam content under `facilitator/assets/exams/ckad/003` … `022` is derived from [ckad-dojo](https://github.com/TiPunchLabs/ckad-dojo) and is licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) © 2025 Xavier Guéret. Those labs were modified (converted to the CK-X lab format) and, per the ShareAlike terms, remain under CC BY-NC-SA 4.0.
+- **Nền tảng** · [Sailor.sh](https://github.com/sailor-sh/CK-X) · [Business Source License 1.1](LICENSE). Giữ nguyên giấy phép, thương hiệu và thông báo bản quyền. Giấy phép giới hạn việc cung cấp dịch vụ hosted/managed và sử dụng thương mại.
+- **Bộ đề và bản tùy chỉnh nguồn** · [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X). Xem [README nguồn](README.upstream.md) để biết đầy đủ ghi công và điều khoản.
+- **Đóng góp CKAD trong lịch sử dự án** · [ckad-dojo](https://github.com/TiPunchLabs/ckad-dojo) của Xavier Guéret / TiPunch Labs · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
