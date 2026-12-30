@@ -3,6 +3,8 @@ import {drills,drillReady} from './drills.mjs'
 import {multiAction,multiSocket} from './multi-api.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
+import {spawn} from 'node:child_process'
+import {setTimeout as sleep} from 'node:timers/promises'
 import {randomBytes} from 'node:crypto'
 import {WebSocketServer} from 'ws'
 import {prepare,snapshot,terminal,cluster} from './engine.mjs'
@@ -45,8 +47,31 @@ setInterval(async()=>{
   try{await finish()}catch(e){console.error(e.message);retry=Date.now()+10000}finally{busy=false}
  }
 },1000)
-const files={'/video.js':['public/video.js','application/javascript'],'/drills':['public/drills.html','text/html'],'/drills.js':['public/drills.js','application/javascript'],'/drills.css':['public/drills.css','text/css'],'/kubeadm':['public/kubeadm.html','text/html'],'/multi.js':['public/multi.js','application/javascript'],'/multi.css':['public/multi.css','text/css'],'/notes.js':['public/notes.js','application/javascript'],'/':['public/index.html','text/html'],'/ui.css':['public/ui.css','text/css'],'/ui.js':['public/ui.js','application/javascript'],'/icons.js':['node_modules/lucide/dist/umd/lucide.min.js','application/javascript'],'/xterm.css':['node_modules/@xterm/xterm/css/xterm.css','text/css'],'/xterm.js':['node_modules/@xterm/xterm/lib/xterm.js','application/javascript'],'/fit.js':['node_modules/@xterm/addon-fit/lib/addon-fit.js','application/javascript']}
+const files={'/cka-logo.svg':['public/cka-logo.svg','image/svg+xml'],'/favicon.ico':['kubelab.ico','image/x-icon'],'/eng-term.js':['public/eng-term.js','application/javascript'],'/video.js':['public/video.js','application/javascript'],'/drills':['public/drills.html','text/html'],'/drills.js':['public/drills.js','application/javascript'],'/drills.css':['public/drills.css','text/css'],'/kubeadm':['public/kubeadm.html','text/html'],'/multi.js':['public/multi.js','application/javascript'],'/multi.css':['public/multi.css','text/css'],'/notes.js':['public/notes.js','application/javascript'],'/':['public/index.html','text/html'],'/ui.css':['public/ui.css','text/css'],'/ui.js':['public/ui.js','application/javascript'],'/icons.js':['node_modules/lucide/dist/umd/lucide.min.js','application/javascript'],'/xterm.css':['node_modules/@xterm/xterm/css/xterm.css','text/css'],'/xterm.js':['node_modules/@xterm/xterm/lib/xterm.js','application/javascript'],'/fit.js':['node_modules/@xterm/addon-fit/lib/addon-fit.js','application/javascript']}
 function auth(req){return req.headers.cookie?.split('; ').includes('cka_session='+token)}
+async function probeRescue(){
+ try{
+  const r=await fetch('http://127.0.0.1:8873/',{signal:AbortSignal.timeout(1000)})
+  return r.ok
+ }catch{return false}
+}
+async function ensureRescue(){
+ if(!await probeRescue()){
+  const out=fs.openSync('.state/rescue-server.log','a')
+  const err=fs.openSync('.state/rescue-errors.log','a')
+  const child=spawn(process.execPath,['rescue-server.mjs'],{cwd:process.cwd(),detached:true,windowsHide:true,stdio:['ignore',out,err]})
+  child.unref()
+  fs.writeFileSync('.state/rescue-server.pid',String(child.pid))
+  for(let i=0;i<20;i++){
+   await sleep(300)
+   if(await probeRescue()&&fs.existsSync('.state/rescue-key'))break
+  }
+ }
+ if(!await probeRescue()||!fs.existsSync('.state/rescue-key'))throw Error('Chưa bật được 12 Bài Chuyên Sâu (:8873). Kiểm tra Docker Desktop.')
+ const rk=fs.readFileSync('.state/rescue-key','utf8').trim()
+ if(!/^[a-f0-9]{64}$/.test(rk))throw Error('Thiếu khóa phiên của 12 Bài Chuyên Sâu.')
+ return {url:'http://127.0.0.1:8873/#'+rk}
+}
 async function command(action,d){
  if(['resume','pause','rebuild','nodes-info','nodes-check','nodes-go'].includes(action)){
   if(state.exam)throw Error('Đang thi thử. Nộp bài rồi mở lại khu vực kubeadm.')
@@ -106,6 +131,10 @@ const server=http.createServer(async(req,res)=>{
  if(req.url==='/login'&&d?.key===token){
   res.setHeader('Set-Cookie','cka_session='+token+'; Path=/; HttpOnly; SameSite=Strict')
   return send(200,{ok:true})
+ }
+ if(req.url==='/open-rescue'){
+  if(!auth(req))return send(401,{error:'Mở lại bằng Mo CKA Lab.cmd'})
+  try{return send(200,await ensureRescue())}catch(e){return send(503,{error:e.message})}
  }
  if(!auth(req))return send(401,{error:'Mở lại bằng Mo CKA Lab.cmd'})
  if(busy)return send(409,{error:'Đang xử lý, đợi một chút rồi thử lại.'})

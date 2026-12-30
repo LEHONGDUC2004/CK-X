@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import {prepare,run} from './engine.mjs'
 const ns='cka-drills',path='.state/drills.json'
 const bank=JSON.parse(fs.readFileSync('drills/bank.json'))
-const list=bank.map(({id,title,topic,q,fix,hint,solution,cli,seed})=>({id,title,topic,q,fix,hint,solution,cli,seed:!!seed}))
+const list=bank.map(({id,title,topic,q,fix,hint,solution,cli,seed,guide})=>({id,title,topic,q,fix,hint,solution,cli,seed:!!seed,guide}))
 const state=fs.existsSync(path)?JSON.parse(fs.readFileSync(path)):{active:0,done:[]}
 function save(){fs.writeFileSync(path+'.tmp',JSON.stringify(state));fs.renameSync(path+'.tmp',path)}
 let ready=false

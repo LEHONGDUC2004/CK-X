@@ -6,11 +6,12 @@ metadata:
 spec:
   replicas: 0
   selector:
-    matchLabels: &id001
+    matchLabels:
       app: web
   template:
     metadata:
-      labels: *id001
+      labels:
+        app: web
     spec:
       containers:
       - name: app

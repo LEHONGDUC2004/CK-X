@@ -4,7 +4,7 @@ import { course } from './multi-labs.mjs'
 import { labs as advanced } from './advanced.mjs'
 const drills=JSON.parse(readFileSync('drills/bank.json','utf8'))
 const groups=[
-  ['k','Nền tảng K3s',labs,21],
+  ['k','Nền tảng K3s',labs,29],
   ['m','Cụm kubeadm',course,13],
   ['d','Luyện theo chủ đề',drills,100],
   ['r','Khắc phục sự cố',advanced,12]

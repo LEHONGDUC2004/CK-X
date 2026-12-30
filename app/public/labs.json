@@ -86,6 +86,38 @@
       [
         "Trích xuất với JSONPath",
         "Công cụ & xử lý lỗi"
+      ],
+      [
+        "Secret & bảo vệ dữ liệu kín",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "SecurityContext & Private Registry",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "ClusterRole & KubeConfig",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "Init Container & Native Sidecar",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "PriorityClass & LimitRange",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "HPA v2 & Tự động mở rộng",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "CRD & Custom Resource (Operator)",
+        "Trọng tâm thi CKA"
+      ],
+      [
+        "Diễn tập Nâng cấp cụm (kubeadm upgrade)",
+        "Trọng tâm thi CKA"
       ]
     ]
   },

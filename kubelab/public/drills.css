@@ -3,6 +3,25 @@ nav a{text-decoration:none;font-size:14px;font-weight:600;color:#465575}#random{
 #report{padding:11px 14px;border-radius:9px;background:#e5ecff;font-size:14px}#report.ok{background:#d9f7e9;color:#07614a}
 article .targetInfo{background:#eff4fb;padding:15px;border-radius:10px;font-size:14px;margin:18px 0}
 article pre{white-space:pre;overflow:auto;font:14px/1.6 Consolas,monospace;color:#243651;padding:12px 5px}
+.solActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.solActions button{font-size:13px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--light);color:var(--blue)}
+.solActions button:hover{border-color:var(--blue)}
+.solActions .openGpt{background:white;color:var(--ink)}
+.solWrap{display:grid;gap:14px;margin-top:12px}
+.solSec h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin:0 0 6px}
+.solSec p{font-size:14px;line-height:1.6;margin:4px 0}
+.solStep{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:8px 0;background:#f9fbff}
+.solStepHead{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:4px}
+.solBadge{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:6px;background:var(--light);color:var(--blue);font-size:12px;font-weight:700;flex:none}
+article pre.solCmd,article pre.solYaml{background:#f3f6fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 2px;font-size:13px;line-height:1.55}
+.solFields{margin:4px 0 0;padding-left:18px;display:grid;gap:5px;font-size:14px;line-height:1.55}
+.solExplain{font-size:13px;color:var(--muted);margin-top:6px}
+.solPitfall{background:#fff6df;border:1px solid #f0d799;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.55;color:#7a4408}
 #conn{font-size:12px}footer{flex-wrap:wrap}#list button{white-space:normal;text-align:left}
-#paper article p{overflow-wrap:anywhere}#shell{min-height:0}
+#paper article p{overflow-wrap:anywhere}#shell{min-height:0;flex:1}
+.termWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#termOverlay{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:rgba(16,24,39,.88);backdrop-filter:blur(4px);color:#e6effd}
+#termOverlay h3{margin:0;font-size:17px;color:#fff}
+#termOverlay p{margin:0;font-size:13.5px;color:#a8bcda;max-width:360px;line-height:1.5}
+#termOverlay .primary{padding:10px 18px;font-size:14px;border-radius:10px}
 @media(max-width:760px){nav a,#random{font-size:12px}header{gap:0}#random{margin:0;padding:5px}#filters{padding:10px}footer button{padding:7px}nav{gap:8px}}

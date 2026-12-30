@@ -41,7 +41,9 @@ function connect(node){
  const x=terminals[node]={term,box,fit,ws}
  x.ro=new ResizeObserver(()=>requestAnimationFrame(()=>{if(terminals[node]===x)resize(x)}));x.ro.observe(box)
  stepTicks.attach(term,node)
- term.onData(data=>{if(ws.readyState===1)ws.send(JSON.stringify({data}))})
+ const sendData=data=>{if(ws.readyState===1)ws.send(JSON.stringify({data}))}
+ term.onData(window.engTerm?window.engTerm.createFilter(sendData):sendData)
+ window.engTerm?.mountToggle(document.querySelector('.bartop'))
  term.attachCustomKeyEventHandler(e=>{
   if(e.ctrlKey&&e.key.toLowerCase()==='c'&&term.hasSelection()){
    if(e.type==='keydown')navigator.clipboard.writeText(term.getSelection().replace(/\\\r?\n\s*/g,' '))

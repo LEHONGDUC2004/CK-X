@@ -67,9 +67,18 @@ export async function prepare(ns,reset=false,seed=ns!=='cka-study'){
  quotas.metadata.namespace=quotaBinding.metadata.namespace=ns
  const binding=role('RoleBinding','candidate',{roleRef:ref('admin'),subjects:[subject]})
  binding.metadata.namespace=ns
+ const extraStudy=ns==='cka-study'?[
+  role('ClusterRole','cka-study-extra',{rules:[
+   {apiGroups:['scheduling.k8s.io'],resources:['priorityclasses'],verbs:['get','list','create','update','patch','delete']},
+   {apiGroups:['rbac.authorization.k8s.io'],resources:['clusterroles','clusterrolebindings'],verbs:['get','list','create','update','patch','delete','bind','escalate']},
+   {apiGroups:['apiextensions.k8s.io'],resources:['customresourcedefinitions'],verbs:['get','list','create','update','patch','delete']},
+   {apiGroups:['cka.lab'],resources:['widgets'],verbs:['*']}
+  ]}),
+  role('ClusterRoleBinding','cka-study-extra',{roleRef:ref('cka-study-extra'),subjects:[subject]})
+ ]:[]
  await apply([{apiVersion:'v1',kind:'ServiceAccount',metadata:{name:'candidate',namespace:ns}},binding,quotas,quotaBinding,
- role('ClusterRole','cka-inspect',{rules:[{apiGroups:[''],resources:['nodes','namespaces'],verbs:['get','list']},{apiGroups:['storage.k8s.io'],resources:['storageclasses'],verbs:['get','list']}]}),
- role('ClusterRoleBinding',ns+'-inspect',{roleRef:ref('cka-inspect'),subjects:[subject]})])
+ role('ClusterRole','cka-inspect',{rules:[{apiGroups:[''],resources:['nodes','namespaces','persistentvolumes'],verbs:['get','list']},{apiGroups:['storage.k8s.io'],resources:['storageclasses'],verbs:['get','list']}]}),
+ role('ClusterRoleBinding',ns+'-inspect',{roleRef:ref('cka-inspect'),subjects:[subject]}),...extraStudy])
  if(!client||reset)await docker(['run','-d','--name',ns,'--hostname',ns,'--network',shellNet,'--label',label,'--memory','480m','--cpus','1.5','--pids-limit','128','--cap-drop=ALL','--security-opt=no-new-privileges','--init','cka-terminal:local'])
  else if(!client.State.Running)await docker(['start',ns])
  const ca=await kube(['config','view','--raw','-o','jsonpath={.clusters[0].cluster.certificate-authority-data}'])
@@ -80,8 +89,19 @@ export async function prepare(ns,reset=false,seed=ns!=='cka-study'){
  await run(ns,"kubectl get pods --request-timeout=10s")
 }
 export async function snapshot(ns){
- const list='pods,deployments,services,configmaps,roles,rolebindings,serviceaccounts,networkpolicies,ingresses,pvc,resourcequotas,endpointslices,jobs,cronjobs,daemonsets,poddisruptionbudgets'
- return JSON.parse(await kube(['get',list,'-n',ns,'-o','json'])).items
+ const list='pods,deployments,services,configmaps,secrets,roles,rolebindings,serviceaccounts,networkpolicies,ingresses,pvc,resourcequotas,limitranges,horizontalpodautoscalers,endpointslices,jobs,cronjobs,daemonsets,statefulsets,poddisruptionbudgets'
+ const items=JSON.parse(await kube(['get',list,'-n',ns,'-o','json'])).items
+ if(ns==='cka-study'){
+  try{
+   const cl=JSON.parse(await kube(['get','priorityclasses,clusterroles,clusterrolebindings,customresourcedefinitions','-o','json'])).items
+   items.push(...cl)
+  }catch{}
+  try{
+   const wd=JSON.parse(await kube(['get','widgets.cka.lab','-n',ns,'-o','json'])).items
+   items.push(...wd)
+  }catch{}
+ }
+ return items
 }
 export async function readFile(ns,path){
  if(!/^[a-z0-9.-]+$/.test(path))throw Error('Invalid file')

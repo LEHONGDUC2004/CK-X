@@ -27,11 +27,13 @@ function connect(){
  sock.onclose=()=>{if(ws===sock)$('conn').textContent='Đã ngắt'}
 }
 $('shell').addEventListener('paste',e=>{e.preventDefault();e.stopImmediatePropagation();toast('Bạn hãy tự gõ lệnh để luyện nhớ.')},true)
-term.onData(data=>{
+const sendTerm=data=>{
  if(ws?.readyState!==1||busy||choice!==active)return
  ws.send(JSON.stringify({data}))
  if(data.includes('\r')){until=Date.now()+95000;schedule()}
-})
+}
+term.onData(window.engTerm?window.engTerm.createFilter(sendTerm):sendTerm)
+window.engTerm?.mountToggle(document.querySelector('.bartop'))
 function schedule(ms=1200){
  clearTimeout(timer)
  const id=active
@@ -65,8 +67,27 @@ function list(){
  document.querySelector('progress').value=done.length
  $('list').innerHTML=visible().map(b=>'<button data-id="'+b.id+'" class="'+(choice===b.id?'selected':'')+'"><span class="num '+(done.includes(b.id)?'done':'')+'">'+(done.includes(b.id)?'✓':num(b.id))+'</span>'+esc(b.title)+'</button>').join('')||'<p>Không có bài phù hợp.</p>'
 }
-function display(id){
+function setOverlay(mode,title='',msg='',btnText=''){
+ const ov=$('termOverlay')
+ if(mode==='hide'){ov.hidden=true;return}
+ ov.hidden=false
+ $('termSpin').hidden=mode!=='loading'
+ $('termTitle').textContent=title
+ $('termMsg').textContent=msg
+ const btn=$('termStart')
+ btn.hidden=!btnText
+ if(btnText)btn.textContent=btnText
+}
+function syncOverlay(){
  if(busy)return
+ if(active===choice){setOverlay('hide');return}
+ const b=bank[choice-1]
+ const title=active?'Terminal đang chạy bài '+num(active):'Lab '+num(choice)+(b?' · '+b.title:'')
+ const msg=active?'Bạn vẫn có thể đọc đề bên trái. Bấm bên dưới để chuyển terminal sang bài '+num(choice)+'.':'Đọc đề bên trái rồi bấm dựng lab để mở terminal thực hành.'
+ setOverlay('idle',title,msg,'▶ Dựng bài '+num(choice))
+}
+$('termStart').onclick=()=>change('new')
+function display(id){
  choice=id
  const b=bank[id-1]
  list()
@@ -74,36 +95,52 @@ function display(id){
  paper.innerHTML='<div class="eyebrow">Lab '+num(id)+' · '+esc(b.topic)+'</div><h1>'+esc(b.title)+'</h1><b id="passed" class="pass">'+(done.includes(id)?'✓ Đã từng đạt':'')+'</b><p class="goal">'+esc(b.q)+'</p><p class="muted">Bấm từng bước để mở gợi ý lệnh. Điểm dựa trên trạng thái thật của node.</p>'+b.steps.map(([title,,hint],i)=>'<details id="step'+i+'"><summary><span>'+(i+1)+'.</span>'+esc(title)+' · Gợi ý</summary><pre>'+esc(hint)+'</pre></details>').join('')+'<p class="muted">Node Docker đặc quyền dùng riêng cho bài này. Chỉ gõ lệnh tin cậy. Reset hoặc đổi bài sẽ xóa node cùng tệp tạm, giữ thành tích đã đạt.</p>'
  paper.scrollTop=0
  footer.innerHTML=(active===id?'<button id="clean">Dọn bài</button><button id="init">Reset bài</button><button class="primary" id="verify">Kiểm tra</button>':'<button class="primary" id="init">Dựng bài '+num(id)+'</button>')+(id<12?'<button id="next">Tiếp →</button>':'')
+ $('init').disabled=busy
+ if($('clean'))$('clean').disabled=busy
+ if($('verify'))$('verify').disabled=busy
  $('init').onclick=()=>change('new')
  if($('next'))$('next').onclick=()=>display(id+1)
  if($('verify'))$('verify').onclick=()=>verify()
  if($('clean'))$('clean').onclick=()=>change('clean')
- $('session').textContent=active?'Terminal · bài '+num(active):'Chưa dựng bài'
- $('connect').disabled=!active
- $('conn').textContent=!active?'Chưa mở':ws?.readyState===1?'Đã kết nối':'Đang kết nối'
- if(active!==id)report(active?'Terminal vẫn ở bài '+num(active)+'. Dựng bài mới để chuyển.':'Bấm Dựng bài để bắt đầu.')
- term.options.disableStdin=active!==id;clearTimeout(timer);if(active===id)schedule(100)
+ $('session').textContent=busy?'Đang dựng bài…':active?'Terminal · bài '+num(active):'Chưa dựng bài'
+ $('connect').disabled=busy||!active
+ $('conn').textContent=busy?'Đang khởi tạo…':!active?'Chưa mở':ws?.readyState===1?'Đã kết nối':'Đang kết nối'
+ if(!busy&&active!==id)report(active?'Terminal vẫn ở bài '+num(active)+'. Dựng bài mới để chuyển.':'Bấm Dựng bài để bắt đầu.')
+ term.options.disableStdin=busy||active!==id;clearTimeout(timer);if(!busy&&active===id)schedule(100)
+ syncOverlay()
+}
+async function waitReady(targetId){
+ while(true){
+  const x=await (await fetch('/state')).json()
+  if(x.status==='ready'){if(x.failure)toast(x.failure);return x}
+  setOverlay('loading','Đang dựng bài '+num(targetId),x.status+'… (bạn có thể đọc đề bên trái trong lúc chờ)')
+  report(x.status+'…')
+  await new Promise(r=>setTimeout(r,1500))
+ }
 }
 async function change(action){
  if(busy)return
  if(active&&!confirm('Xóa node cka-rescue và dữ liệu của bài '+num(active)+'? Điểm đã lưu và các lab cũ vẫn giữ nguyên.'))return
  clearTimeout(timer);busy=true
- $('welcome').hidden=false;$('boot').textContent='Đang dựng môi trường riêng…'
+ const targetId=choice
+ $('init').disabled=true
+ if($('clean'))$('clean').disabled=true
+ if($('verify'))$('verify').disabled=true
+ $('connect').disabled=true
+ $('conn').textContent='Đang khởi tạo…'
+ $('session').textContent=action==='clean'?'Đang dọn bài…':'Đang dựng bài '+num(targetId)+'…'
+ setOverlay('loading',action==='clean'?'Đang dọn môi trường':'Đang dựng bài '+num(targetId),'Đang khởi tạo node thực hành… (bạn có thể đọc đề bên trái trong lúc chờ)')
  try{
- await call('drill-'+action,{id:choice,previous:active})
+ await call('drill-'+action,{id:targetId,previous:active})
  ws?.close();ws=null;term.reset()
- while(true){
-  const x=await (await fetch('/state')).json()
-  if(x.status==='ready'){if(x.failure)toast(x.failure);break}
-  $('boot').textContent=x.status+'…'
-  await new Promise(r=>setTimeout(r,1800))
- }
+ await waitReady(targetId)
  const v=await call('drill-bank')
  node=v.node
  active=v.active;done=v.done;busy=false;ws?.close();ws=null;term.reset();display(choice)
- if(active){connect();report('Đã dựng bài. Tự gõ lệnh và chờ kết quả sau Enter.')}
+ if(active){connect();report('Đã dựng bài '+num(active)+'. Tự gõ lệnh và chờ kết quả sau Enter.')}
+ else report('Đã dọn môi trường. Bấm Dựng bài để bắt đầu bài mới.')
  }catch(e){toast(e.message+' Tải lại trang để đồng bộ.')}
- finally{busy=false;$('welcome').hidden=true}
+ finally{busy=false;display(choice)}
 }
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)display(+b.dataset.id)}
 for(const k of ['topics','filter','find'])$(k).oninput=list
@@ -127,13 +164,24 @@ async function init(){
  if(!r.ok)throw Error('Mở bằng Mo Lab Nang Cao.cmd để đăng nhập.')
  const state=await r.json()
  if(state.exam)throw Error('Nộp lượt thi đang làm rồi mở lại trang.')
- if(state.status!=='ready'){$('boot').textContent=state.status;return setTimeout(init,2000)}
  const v=await call('drill-bank')
  node=v.node;bank=v.list;active=v.active;done=v.done
  for(const name of new Set(bank.map(b=>b.topic)))$('topics').add(new Option(name,name))
  $('welcome').hidden=true
- display(bank[requested-1]?requested:active||bank.find(b=>!done.includes(b.id))?.id||1)
- if(active){connect();if(choice===active)report('Đã mở lại bài '+num(active)+'.')}
+ const initialId=bank[requested-1]?requested:active||bank.find(b=>!done.includes(b.id))?.id||1
+ if(state.status!=='ready'){
+  busy=true
+  display(initialId)
+  setOverlay('loading','Đang dựng môi trường lab',state.status+'… (bạn có thể đọc đề bên trái trong lúc chờ)')
+  await waitReady(initialId)
+  const v2=await call('drill-bank')
+  node=v2.node;active=v2.active;done=v2.done;busy=false
+  display(choice)
+  if(active){connect();report('Đã dựng xong bài '+num(active)+'.')}
+ }else{
+  display(initialId)
+  if(active){connect();if(choice===active)report('Đã mở lại bài '+num(active)+'.')}
+ }
  }catch(e){$('boot').textContent=e.message;document.querySelector('.loader').hidden=true}
 }
 init()

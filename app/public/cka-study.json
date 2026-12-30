@@ -62,30 +62,34 @@
           "title": "Tài nguyên và điều kiện chọn máy",
           "refs": [
             "k7",
-            "m7"
+            "m7",
+            "k26"
           ],
-          "body": "Phân biệt nodeSelector với node affinity bắt buộc hoặc ưu tiên. Pod affinity cân nhắc vị trí Pod khác. Dự đoán nơi bốn replica sẽ chạy rồi xem cột NODE."
+          "body": "Phân biệt nodeSelector với node affinity bắt buộc hoặc ưu tiên. Thực hành PriorityClass và LimitRange tự gán tài nguyên mặc định. Dự đoán nơi bốn replica sẽ chạy rồi xem cột NODE."
         },
         {
           "title": "Cấu hình và thông tin kín",
           "refs": [
-            "k9"
+            "k9",
+            "k22"
           ],
-          "body": "So cấu hình và biến môi trường. Với Secret, chỉ thử dữ liệu giả. Base64 là cách biểu diễn và không tự bảo mật nội dung."
+          "body": "So ConfigMap và Secret (gắn bằng secretKeyRef và volume chỉ đọc). Base64 là cách biểu diễn và không tự bảo mật nội dung."
         },
         {
-          "title": "Triển khai phiên bản mới",
+          "title": "Triển khai phiên bản mới & Sidecar",
           "refs": [
-            "k10"
+            "k10",
+            "k25"
           ],
-          "body": "Trước khi undo hãy chỉ ra revision cần quay lại. Readiness quyết định khả năng phục vụ, liveness có thể gây restart. Startup probe cho ứng dụng thêm thời gian khởi động trước hai phép kiểm kia."
+          "body": "Trước khi undo hãy chỉ ra revision cần quay lại. Thực hành Init Container chuẩn bị dữ liệu và Native Sidecar (restartPolicy: Always) chia sẻ emptyDir."
         },
         {
           "title": "Giới hạn gián đoạn và mở rộng",
           "refs": [
-            "m8"
+            "m8",
+            "k27"
           ],
-          "body": "HPA điều chỉnh số replica theo metric, PDB đặt giới hạn cho eviction tự nguyện. Tính ngân sách với bốn Pod và minAvailable=3. Giữ nguyên cụm cho tuần 4."
+          "body": "HPA v2 điều chỉnh số replica theo metric kèm behavior.scaleDown, PDB đặt giới hạn cho eviction tự nguyện. Tính ngân sách với bốn Pod và minAvailable=3. Giữ nguyên cụm cho tuần 4."
         }
       ]
     },
@@ -135,19 +139,22 @@
       "goal": "Cấp quyền hẹp, đóng gói cấu hình và bảo trì worker mà vẫn giữ ứng dụng sẵn sàng.",
       "days": [
         {
-          "title": "Danh tính và phân quyền",
+          "title": "Danh tính, bảo mật và phân quyền",
           "refs": [
-            "k12"
+            "k12",
+            "k23",
+            "k24"
           ],
-          "body": "Xác định context, user và namespace. TLS xác minh danh tính ở kết nối, RBAC xét quyền hành động. Role giới hạn trong namespace. ClusterRole có thể dùng với RoleBinding hoặc ClusterRoleBinding tùy phạm vi cần cấp."
+          "body": "Xác định context, user và namespace. Thực hành SecurityContext (Pod vs Container), ClusterRole/ClusterRoleBinding, kiểm tra bằng --as và dựng tệp KubeConfig riêng."
         },
         {
-          "title": "Helm, Kustomize và Operator",
+          "title": "Helm, Kustomize và Operator (CRD)",
           "refs": [
             "k18",
-            "k19"
+            "k19",
+            "k28"
           ],
-          "body": "So đầu ra helm template và kubectl kustomize. CRD bổ sung kiểu tài nguyên cho API. Operator có controller theo dõi và điều chỉnh tài nguyên tùy chỉnh."
+          "body": "So đầu ra helm template và kubectl kustomize. Tự tạo CRD và Custom Resource thật trên cụm để hiểu nền tảng Operator."
         },
         {
           "title": "Đóng lịch và rút workload",
@@ -166,12 +173,13 @@
           "body": "Khởi động lại kubelet ở đúng worker, uncordon và quan sát. Giải thích vì sao cần cả toleration và selector để đặt Pod reserved đúng chỗ."
         },
         {
-          "title": "Kiểm tra liên node và khôi phục",
+          "title": "Khôi phục và nâng cấp cụm",
           "refs": [
             "m13",
-            "k11"
+            "k11",
+            "k29"
           ],
-          "body": "So kết quả gọi IP và gọi Service. Chỉ khôi phục ConfigMap trong K3s. Đọc quy trình snapshot etcd trong phần nâng cao. Nếu reserved đã kết thúc, tạo lại theo bài 12 trước khi kiểm tra."
+          "body": "So kết quả gọi IP và gọi Service. Khôi phục cấu hình, thuộc lòng quy trình 7 bước kubeadm upgrade và mở 12 Bài Chuyên Sâu (:8873) để tập backup/restore etcd thật."
         }
       ]
     },
@@ -1358,13 +1366,286 @@
           "$(...) ghi đầu ra vào biến ip ở terminal cp. Hãy chắc chắn biến có địa chỉ trước khi gọi. wget chạy ở Pod reserved, không phải ở cp."
         ]
       ]
+    },
+    "k22": {
+      "title": "Secret & bảo vệ dữ liệu kín",
+      "heading": "Biến môi trường và Volume từ Secret",
+      "why": "Secret lưu mật khẩu, token, khóa TLS dạng Base64 trong trường data. Có thể nạp từng khóa qua secretKeyRef hoặc gắn cả Secret thành thư mục tệp chỉ đọc (readOnly: true) để ứng dụng đọc trực tiếp.",
+      "q": "Khi sửa một giá trị trong Secret, cách gắn nào tự cập nhật trong Pod đang chạy?",
+      "answer": "Gắn dạng Volume sẽ tự đồng bộ tệp sau một khoảng ngắn (trừ khi dùng subPath), còn biến môi trường chỉ nạp lúc container khởi động.",
+      "note": [
+        "Secret và Base64",
+        "Secret tách mật khẩu/token khỏi YAML ứng dụng. Dữ liệu trong trường data lưu dạng Base64 — đây chỉ là cách mã hóa chuỗi, không thay thế phân quyền RBAC hay Encryption at Rest.",
+        "Gắn cùng Secret vào một Pod thứ hai bằng envFrom.secretRef và so sánh với secretKeyRef."
+      ],
+      "steps": [
+        [
+          "Tạo Secret db-cred chứa DB_USER=admin, DB_PASS=cka2026 và giải mã DB_PASS bằng base64 -d.",
+          "",
+          "kubectl create secret generic db-cred --from-literal=DB_USER=admin --from-literal=DB_PASS=cka2026\nkubectl get secret db-cred -o jsonpath='{.data.DB_PASS}' | base64 -d; echo",
+          "Secret mã hóa giá trị bằng Base64 trong trường data. Khi giải mã bằng base64 -d sẽ ra đúng chuỗi cka2026.",
+          "kubectl create secret generic db-cred: tạo Secret kiểu generic (Opaque) dùng lưu mật khẩu/khóa API. --from-literal=DB_USER=admin: truyền trực tiếp cặp khóa–giá trị từ dòng lệnh (Kubernetes tự mã hóa sang Base64). -o jsonpath='{.data.DB_PASS}' | base64 -d: trích trường data.DB_PASS rồi đưa qua ống | sang lệnh base64 -d (decode) để giải mã về chữ gốc cka2026."
+        ],
+        [
+          "Tạo Pod secret-app gắn DB_USER qua secretKeyRef và gắn toàn bộ db-cred vào /etc/secret (readOnly).",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: secret-app\nspec:\n  containers:\n  - name: app\n    image: nginx:alpine\n    env:\n    - name: DB_USER\n      valueFrom:\n        secretKeyRef:\n          name: db-cred\n          key: DB_USER\n    volumeMounts:\n    - name: cred-vol\n      mountPath: /etc/secret\n      readOnly: true\n  volumes:\n  - name: cred-vol\n    secret:\n      secretName: db-cred\nEOF",
+          "Mỗi khóa trong Secret trở thành một tệp riêng bên trong /etc/secret khi gắn dạng Volume.",
+          "valueFrom.secretKeyRef: lấy riêng 1 khóa (DB_USER) từ Secret db-cred đưa vào biến môi trường của container. volumes[].secret.secretName: db-cred + volumeMounts (mountPath: /etc/secret, readOnly: true): gắn toàn bộ khóa trong Secret thành các tệp chỉ đọc (/etc/secret/DB_USER, /etc/secret/DB_PASS)."
+        ],
+        [
+          "Đợi Pod Ready, đọc biến môi trường DB_USER và tệp /etc/secret/DB_PASS trong container.",
+          "",
+          "kubectl wait pod/secret-app --for=condition=Ready --timeout=90s\nkubectl exec secret-app -- sh -c 'printenv DB_USER && cat /etc/secret/DB_PASS; echo'",
+          "Bạn cần thấy admin và cka2026. Nhớ: Base64 chỉ là mã hóa biểu diễn, cần kết hợp RBAC và Encryption at Rest để bảo mật thật.",
+          "kubectl exec secret-app -- sh -c 'printenv DB_USER && cat /etc/secret/DB_PASS; echo': chạy 2 lệnh kiểm tra bên trong Pod — printenv đọc biến môi trường, cat đọc tệp mật khẩu đã giải mã sẵn trong volume."
+        ]
+      ]
+    },
+    "k23": {
+      "title": "SecurityContext & Private Registry",
+      "heading": "Bảo mật ở cấp Pod và cấp Container",
+      "why": "imagePullSecrets giúp kubelet xác thực khi tải image từ private registry. securityContext ở cấp Pod đặt UID/fsGroup chung, còn allowPrivilegeEscalation và Linux capabilities phải đặt ngay trong container.",
+      "q": "Nếu đặt capabilities ở spec.securityContext cấp Pod thì có hợp lệ không?",
+      "answer": "Không. Kubernetes chỉ chấp nhận trường capabilities bên trong từng phần tử của spec.containers[].securityContext.",
+      "note": [
+        "Hai cấp SecurityContext",
+        "runAsUser và fsGroup có thể đặt ở cấp Pod để áp cho mọi container. Riêng capabilities (drop/add) và allowPrivilegeEscalation chỉ hợp lệ ở cấp từng container.",
+        "Thử chạy kubectl exec hardened -- touch /tmp/ok && ls -l /tmp/ok để xem UID và GID sở hữu tệp."
+      ],
+      "steps": [
+        [
+          "Tạo Secret kiểu docker-registry tên regcred cho kho image riêng.",
+          "",
+          "kubectl create secret docker-registry regcred --docker-server=registry.example.local --docker-username=cka --docker-password=demo-pass\nkubectl get secret regcred",
+          "Kiểu kubernetes.io/dockerconfigjson chứa thông tin đăng nhập để kubelet kéo image từ private registry.",
+          "kubectl create secret docker-registry regcred: tạo Secret chuyên dụng kiểu kubernetes.io/dockerconfigjson để chứa thông tin đăng nhập kho container riêng (Private Registry). --docker-server, --docker-username, --docker-password: khai báo địa chỉ registry và tài khoản kéo image."
+        ],
+        [
+          "Tạo Pod hardened dùng imagePullSecrets, runAsUser=1000, fsGroup=2000, drop ALL và add NET_BIND_SERVICE.",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hardened\nspec:\n  imagePullSecrets:\n  - name: regcred\n  securityContext:\n    runAsUser: 1000\n    fsGroup: 2000\n  containers:\n  - name: app\n    image: busybox:1.37\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop: [\"ALL\"]\n        add: [\"NET_BIND_SERVICE\"]\nEOF",
+          "runAsUser và fsGroup đặt được ở cấp Pod; riêng capabilities và allowPrivilegeEscalation bắt buộc đặt ở cấp Container.",
+          "imagePullSecrets: [{name: regcred}]: báo cho kubelet dùng Secret regcred khi kéo image của Pod này. spec.securityContext (cấp Pod): runAsUser: 1000 chạy tiến trình với UID 1000 (không chạy root UID 0); fsGroup: 2000 gán nhóm sở hữu 2000 cho các volume gắn vào Pod. containers[].securityContext (cấp Container): allowPrivilegeEscalation: false chặn leo thang đặc quyền; capabilities.drop: [\"ALL\"] tước sạch quyền hạt nhân Linux rồi chỉ cấp lại đúng NET_BIND_SERVICE (quyền mở cổng nhỏ hơn 1024)."
+        ],
+        [
+          "Đợi Pod Ready và chạy lệnh id bên trong container để xác minh UID/GID.",
+          "",
+          "kubectl wait pod/hardened --for=condition=Ready --timeout=90s\nkubectl exec hardened -- id",
+          "Kết quả cần có uid=1000 và nhóm phụ 2000. Cấu hình này tuân thủ tiêu chuẩn bảo mật không chạy root.",
+          "kubectl exec hardened -- id: lệnh id của Linux in ra User ID (uid=1000), Group ID và các nhóm bổ sung (groups=...2000) của tiến trình đang chạy thật trong container."
+        ]
+      ]
+    },
+    "k24": {
+      "title": "ClusterRole & KubeConfig",
+      "heading": "Quyền toàn cụm và tệp KubeConfig",
+      "why": "Tài nguyên như Node, PersistentVolume hay Namespace không nằm trong namespace nào nên bắt buộc dùng ClusterRole + ClusterRoleBinding. KubeConfig cho phép lưu nhiều hồ sơ kết nối độc lập bằng cờ --kubeconfig.",
+      "q": "Có thể kết hợp ClusterRole với RoleBinding được không?",
+      "answer": "Được! Khi đó các quyền trong ClusterRole vẫn chỉ có hiệu lực giới hạn bên trong namespace chứa RoleBinding đó.",
+      "note": [
+        "Phân biệt Role và ClusterRole",
+        "Role chỉ có tác dụng trong 1 namespace; ClusterRole áp cho tài nguyên cấp cụm (nodes, persistentvolumes) hoặc mọi namespace. KubeConfig ghép cluster + user + context.",
+        "Chạy kubectl auth can-i get pv --as=system:serviceaccount:cka-study:cluster-auditor để kiểm tra quyền đọc PV."
+      ],
+      "steps": [
+        [
+          "Tạo ServiceAccount cluster-auditor, ClusterRole node-viewer (get,list nodes & persistentvolumes) và ClusterRoleBinding node-viewer-bind.",
+          "",
+          "kubectl create serviceaccount cluster-auditor --dry-run=client -o yaml | kubectl apply -f -\nkubectl create clusterrole node-viewer --verb=get,list --resource=nodes,persistentvolumes\nkubectl create clusterrolebinding node-viewer-bind --clusterrole=node-viewer --serviceaccount=cka-study:cluster-auditor",
+          "ClusterRole áp dụng cho tài nguyên cấp cụm (nodes, persistentvolumes) hoặc mọi namespace.",
+          "kubectl create serviceaccount cluster-auditor --dry-run=client -o yaml | kubectl apply -f -: mẹo tạo idempotent — chạy nhiều lần không báo lỗi AlreadyExists. kubectl create clusterrole node-viewer --verb=get,list --resource=nodes,persistentvolumes: tạo ClusterRole cấp quyền chỉ đọc cho tài nguyên cấp cụm (nodes và persistentvolumes). kubectl create clusterrolebinding node-viewer-bind ...: gắn ClusterRole với ServiceAccount cka-study:cluster-auditor trên toàn cụm."
+        ],
+        [
+          "Dùng kubectl auth can-i --as kiểm tra quyền list nodes (yes) và delete nodes (no).",
+          "",
+          "kubectl auth can-i list nodes --as=system:serviceaccount:cka-study:cluster-auditor\nkubectl auth can-i delete nodes --as=system:serviceaccount:cka-study:cluster-auditor || test $? -eq 1",
+          "Lệnh đầu phải trả về yes, lệnh hai trả về no. Cờ --as cực kỳ hữu ích khi kiểm tra bài RBAC trong kỳ thi CKA.",
+          "kubectl auth can-i list nodes --as=system:serviceaccount:cka-study:cluster-auditor: cờ --as giả lập danh tính một user hoặc ServiceAccount để kiểm tra chính xác quyền RBAC bạn vừa cấp (cực hữu ích để tự chấm bài khi thi CKA!). || test $? -eq 1: xác nhận lệnh thứ hai trả về no (mã thoát 1) — đảm bảo không cấp thừa quyền delete."
+        ],
+        [
+          "Tự dựng tệp custom.kubeconfig với cluster cka-lab, user auditor, context audit-ctx và đặt làm current-context.",
+          "",
+          "kubectl config set-cluster cka-lab --server=https://cka-control:6443 --kubeconfig=custom.kubeconfig\nkubectl config set-credentials auditor --token=demo-token --kubeconfig=custom.kubeconfig\nkubectl config set-context audit-ctx --cluster=cka-lab --user=auditor --namespace=cka-study --kubeconfig=custom.kubeconfig\nkubectl config use-context audit-ctx --kubeconfig=custom.kubeconfig\nkubectl config view --kubeconfig=custom.kubeconfig",
+          "Tệp custom.kubeconfig gồm đủ 3 phần clusters, users, contexts và đã đặt current-context là audit-ctx.",
+          "--kubeconfig=custom.kubeconfig: bảo kubectl config thao tác trên một tệp riêng tên custom.kubeconfig thay vì sửa tệp cấu hình chính ~/.kube/config. set-cluster, set-credentials, set-context, use-context: lần lượt khai báo cụm, tài khoản, ghép thành audit-ctx và kích hoạt làm context mặc định. kubectl config view --kubeconfig=custom.kubeconfig: in toàn bộ tệp KubeConfig vừa dựng để kiểm tra."
+        ]
+      ]
+    },
+    "k25": {
+      "title": "Init Container & Native Sidecar",
+      "heading": "Chuỗi khởi tạo và Native Sidecar",
+      "why": "Init Container thường chạy xong mới đến container ứng dụng chính. Từ Kubernetes 1.28+, đặt restartPolicy: Always trong initContainers tạo thành Native Sidecar khởi động trước app chính và chạy song song bền bỉ.",
+      "q": "Khi Pod có nhiều container, chạy kubectl logs web-sidecar không kèm -c sẽ ra sao?",
+      "answer": "Kubernetes báo lỗi yêu cầu bạn chỉ rõ tên container bằng cờ -c (ví dụ -c log-agent hoặc -c web).",
+      "note": [
+        "Init Container vs Native Sidecar",
+        "Init Container thường chạy tuần tự và phải kết thúc thành công (Exit 0) trước khi container chính khởi động. Native Sidecar (restartPolicy: Always) khởi động trước và tiếp tục chạy song song suốt vòng đời Pod.",
+        "Xem kubectl describe pod web-sidecar để so sánh trạng thái Running của log-agent với Completed của prepare-html."
+      ],
+      "steps": [
+        [
+          "Tạo Pod web-sidecar gồm initContainer prepare-html, native sidecar log-agent (restartPolicy: Always) và container web dùng chung emptyDir html.",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: web-sidecar\nspec:\n  initContainers:\n  - name: prepare-html\n    image: busybox:1.37\n    command: [\"sh\", \"-c\", \"echo '<h1>CKA Ready</h1>' > /work/index.html\"]\n    volumeMounts:\n    - name: html\n      mountPath: /work\n  - name: log-agent\n    image: busybox:1.37\n    restartPolicy: Always\n    command: [\"sh\", \"-c\", \"while true; do echo sidecar-alive; sleep 30; done\"]\n    volumeMounts:\n    - name: html\n      mountPath: /work\n  containers:\n  - name: web\n    image: nginx:alpine\n    ports:\n    - containerPort: 80\n    volumeMounts:\n    - name: html\n      mountPath: /usr/share/nginx/html\n  volumes:\n  - name: html\n    emptyDir: {}\nEOF",
+          "initContainer thường (prepare-html) chạy xong mới tới container sau; riêng Native Sidecar (log-agent) có restartPolicy: Always nên chạy xuyên suốt cùng Pod.",
+          "initContainers thứ nhất (prepare-html): chạy trước container chính, dùng echo ... > /work/index.html ghi tệp web vào ổ chung emptyDir rồi kết thúc. initContainers thứ hai (log-agent) có restartPolicy: Always: đây là cú pháp Native Sidecar chuẩn Kubernetes 1.28+ — khởi động trước app chính và tiếp tục chạy song song suốt vòng đời Pod. volumes[].emptyDir: {}: tạo một thư mục tạm trống sống cùng vòng đời Pod để các container chia sẻ tệp với nhau (mount ở /work cho init/sidecar và /usr/share/nginx/html cho Nginx)."
+        ],
+        [
+          "Đợi Pod Ready, đọc log của log-agent bằng -c và gọi HTTP vào container web để kiểm tra trang HTML.",
+          "",
+          "kubectl wait pod/web-sidecar --for=condition=Ready --timeout=90s\nkubectl logs web-sidecar -c log-agent\nkubectl exec web-sidecar -c web -- wget -qO- http://127.0.0.1",
+          "Với Pod nhiều container, luôn truyền cờ -c <tên-container> khi chạy logs hoặc exec. Bạn cần thấy sidecar-alive và <h1>CKA Ready</h1>.",
+          "kubectl logs web-sidecar -c log-agent: cờ -c (container) chọn đúng container cần xem log trong Pod nhiều container. kubectl exec web-sidecar -c web -- wget -qO- http://127.0.0.1: gọi thử máy chủ Nginx trong container web để xác nhận trang &lt;h1&gt;CKA Ready&lt;/h1&gt; do prepare-html tạo ra đang được phục vụ."
+        ]
+      ]
+    },
+    "k26": {
+      "title": "PriorityClass & LimitRange",
+      "heading": "Xếp hàng ưu tiên và hạn mức mặc định",
+      "why": "PriorityClass là tài nguyên cấp cụm gán trọng số ưu tiên cho Pod khi Scheduler xếp lịch. LimitRange giúp bảo vệ cụm bằng cách tự động điền CPU/RAM mặc định cho mọi container quên khai báo resources.",
+      "q": "PriorityClass có thuộc một namespace cụ thể không?",
+      "answer": "Không. PriorityClass là tài nguyên cấp cụm (cluster-scoped), mọi namespace đều tham chiếu được qua priorityClassName.",
+      "note": [
+        "Ưu tiên lập lịch và mặc định tài nguyên",
+        "PriorityClass quyết định thứ tự xếp hàng và quyền đẩy Pod ưu tiên thấp khi thiếu tài nguyên. LimitRange tự điền request/limit mặc định cho container không tự khai báo.",
+        "Thử tạo thêm một Pod không ghi resources rồi dùng describe để thấy LimitRange tự chèn 50m/64Mi và 200m/128Mi."
+      ],
+      "steps": [
+        [
+          "Tạo PriorityClass high-app có value 100000.",
+          "",
+          "kubectl create priorityclass high-app --value=100000 --description=\"High priority workload\"\nkubectl get priorityclasses",
+          "Giá trị value càng cao thì Pod càng được ưu tiên lập lịch và có quyền đẩy Pod ưu tiên thấp hơn khi thiếu tài nguyên.",
+          "kubectl create priorityclass high-app --value=100000: tạo đối tượng PriorityClass cấp cụm có trọng số 100000 (mặc định preemptionPolicy: PreemptLowerPriority cho phép đẩy Pod ưu tiên thấp hơn nếu cụm hết chỗ). kubectl get priorityclasses: xem danh sách PriorityClass kèm cột VALUE và GLOBAL-DEFAULT."
+        ],
+        [
+          "Tạo LimitRange mem-defaults đặt default 200m/128Mi và defaultRequest 50m/64Mi cho Container.",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: LimitRange\nmetadata:\n  name: mem-defaults\nspec:\n  limits:\n  - type: Container\n    default:\n      cpu: 200m\n      memory: 128Mi\n    defaultRequest:\n      cpu: 50m\n      memory: 64Mi\nEOF",
+          "Mọi container mới trong namespace nếu không ghi resources sẽ được Admission Controller tự điền request/limit này.",
+          "kind: LimitRange: chính sách đặt giá trị CPU/RAM mặc định (và trần min/max) cho từng container trong namespace. default: mức limits tự gán nếu container không tự khai báo; defaultRequest: mức requests tự gán."
+        ],
+        [
+          "Tạo Pod critical-web gắn priorityClassName high-app và kiểm tra trường priority cùng resources tự điền.",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: critical-web\nspec:\n  priorityClassName: high-app\n  containers:\n  - name: web\n    image: nginx:alpine\nEOF\nkubectl wait pod/critical-web --for=condition=Ready --timeout=90s\nkubectl get pod critical-web -o jsonpath='{.spec.priority} {.spec.containers[0].resources}'; echo",
+          "Bạn sẽ thấy priority 100000 cùng limits/requests được tự động chèn nhờ LimitRange.",
+          "priorityClassName: high-app: gắn PriorityClass vào Pod (chú ý Pod này cố tình không khai báo resources để thấy LimitRange tự điền). -o jsonpath='{.spec.priority} {.spec.containers[0].resources}': in cùng lúc điểm ưu tiên thực tế (100000) và khối resources mà Kubernetes đã tự chèn vào Pod."
+        ]
+      ]
+    },
+    "k27": {
+      "title": "HPA v2 & Tự động mở rộng",
+      "heading": "Cấu trúc HPA autoscaling/v2",
+      "why": "HPA đọc mức tải CPU/RAM từ Metrics Server, so với resources.requests để tự tăng giảm replicas của Deployment. Khối behavior.scaleDown.stabilizationWindowSeconds là phần rất hay hỏi trong đề CKA mới.",
+      "q": "Nếu quên khai báo resources.requests.cpu trong Deployment thì HPA theo CPU hoạt động không?",
+      "answer": "Không. HPA không có mẫu số để tính phần trăm sử dụng và sẽ hiển thị trạng thái <unknown> kèm cảnh báo FailedGetResourceMetric.",
+      "note": [
+        "Tự động co giãn với HPA v2",
+        "HPA cần Metrics Server để đo CPU/RAM thực tế và cần resources.requests trên Pod để tính % tải. Mục behavior.scaleDown giúp chống dao động số replica liên tục.",
+        "Dùng kubectl explain hpa.spec.behavior.scaleDown để xem thêm các chính sách policies giảm theo phần trăm hoặc số Pod."
+      ],
+      "steps": [
+        [
+          "Tạo Deployment api-scale (1 replica) có request CPU 50m, limit 150m và chờ rollout xong.",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api-scale\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: api-scale\n  template:\n    metadata:\n      labels:\n        app: api-scale\n    spec:\n      containers:\n      - name: api\n        image: nginx:alpine\n        resources:\n          requests:\n            cpu: 50m\n          limits:\n            cpu: 150m\nEOF\nkubectl rollout status deploy/api-scale --timeout=90s",
+          "HPA dựa vào CPU request để tính phần trăm sử dụng (utilization), nên thiếu request thì HPA không tính được.",
+          "Deployment api-scale khai báo rõ resources.requests.cpu: 50m — điều kiện bắt buộc để HPA tính được phần trăm tải CPU (Utilization)."
+        ],
+        [
+          "Tạo HPA autoscaling/v2 tên api-scale (min 1, max 5, CPU 60%, scaleDown stabilizationWindowSeconds 60).",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: api-scale\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: api-scale\n  minReplicas: 1\n  maxReplicas: 5\n  metrics:\n  - type: Resource\n    resource:\n      name: cpu\n      target:\n        type: Utilization\n        averageUtilization: 60\n  behavior:\n    scaleDown:\n      stabilizationWindowSeconds: 60\nEOF",
+          "stabilizationWindowSeconds: 60 giúp HPA đợi 60 giây ổn định trước khi giảm Pod để tránh tăng/giảm liên tục (flapping).",
+          "apiVersion: autoscaling/v2, kind: HorizontalPodAutoscaler: phiên bản chuẩn hiện hành của HPA trong kỳ thi CKA. scaleTargetRef: trỏ vào Deployment cần tự co giãn; minReplicas: 1, maxReplicas: 5: giới hạn số Pod tối thiểu/tối đa. averageUtilization: 60: giữ mức dùng CPU trung bình quanh 60% của mức request (50m). behavior.scaleDown.stabilizationWindowSeconds: 60: đợi ổn định 60 giây trước khi giảm bớt Pod để tránh co giãn giật cục."
+        ],
+        [
+          "Xem bảng tóm tắt và mô tả chi tiết của HPA api-scale.",
+          "",
+          "kubectl get hpa api-scale\nkubectl describe hpa api-scale",
+          "Cụm học K3s không bật metrics-server nên cột TARGETS có thể hiện <unknown>/60% — điều quan trọng là cấu hình spec chuẩn xác.",
+          "kubectl get hpa api-scale & kubectl describe hpa api-scale: xem tóm tắt ngưỡng target, min/max replicas và chi tiết quy tắc scaleDown."
+        ]
+      ]
+    },
+    "k28": {
+      "title": "CRD & Custom Resource (Operator)",
+      "heading": "Mở rộng Kubernetes với CRD",
+      "why": "CustomResourceDefinition cho phép tạo loại đối tượng mới (như Certificate, Gateway, Widget) và quản lý bằng chính kubectl. Kết hợp thêm Custom Controller theo dõi đối tượng đó tạo thành Operator.",
+      "q": "Sau khi apply CRD, có thể dùng ngay kubectl get bằng shortNames không?",
+      "answer": "Có. API server lập tức mở rộng đường dẫn REST mới, hỗ trợ cả kubectl get, describe và kubectl explain theo OpenAPIV3Schema.",
+      "note": [
+        "Mở rộng API bằng CRD",
+        "CRD khai báo schema OpenAPI v3 để API server lưu trữ kiểu đối tượng tùy chỉnh vào etcd. Kết hợp thêm Custom Controller theo dõi đối tượng đó tạo thành mô hình Operator.",
+        "Chạy kubectl api-resources --api-group=cka.lab để xác nhận nhóm API mới đã đăng ký."
+      ],
+      "steps": [
+        [
+          "Đăng ký CRD widgets.cka.lab (kind Widget, shortNames wd, spec.tier & spec.replicas).",
+          "",
+          "kubectl apply -f - <<'EOF'\napiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: widgets.cka.lab\nspec:\n  group: cka.lab\n  scope: Namespaced\n  names:\n    plural: widgets\n    singular: widget\n    kind: Widget\n    shortNames: [wd]\n  versions:\n  - name: v1\n    served: true\n    storage: true\n    schema:\n      openAPIV3Schema:\n        type: object\n        properties:\n          spec:\n            type: object\n            properties:\n              tier:\n                type: string\n              replicas:\n                type: integer\nEOF\nkubectl get crd widgets.cka.lab",
+          "CRD dạy cho API server biết kiểu tài nguyên mới tên Widget thuộc nhóm cka.lab/v1 kèm tên viết tắt wd.",
+          "kind: CustomResourceDefinition (apiextensions.k8s.io/v1): tên metadata bắt buộc theo chuẩn &lt;plural&gt;.&lt;group&gt; = widgets.cka.lab. names: khai báo tên số nhiều (widgets), số ít (widget), tên loại (Widget) và tên gõ tắt (shortNames: [wd]). openAPIV3Schema: định nghĩa rõ kiểu dữ liệu cho từng trường (tier: string, replicas: integer) để API server tự kiểm tra hợp lệ."
+        ],
+        [
+          "Tra cấu trúc widget.spec bằng kubectl explain rồi tạo đối tượng Widget demo-widget (tier gold, replicas 3).",
+          "",
+          "kubectl explain widget.spec\nkubectl apply -f - <<'EOF'\napiVersion: cka.lab/v1\nkind: Widget\nmetadata:\n  name: demo-widget\nspec:\n  tier: gold\n  replicas: 3\nEOF",
+          "Ngay sau khi tạo CRD, kubectl explain tự động đọc được schema OpenAPI v3 của kiểu Widget mới.",
+          "kubectl explain widget.spec: kiểm chứng tài liệu schema vừa tạo đã tích hợp thẳng vào API server. Tạo đối tượng kind: Widget thuộc apiVersion: cka.lab/v1 giống hệt như tạo Pod hay Deployment bình thường."
+        ],
+        [
+          "Liệt kê bằng tên viết tắt wd và trích xuất tier:replicas bằng jsonpath.",
+          "",
+          "kubectl get wd\nkubectl get widget demo-widget -o jsonpath='{.spec.tier}:{.spec.replicas}'; echo",
+          "Kết quả cần hiện gold:3. Để Custom Resource tự điều khiển hạ tầng thực tế, người ta viết thêm Custom Controller (tạo thành Operator).",
+          "kubectl get wd: dùng tên viết tắt wd vừa khai báo trong shortNames. -o jsonpath='{.spec.tier}:{.spec.replicas}': trích xuất 2 trường tùy chỉnh ngăn cách bởi dấu hai chấm (ra gold:3)."
+        ]
+      ]
+    },
+    "k29": {
+      "title": "Diễn tập Nâng cấp cụm (kubeadm upgrade)",
+      "heading": "Kịch bản nâng cấp kubeadm chuẩn phòng thi",
+      "why": "Nâng cấp cụm luôn đi từng bước minor (không nhảy 2 phiên bản), làm Control Plane trước với kubeadm upgrade apply, sau đó drain và nâng từng Worker với kubeadm upgrade node. Đừng quên daemon-reload và restart kubelet!",
+      "q": "Lệnh nào dùng trên Control Plane chính và lệnh nào dùng trên Worker Node?",
+      "answer": "Control Plane chính chạy kubeadm upgrade apply v1.xx.x; Worker Node (và Control Plane phụ) chạy kubeadm upgrade node.",
+      "note": [
+        "Kỷ luật nâng cấp kubeadm",
+        "Luôn sao lưu etcd trước, chỉ nâng từng minor version một, nâng Control Plane trước (upgrade apply) rồi mới drain và nâng từng Worker (upgrade node), cuối cùng restart kubelet và uncordon.",
+        "Chuyển sang CK-X đề CKA-001 (Câu 10) để thực hành chạy lệnh kubeadm upgrade thật trên node Linux."
+      ],
+      "steps": [
+        [
+          "Xem thông tin node và phiên bản kubelet hiện tại của cụm.",
+          "",
+          "kubectl get nodes -o wide\nkubectl get node cka-control -o jsonpath='{.status.nodeInfo.kubeletVersion}'; echo",
+          "Luôn đọc phiên bản hiện tại trước khi nâng cấp để đảm bảo chỉ tăng từng phiên bản minor một (ví dụ 1.32 → 1.33, không nhảy cóc).",
+          "kubectl get nodes -o wide & jsonpath lấy kubeletVersion: bước đầu tiên trước mọi ca nâng cấp là đọc chính xác phiên bản hiện tại của cụm để không nâng nhảy cóc quá 1 minor version."
+        ],
+        [
+          "Ghi đủ 7 bước quy trình chuẩn nâng cấp cụm kubeadm (Control Plane trước, Worker sau) vào upgrade-runbook.txt.",
+          "",
+          "printf '%s\\n' '1. cp: apt-mark unhold kubeadm && apt-get install kubeadm' '2. cp: kubeadm upgrade plan' '3. cp: kubeadm upgrade apply v1.xx.x' '4. cp: drain + upgrade kubelet kubectl + daemon-reload + restart kubelet + uncordon' '5. worker: drain from cp (--ignore-daemonsets)' '6. worker: upgrade kubeadm + kubeadm upgrade node + upgrade kubelet kubectl + restart kubelet' '7. cp: uncordon worker && kubectl get nodes' | tee upgrade-runbook.txt",
+          "Thứ tự bất di bất dịch: Control Plane TRƯỚC (kubeadm → upgrade plan → upgrade apply → kubelet/kubectl), Worker SAU (drain → kubeadm → upgrade node → kubelet/kubectl → restart kubelet → uncordon).",
+          "printf '%s\\n' ... | tee upgrade-runbook.txt: ghi lại đủ 7 bước nâng cấp chuẩn phòng thi CKA vào tệp upgrade-runbook.txt. Phân biệt sống còn khi thi: Control Plane chạy kubeadm upgrade plan → kubeadm upgrade apply v1.xx.x; Worker Node chạy kubeadm upgrade node; trên mọi node sau khi cài kubelet mới đều bắt buộc chạy systemctl daemon-reload && systemctl restart kubelet!"
+        ],
+        [
+          "Đọc lại tệp upgrade-runbook.txt kèm số dòng để đối chiếu thứ tự.",
+          "",
+          "cat -n upgrade-runbook.txt",
+          "Sau khi thuộc 7 bước này, hãy mở đề CK-X CKA-001 (Câu 10) để thực hành nâng cấp trực tiếp trên node thật!",
+          "cat -n upgrade-runbook.txt: in lại quy trình có đánh số dòng để rà soát đúng trình tự trước khi vào luyện đề CK-X CKA-001."
+        ]
+      ]
     }
   },
   "guides": [
     [
       "Nền tảng Linux và các công cụ",
       "pwd cho biết thư mục hiện tại. ls -la liệt kê cả tệp ẩn. cat đọc tệp. grep lọc dòng. Dấu | nối đầu ra với đầu vào, > ghi đè tệp. Trong Bash, Ctrl+C ngắt lệnh đang chạy. Trên máy node, systemctl xem dịch vụ, journalctl đọc nhật ký.",
-      "kubectl hỏi API của cụm. crictl hỏi runtime tại một máy. kubeadm khởi tạo và bảo trì. kubelet liên tục bảo đảm Pod được giao đang chạy. Docker Desktop cung cấp môi trường Linux cho lab. Kind và Minikube có thể tạo cụm thử riêng. K3s là bản phân phối dùng cho 21 bài cơ bản."
+      "kubectl hỏi API của cụm. crictl hỏi runtime tại một máy. kubeadm khởi tạo và bảo trì. kubelet liên tục bảo đảm Pod được giao đang chạy. Docker Desktop cung cấp môi trường Linux cho lab. Kind và Minikube có thể tạo cụm thử riêng. Nhóm 29 bài thực hành dùng bản phân phối K3s."
     ],
     [
       "Ba máy và ba giao diện",

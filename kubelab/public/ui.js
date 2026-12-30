@@ -26,7 +26,9 @@ function openTerm(){
  term=new Terminal({fontSize:innerWidth<760?13:15,fontFamily:'Consolas,"Cascadia Mono",monospace',cursorBlink:true,cursorStyle:'bar',lineHeight:1.28,scrollback:5000,theme:{background:'#101827',foreground:'#e1eaff',cursor:'#82e4d2',selectionBackground:'#375175',blue:'#81a9ff',green:'#76ddbc',cyan:'#73cefe',brightBlue:'#97baff',brightCyan:'#7cdeed',brightGreen:'#6fe0a8'}})
  fit=new FitAddon.FitAddon();term.loadAddon(fit);term.open(el('shell'))
  stepTicks.attach(term)
- term.onData(data=>{if(ws?.readyState===1)ws.send(JSON.stringify({data}))})
+ const sendData=data=>{if(ws?.readyState===1)ws.send(JSON.stringify({data}))}
+ term.onData(window.engTerm?window.engTerm.createFilter(sendData):sendData)
+ window.engTerm?.mountToggle(document.querySelector('.bartop'))
  term.attachCustomKeyEventHandler(e=>{if(e.ctrlKey&&e.key.toLowerCase()==='c'&&term.hasSelection()){if(e.type==='keydown')navigator.clipboard.writeText(term.getSelection());return false}return true})
  new ResizeObserver(()=>requestAnimationFrame(layout)).observe(el('shell'))
  }else {if(ws){ws.onclose=null;ws.close()}term.reset()}

@@ -12,6 +12,25 @@ if (-not (Test-Path 'node_modules/ws/package.json')) {
     if ($LASTEXITCODE -ne 0) {throw 'Please install Node.js and check your network.'}
 }
 $ErrorActionPreference='Continue'
+function Ensure-GoogleDriveMounted {
+    if (-not (Test-Path -LiteralPath '.state/video-root.txt')) { return }
+    $vidRoot = (Get-Content -LiteralPath '.state/video-root.txt' -Raw).Trim()
+    if ($vidRoot -notmatch '^([A-Za-z]:)') { return }
+    $drive = $Matches[1] + '\'
+    if (Test-Path -LiteralPath $drive) { return }
+    if (-not (Get-Process -Name 'GoogleDriveFS' -ErrorAction SilentlyContinue)) {
+        $gd = Get-ChildItem 'C:\Program Files\Google\Drive File Stream','C:\Program Files (x86)\Google\Drive File Stream' -Recurse -Filter 'GoogleDriveFS.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+        if ($gd) {
+            Write-Host 'Starting Google Drive for Desktop...'
+            Start-Process -FilePath $gd
+        }
+    }
+    for ($i = 0; $i -lt 30; $i++) {
+        if (Test-Path -LiteralPath $drive) { break }
+        Start-Sleep -Milliseconds 500
+    }
+}
+Ensure-GoogleDriveMounted
 docker.exe --context desktop-linux info --format '{{.ServerVersion}}' 2>$null
 $ErrorActionPreference='Stop'
 if ($LASTEXITCODE -ne 0) {

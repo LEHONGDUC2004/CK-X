@@ -19,7 +19,15 @@ const notes=[
 ['Chart và release','Chart là gói template dùng lại được. Release là một bản cài cụ thể của gói này. helm template chỉ xem trước, còn helm upgrade --install gửi tài nguyên tới cụm.','Chạy helm get values sample để xem giá trị ghi đè.'],
 ['Kustomize hoạt động ở đâu?','kubectl kustomize dựng YAML ở phía máy khách. kubectl apply -k dựng và gửi kết quả vào API. Vì thế có thể xem trước mà chưa thay đổi cụm.','Xem kubectl diff -k overlay. Không có thay đổi thì không có kết quả khác biệt.'],
 ['Chẩn đoán từ ngoài vào trong','Kiểm tra lần lượt tên Service, selector, EndpointSlice, trạng thái Ready và cổng nghe của ứng dụng. Không cần xóa rồi dựng lại toàn bộ khi chỉ sai một nhãn.','So sánh kubectl get svc faulty,store -o wide để xem hai Service có thể chọn cùng Pod.'],
-['Trích xuất chính xác','Tên trường trong JSONPath phân biệt chữ hoa và chữ thường. range lặp qua một mảng. Dấu > lưu kết quả mà không in ra màn hình, còn tee vừa lưu vừa hiện.','Tự trích xuất tên tất cả Pod trong namespace bằng cùng mẫu JSONPath.']
+['Trích xuất chính xác','Tên trường trong JSONPath phân biệt chữ hoa và chữ thường. range lặp qua một mảng. Dấu > lưu kết quả mà không in ra màn hình, còn tee vừa lưu vừa hiện.','Tự trích xuất tên tất cả Pod trong namespace bằng cùng mẫu JSONPath.'],
+['Secret và Base64','Secret tách mật khẩu/token khỏi YAML ứng dụng. Dữ liệu trong trường data lưu dạng Base64 — đây chỉ là cách mã hóa chuỗi, không thay thế phân quyền RBAC hay Encryption at Rest.','Gắn cùng Secret vào một Pod thứ hai bằng envFrom.secretRef và so sánh với secretKeyRef.'],
+['Hai cấp SecurityContext','runAsUser và fsGroup có thể đặt ở cấp Pod để áp cho mọi container. Riêng capabilities (drop/add) và allowPrivilegeEscalation chỉ hợp lệ ở cấp từng container.','Thử chạy kubectl exec hardened -- touch /tmp/ok && ls -l /tmp/ok để xem UID và GID sở hữu tệp.'],
+['Phân biệt Role và ClusterRole','Role chỉ có tác dụng trong 1 namespace; ClusterRole áp cho tài nguyên cấp cụm (nodes, persistentvolumes) hoặc mọi namespace. KubeConfig ghép cluster + user + context.','Chạy kubectl auth can-i get pv --as=system:serviceaccount:cka-study:cluster-auditor để kiểm tra quyền đọc PV.'],
+['Init Container vs Native Sidecar','Init Container thường chạy tuần tự và phải kết thúc thành công (Exit 0) trước khi container chính khởi động. Native Sidecar (restartPolicy: Always) khởi động trước và tiếp tục chạy song song suốt vòng đời Pod.','Xem kubectl describe pod web-sidecar để so sánh trạng thái Running của log-agent với Completed của prepare-html.'],
+['Ưu tiên lập lịch và mặc định tài nguyên','PriorityClass quyết định thứ tự xếp hàng và quyền đẩy Pod ưu tiên thấp khi thiếu tài nguyên. LimitRange tự điền request/limit mặc định cho container không tự khai báo.','Thử tạo thêm một Pod không ghi resources rồi dùng describe để thấy LimitRange tự chèn 50m/64Mi và 200m/128Mi.'],
+['Tự động co giãn với HPA v2','HPA cần Metrics Server để đo CPU/RAM thực tế và cần resources.requests trên Pod để tính % tải. Mục behavior.scaleDown giúp chống dao động số replica liên tục.','Dùng kubectl explain hpa.spec.behavior.scaleDown để xem thêm các chính sách policies giảm theo phần trăm hoặc số Pod.'],
+['Mở rộng API bằng CRD','CRD khai báo schema OpenAPI v3 để API server lưu trữ kiểu đối tượng tùy chỉnh vào etcd. Kết hợp thêm Custom Controller theo dõi đối tượng đó tạo thành mô hình Operator.','Chạy kubectl api-resources --api-group=cka.lab để xác nhận nhóm API mới đã đăng ký.'],
+['Kỷ luật nâng cấp kubeadm','Luôn sao lưu etcd trước, chỉ nâng từng minor version một, nâng Control Plane trước (upgrade apply) rồi mới drain và nâng từng Worker (upgrade node), cuối cùng restart kubelet và uncordon.','Chuyển sang CK-X đề CKA-001 (Câu 10) để thực hành chạy lệnh kubeadm upgrade thật trên node Linux.']
 ]
 
 // Các mốc xem lại lấy từ phụ đề tiếng Anh, số chương.bài và phút:giây.
@@ -46,7 +54,15 @@ k:[
 ['Tạo tinychart phiên bản 0.1.0, thư mục templates và giá trị mặc định color là blue.','Tạo mẫu ConfigMap tên release kèm hậu tố -color, trường shade lấy từ color. Xem trước với tên sample.','Cài hoặc nâng cấp sample với color=green, liệt kê release và đọc ConfigMap.'],
 ['Tạo overlay sinh ConfigMap feature, tiền tố dev-, REGION=asia, tắt hậu tố hash.','Xem trước, áp dụng thư mục và đọc YAML của dev-feature.'],
 ['Tạo Service faulty trỏ nhầm app=old-shop, cả hai cổng là 80.','So selector, nhãn Pod và EndpointSlice của faulty.','Đổi selector thành app=shop và kiểm tra lại Service.'],
-['Dùng jq lấy tên node đầu tiên từ JSON.','Lưu tên mọi node vào nodes.txt bằng JSONPath, mỗi tên một dòng rồi đọc lại.']
+['Dùng jq lấy tên node đầu tiên từ JSON.','Lưu tên mọi node vào nodes.txt bằng JSONPath, mỗi tên một dòng rồi đọc lại.'],
+['Tạo Secret db-cred chứa DB_USER=admin, DB_PASS=cka2026 và giải mã DB_PASS bằng base64 -d.','Tạo Pod secret-app gắn DB_USER qua secretKeyRef và gắn toàn bộ db-cred vào /etc/secret (readOnly).','Đợi Pod Ready, đọc biến môi trường DB_USER và tệp /etc/secret/DB_PASS trong container.'],
+['Tạo Secret kiểu docker-registry tên regcred cho kho image riêng.','Tạo Pod hardened dùng imagePullSecrets, runAsUser=1000, fsGroup=2000, drop ALL và add NET_BIND_SERVICE.','Đợi Pod Ready và chạy lệnh id bên trong container để xác minh UID/GID.'],
+['Tạo ServiceAccount cluster-auditor, ClusterRole node-viewer (get,list nodes & persistentvolumes) và ClusterRoleBinding node-viewer-bind.','Dùng kubectl auth can-i --as kiểm tra quyền list nodes (yes) và delete nodes (no).','Tự dựng tệp custom.kubeconfig với cluster cka-lab, user auditor, context audit-ctx và đặt làm current-context.'],
+['Tạo Pod web-sidecar gồm initContainer prepare-html, native sidecar log-agent (restartPolicy: Always) và container web dùng chung emptyDir html.','Đợi Pod Ready, đọc log của log-agent bằng -c và gọi HTTP vào container web để kiểm tra trang HTML.'],
+['Tạo PriorityClass high-app có value 100000.','Tạo LimitRange mem-defaults đặt default 200m/128Mi và defaultRequest 50m/64Mi cho Container.','Tạo Pod critical-web gắn priorityClassName high-app và kiểm tra trường priority cùng resources tự điền.'],
+['Tạo Deployment api-scale (1 replica) có request CPU 50m, limit 150m và chờ rollout xong.','Tạo HPA autoscaling/v2 tên api-scale (min 1, max 5, CPU 60%, scaleDown stabilizationWindowSeconds 60).','Xem bảng tóm tắt và mô tả chi tiết của HPA api-scale.'],
+['Đăng ký CRD widgets.cka.lab (kind Widget, shortNames wd, spec.tier & spec.replicas).','Tra cấu trúc widget.spec bằng kubectl explain rồi tạo đối tượng Widget demo-widget (tier gold, replicas 3).','Liệt kê bằng tên viết tắt wd và trích xuất tier:replicas bằng jsonpath.'],
+['Xem thông tin node và phiên bản kubelet hiện tại của cụm.','Ghi đủ 7 bước quy trình chuẩn nâng cấp cụm kubeadm (Control Plane trước, Worker sau) vào upgrade-runbook.txt.','Đọc lại tệp upgrade-runbook.txt kèm số dòng để đối chiếu thứ tự.']
 ],
 m:[
 ['Xác nhận hostname, IP eth0, containerd, chuyển tiếp IPv4 và thư mục /opt/cka.',...Array(3).fill('Kiểm tra tổng kiểm trong /opt/cka, cài ba công cụ vào /usr/bin, bật tự khởi động kubelet và xem phiên bản kubeadm.')],
@@ -91,7 +107,15 @@ k:[
 ['12.06 02:08','Chart, values và release','Chart là gói chứa mẫu và giá trị mặc định. Helm kết hợp hai phần này thành manifest. Mỗi lần cài với một tên riêng tạo một release để sau này nâng cấp hoặc quay lại.','Vì sao template thấy blue nhưng ConfigMap trên cụm lại là green?','Lúc xem thử bạn dùng giá trị mặc định. Khi cài, --set ghi đè color cho release sample. helm get values sample cho biết giá trị do bạn truyền.'],
 ['13.04 02:19','Biến đổi YAML trước khi gửi','Kustomize đọc kustomization.yaml, sinh ConfigMap từ literals và thêm tiền tố tên. Thường dùng một bộ YAML cơ sở và các overlay cho từng môi trường. Bài nhỏ này chỉ dùng generator.','Tại sao tên chính xác là dev-feature?','namePrefix thêm dev-. Tùy chọn disableNameSuffixHash tắt hậu tố băm. Vì thế thay đổi dữ liệu vẫn giữ tên và sẽ không tự tạo một tham chiếu tên mới cho Pod.'],
 ['14.02 01:28','Kiểm tra từ Service về tận ứng dụng','Service tồn tại không đảm bảo có backend. Lấy selector của Service, tìm Pod cùng nhãn rồi đối chiếu EndpointSlice và trạng thái Ready. Việc sửa một khóa sai có thể đủ để khôi phục luồng kết nối.','Sửa cổng có giải quyết được selector app=old-shop không?','Không. Selector đang chọn nhầm tập Pod. Sửa thành shop rồi kiểm tra địa chỉ backend xuất hiện. Nếu vẫn trống, xác minh Deployment bài 05 còn Pod Ready.'],
-['15.03 09:07','Đi từ cấu trúc đến giá trị','get nodes trả một danh sách có trường items. Mỗi phần tử chứa metadata.name. JSONPath giúp lấy đúng trường khi đề yêu cầu tệp chỉ chứa tên, không kèm tiêu đề bảng.','Vì sao items[0] có thể đúng trong lab mà sai khi có nhiều node?','Chỉ số 0 lấy phần tử đầu. range trên items[*] lặp qua toàn bộ kết quả. Thêm xuống dòng trong mỗi vòng để hai tên không bị dính vào nhau.']
+['15.03 09:07','Đi từ cấu trúc đến giá trị','get nodes trả một danh sách có trường items. Mỗi phần tử chứa metadata.name. JSONPath giúp lấy đúng trường khi đề yêu cầu tệp chỉ chứa tên, không kèm tiêu đề bảng.','Vì sao items[0] có thể đúng trong lab mà sai khi có nhiều node?','Chỉ số 0 lấy phần tử đầu. range trên items[*] lặp qua toàn bộ kết quả. Thêm xuống dòng trong mỗi vòng để hai tên không bị dính vào nhau.'],
+['05.15 02:41','Biến môi trường và Volume từ Secret','Secret lưu mật khẩu, token, khóa TLS dạng Base64 trong trường data. Có thể nạp từng khóa qua secretKeyRef hoặc gắn cả Secret thành thư mục tệp chỉ đọc (readOnly: true) để ứng dụng đọc trực tiếp.','Khi sửa một giá trị trong Secret, cách gắn nào tự cập nhật trong Pod đang chạy?','Gắn dạng Volume sẽ tự đồng bộ tệp sau một khoảng ngắn (trừ khi dùng subPath), còn biến môi trường chỉ nạp lúc container khởi động.'],
+['07.35 03:12','Bảo mật ở cấp Pod và cấp Container','imagePullSecrets giúp kubelet xác thực khi tải image từ private registry. securityContext ở cấp Pod đặt UID/fsGroup chung, còn allowPrivilegeEscalation và Linux capabilities phải đặt ngay trong container.','Nếu đặt capabilities ở spec.securityContext cấp Pod thì có hợp lệ không?','Không. Kubernetes chỉ chấp nhận trường capabilities bên trong từng phần tử của spec.containers[].securityContext.'],
+['07.25 02:40','Quyền toàn cụm và tệp KubeConfig','Tài nguyên như Node, PersistentVolume hay Namespace không nằm trong namespace nào nên bắt buộc dùng ClusterRole + ClusterRoleBinding. KubeConfig cho phép lưu nhiều hồ sơ kết nối độc lập bằng cờ --kubeconfig.','Có thể kết hợp ClusterRole với RoleBinding được không?','Được! Khi đó các quyền trong ClusterRole vẫn chỉ có hiệu lực giới hạn bên trong namespace chứa RoleBinding đó.'],
+['05.22 04:15','Chuỗi khởi tạo và Native Sidecar','Init Container thường chạy xong mới đến container ứng dụng chính. Từ Kubernetes 1.28+, đặt restartPolicy: Always trong initContainers tạo thành Native Sidecar khởi động trước app chính và chạy song song bền bỉ.','Khi Pod có nhiều container, chạy kubectl logs web-sidecar không kèm -c sẽ ra sao?','Kubernetes báo lỗi yêu cầu bạn chỉ rõ tên container bằng cờ -c (ví dụ -c log-agent hoặc -c web).'],
+['03.27 02:10','Xếp hàng ưu tiên và hạn mức mặc định','PriorityClass là tài nguyên cấp cụm gán trọng số ưu tiên cho Pod khi Scheduler xếp lịch. LimitRange giúp bảo vệ cụm bằng cách tự động điền CPU/RAM mặc định cho mọi container quên khai báo resources.','PriorityClass có thuộc một namespace cụ thể không?','Không. PriorityClass là tài nguyên cấp cụm (cluster-scoped), mọi namespace đều tham chiếu được qua priorityClassName.'],
+['05.30 04:08','Cấu trúc HPA autoscaling/v2','HPA đọc mức tải CPU/RAM từ Metrics Server, so với resources.requests để tự tăng giảm replicas của Deployment. Khối behavior.scaleDown.stabilizationWindowSeconds là phần rất hay hỏi trong đề CKA mới.','Nếu quên khai báo resources.requests.cpu trong Deployment thì HPA theo CPU hoạt động không?','Không. HPA không có mẫu số để tính phần trăm sử dụng và sẽ hiển thị trạng thái <unknown> kèm cảnh báo FailedGetResourceMetric.'],
+['07.43 03:20','Mở rộng Kubernetes với CRD','CustomResourceDefinition cho phép tạo loại đối tượng mới (như Certificate, Gateway, Widget) và quản lý bằng chính kubectl. Kết hợp thêm Custom Controller theo dõi đối tượng đó tạo thành Operator.','Sau khi apply CRD, có thể dùng ngay kubectl get bằng shortNames không?','Có. API server lập tức mở rộng đường dẫn REST mới, hỗ trợ cả kubectl get, describe và kubectl explain theo OpenAPIV3Schema.'],
+['06.07 04:30','Kịch bản nâng cấp kubeadm chuẩn phòng thi','Nâng cấp cụm luôn đi từng bước minor (không nhảy 2 phiên bản), làm Control Plane trước với kubeadm upgrade apply, sau đó drain và nâng từng Worker với kubeadm upgrade node. Đừng quên daemon-reload và restart kubelet!','Lệnh nào dùng trên Control Plane chính và lệnh nào dùng trên Worker Node?','Control Plane chính chạy kubeadm upgrade apply v1.xx.x; Worker Node (và Control Plane phụ) chạy kubeadm upgrade node.']
 ],
 m:[
 ['02.04 09:37','Ba công cụ, ba nhiệm vụ','kubeadm tạo cấu hình và đưa máy vào cụm. kubelet là dịch vụ chạy lâu dài trên mỗi node. Nó gọi containerd qua giao diện CRI để quản lý container. kubectl là chương trình quản trị gọi API server. Máy lab đã có Linux, systemd và containerd. Bạn tự cài ba chương trình Kubernetes.','Vừa cài xong, version chạy được nhưng kubectl get nodes vẫn lỗi. Bước nào còn thiếu?','Chưa có control plane lẫn kubeconfig. Trước init hay join, kiểm tra bộ cài và containerd trên từng máy là đủ. Trạng thái enabled của kubelet chỉ nói về tự khởi động.'],
@@ -110,42 +134,611 @@ m:[
 ]}
 const extra={
 m:[
-['hostname giúp tránh nhầm máy. eth0 cho biết IP của node. active xác nhận runtime đang chạy. ip_forward bằng 1 cho phép Linux chuyển tiếp gói IPv4. ls chỉ liệt kê bộ cài.','&& chỉ chạy phần kế tiếp khi phần trước thành công. sha256sum đối chiếu nội dung với danh sách đi kèm. install đặt tệp vào PATH với quyền 0755. enable đăng ký khởi động, không tự xác nhận dịch vụ đang chạy.','Bộ cài ở mỗi máy có hệ thống tệp riêng. Chạy trên w1, kiểm tra ba dòng OK. Nếu kiểm tra tổng kiểm lỗi, dừng lại và kiểm tra nguồn trước khi cài.','Worker 2 cũng cần kubelet riêng. Việc cài kubectl trên worker để tiện học không tự cấp quyền quản trị. So phiên bản cả ba máy.'],
-['Lệnh đầu mô tả image kubeadm cần. crictl đọc kho image của runtime trên máy này. Có image chưa có nghĩa container đang chạy.','Dấu --- tách bốn tài liệu YAML. Lần lượt cấu hình node đầu tiên, mạng chung, dịch vụ kubelet và kube-proxy. criSocket là đường dẫn kubelet dùng để trao đổi với containerd.','Nếu validate báo lỗi kiểu dữ liệu hãy sửa tệp trước. Nếu preflight báo cổng bận, kiểm tra cụm đã được dựng chưa. Không bỏ qua mọi lỗi để chạy tiếp.'],
-['Chỉ chạy ở kadm-cp. Hai cờ skip giới hạn thông tin bí mật in ra màn hình. Hãy chờ tới khi init hoàn thành.','kubectl mặc định tìm $HOME/.kube/config. Quyền 0600 chỉ cho chủ tệp đọc và ghi. Tệp này có quyền quản trị cụm nên giữ trên máy điều khiển.','ls kiểm tra đầu vào kubelet. /readyz kiểm tra máy chủ API. get pods cho biết các thành phần đã chạy ra sao. CoreDNS có thể Pending ở bước này.'],
-['grep -A1 in cả dòng kế tiếp để xem CIDR. apply gửi manifest mạng. wait chỉ đợi điều kiện trong 120 giây, hết thời gian không tự gỡ plugin.','So DESIRED với READY của DaemonSet. Sau khi join, số tác nhân sẵn sàng phải tăng theo số node đủ điều kiện.'],
-['--ttl 30m giới hạn thời gian dùng token để gia nhập. Token hết hạn không đẩy node đã đăng ký ra ngoài.','Dán nguyên lệnh vừa tạo vào w1, không kèm dấu nhắc. Không sao chép admin.conf. Nếu không tìm được API, kiểm tra IP và cổng 6443.','Dùng cùng lệnh còn hạn trên w2. Nếu đã hết hạn, tạo lệnh mới trên cp. Mỗi worker có hostname khác nhau và chỉ cần join một lần.','-o wide hiển thị thêm IP hoặc node tùy tài nguyên. So bảng Node với vị trí các Pod hệ thống để thấy thành phần nào chạy trên mỗi máy.'],
-['--overwrite cho phép đổi giá trị nhãn cũ. Gắn nhãn trên node rồi mới dùng nodeSelector cho Pod.','Nếu bộ lọc không trả gì, xem lại khóa, giá trị, chữ hoa và loại tài nguyên. Nhãn của Node và nhãn của Pod nằm trên hai đối tượng khác nhau.'],
-['selector của Deployment xác định các Pod nó quản lý. template là mẫu sinh Pod. Bộ chọn trong topologySpreadConstraints xác định nhóm được tính khi chia tải.','rollout status theo dõi phiên bản ứng dụng. get pods cho biết vị trí từng bản sao. Đếm theo NODE thay vì chỉ nhìn chữ Running.'],
-['web-budget chọn Pod bằng app=web. minAvailable là số cần sẵn sàng, không phải số có thể xóa.','So Current Healthy với Desired Healthy. Khi ngân sách bằng 0, kiểm tra readiness và tài nguyên còn trống trên máy khác.'],
-['Chạy từ cp, đối tượng nhận thay đổi là w1. Cordon không tắt máy và cũng không dừng kubelet.','-l chọn nhóm ứng dụng, --field-selector lọc theo trường nodeName. Kết hợp cả hai cho biết số Pod web cần rút.'],
-['Nếu eviction bị chặn, xem PDB và Events của Pod thay thế. Đợi nó Ready thay vì xóa PDB để ép qua. --timeout giới hạn thời gian lệnh đợi.','-A cho thấy cả tác nhân hệ thống. So tên và vị trí Pod mới với bài trước, xác nhận đủ replica rồi chờ kết quả tự chấm.'],
-['systemctl tác động lên máy đang mở terminal. journalctl -u lọc đúng dịch vụ, -n 6 lấy sáu dòng cuối. Phải thực hiện tại w1.','Chờ Ready trước khi cho phép lịch mới. Node vừa khởi động lại có thể cần thời gian báo trạng thái về API.','Theo dõi rollout tới khi hoàn tất. Đây là thay Pod của ứng dụng, khác với khởi động lại dịch vụ kubelet ở bước 1.'],
-['dedicated là khóa, labs là giá trị, NoSchedule là hiệu ứng. Taint gắn trên Node.','Đối chiếu từng trường key, value và effect. operator Equal yêu cầu khớp giá trị. sleep giữ Pod hoạt động để làm máy khách ở bài cuối.','Đọc cột NODE của reserved. Nếu còn Pending, xem Events bằng kubectl describe pod reserved và tìm nhãn hoặc taint chưa khớp.'],
-['Dấu trừ cuối gỡ taint cụ thể. expose tạo Service từ selector của Deployment. Cả hai cổng đều là 80 nên dễ nhầm vai trò của chúng.','-T 5 giới hạn thời gian đợi của wget. -qO- in nội dung ra đầu ra chuẩn. head chạy ở shell bên ngoài Pod để rút gọn HTML.','$(...) ghi đầu ra vào biến ip ở terminal cp. Hãy chắc chắn biến có địa chỉ trước khi gọi. wget chạy ở Pod reserved, không phải ở cp.']
+[
+[
+'<code>hostname</code>: in ra tên máy hiện tại (ví dụ <code>kadm-cp</code>) để chắc chắn bạn không gõ nhầm sang máy khác.',
+'<code>;</code> (dấu chấm phẩy trong Bash): ngăn cách 2 lệnh trên cùng 1 dòng — lệnh sau vẫn chạy kể cả lệnh trước lỗi.',
+'<code>ip -4 addr show eth0</code>: lệnh mạng trên Linux dùng xem địa chỉ IPv4 (<code>-4</code>) của card mạng <code>eth0</code>.',
+'<code>systemctl is-active containerd</code>: <code>systemctl</code> là công cụ quản lý dịch vụ nền (systemd) trên Linux; <code>is-active</code> kiểm tra xem container runtime <code>containerd</code> có đang chạy (<code>active</code>) hay không.',
+'<code>cat /proc/sys/net/ipv4/ip_forward</code>: <code>cat</code> dùng để đọc nội dung tệp. Tệp này của nhân Linux phải có giá trị <code>1</code> để máy cho phép chuyển tiếp gói tin mạng giữa các Pod.',
+'<code>ls /opt/cka</code>: <code>ls</code> (list) liệt kê các tệp cài đặt đã chuẩn bị sẵn trong thư mục <code>/opt/cka</code>.'
+],
+[
+'<code>cd /opt/cka</code>: chuyển (change directory) vào thư mục <code>/opt/cka</code>.',
+'<code>&&</code> (AND trong Bash): nối hai lệnh — lệnh đứng sau <b>chỉ chạy khi lệnh đứng trước thành công</b> (mã thoát = 0). An toàn hơn dấu <code>;</code> khi cài đặt.',
+'<code>sha256sum -c SHA256SUMS</code>: tính mã băm SHA-256 của các tệp binary rồi đối chiếu (<code>-c</code> = check) với tệp <code>SHA256SUMS</code> để đảm bảo tệp không bị hỏng hay chỉnh sửa.',
+'<code>install -m 0755 kubeadm kubelet kubectl /usr/bin/</code>: lệnh <code>install</code> của Linux vừa sao chép 3 chương trình vào <code>/usr/bin/</code> (thư mục hệ thống để gõ lệnh ở đâu cũng chạy được), vừa gán quyền <code>0755</code> (chủ sở hữu đọc/ghi/chạy, người khác đọc/chạy).',
+'<code>systemctl enable kubelet</code>: đăng ký để dịch vụ <code>kubelet</code> tự khởi động cùng hệ điều hành (chưa cần chạy thành công ngay vì chưa có cấu hình cụm).',
+'<code>kubeadm version -o short</code>: in ngắn gọn (<code>-o short</code>) phiên bản <code>kubeadm</code> để xác nhận cài đặt thành công.'
+],
+[
+'Mỗi node Linux (<code>kadm-w1</code>) có ổ đĩa và hệ điều hành riêng biệt nên phải chạy lại đúng chuỗi cài đặt trên <code>kadm-w1</code>.',
+'<code>sha256sum -c SHA256SUMS</code> phải hiện đủ 3 dòng <code>OK</code> trước khi bước <code>install</code> phía sau dấu <code>&&</code> được thực thi.',
+'<code>systemctl enable kubelet</code> chỉ bật chế độ tự chạy; <code>kubelet</code> sẽ thực sự ổn định sau khi bạn chạy <code>kubeadm join</code> ở bài ghép worker.'
+],
+[
+'Tương tự <code>kadm-w1</code>, node <code>kadm-w2</code> cũng cần có <code>kubelet</code> và <code>kubeadm</code> riêng để tham gia cụm.',
+'Việc cài thêm <code>kubectl</code> trên worker chỉ để tiện học; thực tế worker không có tệp quyền quản trị <code>admin.conf</code> nên không tự điều khiển cụm được.',
+'So sánh đầu ra <code>kubeadm version -o short</code> trên cả 3 máy để đảm bảo cùng phiên bản.'
+]
+],
+[
+[
+'<code>kubeadm config images list --kubernetes-version v1.37.0</code>: liệt kê toàn bộ danh sách container image mà control plane cần (API server, etcd, scheduler, controller-manager, CoreDNS, pause...).',
+'<code>crictl images</code>: <code>crictl</code> là công cụ dòng lệnh nói chuyện trực tiếp với container runtime (<code>containerd</code>) qua chuẩn CRI — giống <code>docker images</code> nhưng dành cho Kubernetes. Lệnh này kiểm tra các image đã tải sẵn trên máy.'
+],
+[
+'<code>cat > /root/init.yaml <<\'EOF\' ... EOF</code>: tạo/ghi đè tệp <code>/root/init.yaml</code> bằng toàn bộ nội dung nằm giữa hai chữ <code>EOF</code> (gọi là <b>Here-Document</b> trong Bash; ngoặc đơn quanh <code>\'EOF\'</code> ngăn Bash tự thay thế biến có dấu <code>$</code>).',
+'<code>---</code>: dấu phân tách nhiều tài liệu YAML trong cùng một tệp (ở đây gồm 4 khối: <code>InitConfiguration</code>, <code>ClusterConfiguration</code>, <code>KubeletConfiguration</code>, <code>KubeProxyConfiguration</code>).',
+'<code>advertiseAddress</code> & <code>criSocket</code>: khai báo IP của API server và đường dẫn socket để kubelet giao tiếp với <code>containerd</code>.',
+'<code>podSubnet</code> / <code>serviceSubnet</code>: dải IP nội bộ dành riêng cho Pod và Service (không được trùng IP mạng máy chủ).',
+'<code>cgroupDriver: systemd</code> & <code>failSwapOn: false</code>: dùng chung cgroup driver với <code>containerd</code> và cho phép kubelet chạy trong môi trường WSL có swap.'
+],
+[
+'<code>kubeadm config validate --config /root/init.yaml</code>: kiểm tra cú pháp YAML và tên trường hợp lệ trước khi chạy thật.',
+'<code>kubeadm init phase preflight --config /root/init.yaml</code>: chạy riêng bước kiểm tra điều kiện hệ thống (cổng mạng, CPU/RAM, runtime...) mà chưa khởi tạo cụm thật. Nếu có <code>ERROR</code> cần sửa trước.'
+]
+],
+[
+[
+'<code>kubeadm init --config /root/init.yaml</code>: khởi tạo toàn bộ máy điều khiển (control plane: API server, etcd, scheduler, controller manager) theo tệp cấu hình.',
+'<code>--skip-token-print</code> và <code>--skip-certificate-key-print</code>: ẩn chuỗi token bí mật khỏi màn hình terminal (để an toàn, lát nữa sẽ tự tạo token ngắn hạn riêng).'
+],
+[
+'<code>mkdir -p /root/.kube</code>: <code>mkdir</code> tạo thư mục; cờ <code>-p</code> giúp tạo cả thư mục cha nếu chưa có và không báo lỗi nếu thư mục đã tồn tại.',
+'<code>install -m 0600 /etc/kubernetes/admin.conf /root/.kube/config</code>: sao chép tệp khóa quản trị <code>admin.conf</code> vào vị trí mặc định mà <code>kubectl</code> tự tìm, với quyền <code>0600</code> (chỉ chủ sở hữu <code>root</code> được đọc/ghi).',
+'<code>kubectl get nodes</code>: kiểm tra <code>kubectl</code> đã gọi được API server vừa dựng hay chưa.'
+],
+[
+'<code>ls /etc/kubernetes/manifests</code>: xem 4 tệp YAML của Static Pod (<code>kube-apiserver</code>, <code>etcd</code>, <code>kube-scheduler</code>, <code>kube-controller-manager</code>) do kubelet tự khởi chạy trực tiếp.',
+'<code>kubectl get --raw=/readyz; echo</code>: <code>--raw</code> gửi yêu cầu HTTP trực tiếp tới endpoint kiểm tra sức khỏe <code>/readyz</code> của API server; <code>echo</code> in thêm dấu xuống dòng cho dễ nhìn.',
+'<code>kubectl get pods -n kube-system</code>: <code>-n</code> (<code>--namespace</code>) xem các Pod hệ thống trong namespace <code>kube-system</code>.'
+]
+],
+[
+[
+'<code>grep -A1 POD_SUBNET /opt/cka/kindnet.yaml</code>: <code>grep</code> là công cụ tìm dòng chứa chữ khớp mẫu trong tệp; cờ <code>-A1</code> (After 1) in thêm <b>1 dòng ngay phía sau</b> dòng khớp để thấy giá trị CIDR của <code>POD_SUBNET</code>.',
+'<code>kubectl apply -f /opt/cka/kindnet.yaml</code>: áp dụng tệp cấu hình plugin mạng CNI (Kindnet) vào cụm.',
+'<code>kubectl wait --for=condition=Ready node/kadm-cp --timeout=120s</code>: tự động chờ đến khi node <code>kadm-cp</code> chuyển sang trạng thái <code>Ready</code> (tối đa 120 giây).'
+],
+[
+'<code>kubectl get nodes -o wide</code>: cờ <code>-o wide</code> mở rộng bảng kết quả để hiện thêm cột IP, hệ điều hành và phiên bản runtime.',
+'<code>kubectl get ds -n kube-system</code>: <code>ds</code> là tên viết tắt của <code>daemonset</code> — tài nguyên đảm bảo mỗi node đều chạy 1 bản sao Pod (như <code>kindnet</code> và <code>kube-proxy</code>).'
+]
+],
+[
+[
+'<code>kubeadm token create</code>: tạo một mã token mới để node worker xác thực khi gia nhập cụm.',
+'<code>--ttl 30m</code>: giới hạn thời gian sống (Time To Live) của token là 30 phút để an toàn; hết hạn không ảnh hưởng đến node đã join xong.',
+'<code>--print-join-command</code>: tự in sẵn nguyên câu lệnh <code>kubeadm join ...</code> kèm địa chỉ API và mã băm chứng chỉ CA.'
+],
+[
+'Chạy câu lệnh <code>kubeadm join ...</code> trên <code>kadm-w1</code> để cấu hình <code>kubelet</code> của worker 1 kết nối về control plane ở cổng <code>6443</code>.',
+'Không chạy <code>kubeadm init</code> trên worker và không sao chép <code>admin.conf</code> sang worker.'
+],
+[
+'Chạy cùng lệnh <code>kubeadm join ...</code> trên <code>kadm-w2</code> (một token có thể dùng cho nhiều worker trong thời gian còn hạn 30 phút).'
+],
+[
+'<code>kubectl wait --for=condition=Ready nodes --all --timeout=120s</code>: chờ toàn bộ các node (<code>--all</code>) đều sẵn sàng <code>Ready</code>.',
+'<code>kubectl -n kube-system get pods -o wide</code>: kiểm tra xem trên cả 3 node đã có đủ Pod mạng (<code>kindnet</code>, <code>kube-proxy</code>) và <code>coredns</code> đang chạy hay chưa.'
+]
+],
+[
+[
+'<code>kubectl label node kadm-w1 pool=blue ...</code>: gắn các cặp nhãn <code>key=value</code> lên đối tượng Node để sau này phân nhóm chọn máy.',
+'<code>node-role.kubernetes.io/worker=worker</code>: nhãn quy ước giúp cột <code>ROLES</code> trong <code>kubectl get nodes</code> hiển thị chữ <code>worker</code> thay vì <code>&lt;none&gt;</code>.',
+'<code>--overwrite</code>: cho phép ghi đè nếu nhãn cùng tên đã tồn tại trước đó (không có cờ này sẽ báo lỗi).'
+],
+[
+'<code>kubectl get nodes -L pool</code>: cờ <code>-L</code> (chữ hoa) <b>thêm một cột mới</b> mang tên <code>POOL</code> vào bảng để nhìn nhanh giá trị nhãn của từng node.',
+'<code>kubectl get nodes -l pool=green</code>: cờ <code>-l</code> (chữ thường = label selector) <b>lọc</b> chỉ giữ lại các node có đúng nhãn <code>pool=green</code>.'
+]
+],
+[
+[
+'<code>kubectl apply -f - <<\'EOF\' ... EOF</code>: cờ <code>-f -</code> nghĩa là đọc YAML từ đầu vào chuẩn (stdin) thay vì từ tệp lưu sẵn trên đĩa.',
+'<code>topologySpreadConstraints</code>: quy tắc yêu cầu Scheduler rải đều các Pod ra nhiều node khác nhau theo <code>topologyKey: kubernetes.io/hostname</code> với độ chênh lệch tối đa <code>maxSkew: 1</code>.',
+'<code>whenUnsatisfiable: ScheduleAnyway</code>: ưu tiên rải đều nhưng nếu 1 node bị bảo trì vẫn cho phép dồn Pod sang node còn lại thay vì bị treo Pending.',
+'<code>imagePullPolicy: IfNotPresent</code>: dùng image đã tải sẵn trên node, không kéo lại từ Internet.'
+],
+[
+'<code>kubectl rollout status deploy/web --timeout=120s</code>: theo dõi tiến trình triển khai của Deployment <code>web</code> cho tới khi đủ 4 Pod đều sẵn sàng.',
+'<code>kubectl get pods -l app=web -o wide</code>: lọc các Pod mang nhãn <code>app=web</code> và hiện thêm cột <code>NODE</code> để xác nhận Pod đã rải sang cả 2 worker.'
+]
+],
+[
+[
+'<code>kubectl create pdb web-budget</code>: tạo đối tượng <b>PodDisruptionBudget (PDB)</b> giúp bảo vệ ứng dụng khi bảo trì chủ động (như lúc chạy <code>drain</code>).',
+'<code>--selector=app=web</code>: áp dụng ngân sách gián đoạn này cho các Pod có nhãn <code>app=web</code>.',
+'<code>--min-available=3</code>: yêu cầu luôn giữ tối thiểu 3 Pod khỏe mạnh đang phục vụ — với 4 Pod thì chỉ được rút tối đa 1 Pod tại một thời điểm.'
+],
+[
+'<code>kubectl get pdb web-budget</code>: xem nhanh bảng tóm tắt, chú ý cột <code>ALLOWED DISRUPTIONS</code> (số Pod được phép rút hiện tại).',
+'<code>kubectl describe pdb web-budget</code>: xem chi tiết các thông số và sự kiện liên quan của PDB.'
+]
+],
+[
+[
+'<code>kubectl cordon kadm-w1</code>: đánh dấu node <code>kadm-w1</code> là <code>SchedulingDisabled</code> — cấm Scheduler đặt thêm Pod mới lên máy này, nhưng <b>không đuổi</b> các Pod đang chạy.',
+'<code>kubectl get nodes</code>: kiểm tra cột <code>STATUS</code> của <code>kadm-w1</code> đã đổi thành <code>Ready,SchedulingDisabled</code>.'
+],
+[
+'<code>-l app=web</code>: lọc các Pod thuộc ứng dụng <code>web</code>.',
+'<code>--field-selector spec.nodeName=kadm-w1</code>: bộ lọc theo trường nội bộ của Kubernetes — chỉ lấy các Pod đang nằm trên node <code>kadm-w1</code>.'
+]
+],
+[
+[
+'<code>kubectl drain kadm-w1</code>: tự động cordon (nếu chưa) rồi gửi yêu cầu Eviction để rút êm toàn bộ Pod ứng dụng khỏi <code>kadm-w1</code> sang node khác.',
+'<code>--ignore-daemonsets</code>: cờ bắt buộc khi drain vì các Pod DaemonSet (như mạng <code>kindnet</code>, <code>kube-proxy</code>) luôn gắn cố định với từng node và không thể di chuyển đi nơi khác.',
+'<code>--timeout=180s</code>: giới hạn tối đa 180 giây chờ PDB cho phép rút dần từng Pod.'
+],
+[
+'<code>kubectl rollout status deploy/web</code>: đảm bảo đủ 4 Pod ứng dụng vẫn đang chạy ổn định.',
+'<code>kubectl get pods -A -o wide --field-selector spec.nodeName=kadm-w1</code>: cờ <code>-A</code> (<code>--all-namespaces</code>) xem mọi Pod ở tất cả namespace còn lại trên <code>kadm-w1</code> — chỉ nên còn các Pod DaemonSet hệ thống.',
+'<code>kubectl get pods -l app=web -o wide</code>: xác nhận cả 4 Pod <code>web</code> đã chuyển sang <code>kadm-w2</code>.'
+]
+],
+[
+[
+'<code>systemctl restart kubelet</code>: khởi động lại dịch vụ <code>kubelet</code> ngay trên máy worker <code>kadm-w1</code> (mô phỏng thao tác bảo trì/nâng cấp dịch vụ).',
+'<code>systemctl is-active kubelet</code>: kiểm tra <code>kubelet</code> đã chạy lại (<code>active</code>) chưa.',
+'<code>journalctl -u kubelet -n 6 --no-pager</code>: <code>journalctl</code> đọc nhật ký hệ thống (systemd logs); <code>-u kubelet</code> lọc riêng dịch vụ kubelet; <code>-n 6</code> chỉ lấy 6 dòng mới nhất; <code>--no-pager</code> in thẳng ra màn hình không mở trình duyệt trang <code>less</code>.'
+],
+[
+'<code>kubectl wait --for=condition=Ready node/kadm-w1</code>: chờ <code>kadm-w1</code> báo trạng thái <code>Ready</code> về API server sau khi restart kubelet.',
+'<code>kubectl uncordon kadm-w1</code>: gỡ trạng thái <code>SchedulingDisabled</code>, cho phép Scheduler đặt Pod mới lên <code>kadm-w1</code> trở lại.'
+],
+[
+'<code>kubectl rollout restart deployment/web</code>: kích hoạt thay thế lần lượt các Pod của <code>web</code> để Scheduler phân bổ lại Pod đều sang cả <code>kadm-w1</code> và <code>kadm-w2</code> (vì <code>uncordon</code> không tự kéo Pod cũ quay lại).',
+'<code>kubectl rollout status</code> & <code>get pod -l app=web -o wide</code>: chờ thay xong và kiểm tra lại cột <code>NODE</code>.'
+]
+],
+[
+[
+'<code>kubectl taint node kadm-w2 dedicated=labs:NoSchedule</code>: gắn <b>Taint</b> (nhãn "xua đuổi") lên node <code>kadm-w2</code> với khóa <code>dedicated</code>, giá trị <code>labs</code> và hiệu ứng <code>NoSchedule</code> (Pod mới không có <code>toleration</code> khớp sẽ bị chặn không cho vào node này).',
+'<code>--overwrite</code>: ghi đè nếu taint cùng khóa đã tồn tại.'
+],
+[
+'<code>nodeSelector: pool: green</code>: yêu cầu Pod <code>reserved</code> <b>phải</b> chọn node có nhãn <code>pool=green</code>.',
+'<code>tolerations</code> với <code>operator: Equal</code>: khai báo Pod này "chịu được" đúng taint <code>dedicated=labs:NoSchedule</code> để vượt qua hàng rào của <code>kadm-w2</code>.',
+'<code>command: ["sleep", "86400"]</code>: giữ container <code>busybox</code> sống suốt 24 giờ (86.400 giây) thay vì thoát ngay lập tức.'
+],
+[
+'<code>kubectl wait --for=condition=Ready pod/reserved</code>: đợi Pod khởi động xong.',
+'<code>kubectl get pod reserved -o wide</code>: xem cột <code>NODE</code> để xác nhận <code>reserved</code> đã được đặt chính xác vào <code>kadm-w2</code>.'
+]
+],
+[
+[
+'<code>kubectl taint node kadm-w2 dedicated=labs:NoSchedule-</code>: dấu trừ <code>-</code> ở cuối cùng là cú pháp chuẩn của <code>kubectl</code> để <b>gỡ bỏ</b> taint đó khỏi node.',
+'<code>kubectl expose deploy web --name=web-internal --port=80 --target-port=80</code>: tạo Service nội bộ tên <code>web-internal</code> trỏ vào Deployment <code>web</code> (<code>--port</code> là cổng của Service, <code>--target-port</code> là cổng Nginx lắng nghe bên trong Pod).'
+],
+[
+'<code>kubectl exec reserved -- ...</code>: chạy lệnh bên trong container của Pod <code>reserved</code>; dấu <code>--</code> tách tham số của <code>kubectl</code> với lệnh chạy trong Pod.',
+'<code>wget -T 5 -qO- http://web-internal</code>: <code>wget</code> là công cụ tải nội dung web bằng dòng lệnh; <code>-T 5</code> đặt timeout 5 giây; <code>-q</code> (quiet) ẩn log tiến trình; <code>-O-</code> in thẳng HTML tải được ra màn hình (thay vì lưu thành tệp).',
+'<code>| head</code>: dấu ống <code>|</code> (pipe) truyền kết quả lệnh trước sang lệnh <code>head</code>, lệnh <code>head</code> chỉ giữ lại 10 dòng đầu tiên cho gọn màn hình.'
+],
+[
+'<code>ip=$(...)</code>: cú pháp <b>Command Substitution</b> trong Bash — chạy lệnh bên trong <code>$(...)</code> trước rồi gán kết quả đầu ra vào biến tên <code>ip</code>.',
+'<code>-o jsonpath=\'{.items[0].status.podIP}\'</code>: trích xuất đúng trường địa chỉ IP của Pod đầu tiên (<code>[0]</code>) nằm trên <code>kadm-w1</code>.',
+'<code>echo "$ip"</code>: in giá trị biến <code>ip</code> ra màn hình (dấu <code>$</code> dùng để đọc giá trị biến).',
+'<code>wget -T 5 -qO- "http://$ip" | head</code>: gọi HTTP trực tiếp tới IP của Pod ở worker 1 từ Pod <code>reserved</code> ở worker 2 để kiểm chứng mạng liên node thông suốt.'
+]
+]
 ],
 k:[
-['--client không đọc trạng thái server. Lệnh chạy được chứng minh Bash tìm thấy kubectl trong PATH.','--minify giữ cấu hình đang dùng. jsonpath lấy riêng namespace. Nếu cấu hình không chỉ định, kubectl thường dùng default.','Đọc NAME, STATUS, ROLES rồi đến INTERNAL-IP. Ready chưa đảm bảo ứng dụng đang khỏe.','--no-headers bỏ dòng tiêu đề. awk lấy hai cột đầu. tee ghi đè node.txt. Dùng cat để đối chiếu tệp với màn hình.'],
-['can-i hỏi bộ phân quyền trước khi thao tác. Mã thoát 1 của câu trả lời no được kiểm tra bởi test. Không có node nào bị xóa.','status là dữ liệu do hệ thống báo về. Chuỗi trước dấu :// là runtime, phần sau là phiên bản. echo thêm dòng trống để dấu nhắc không dính vào kết quả.'],
-['run tạo Pod đơn, không kèm Deployment tự tái tạo. Nếu tên đã tồn tại hãy xem get trước khi sửa.','wait dừng khi điều kiện Ready đúng hoặc hết hạn. RUNNING mô tả giai đoạn, READY thể hiện khả năng phục vụ.','Dấu -- phân cách tham số kubectl và lệnh trong Pod. wget gọi máy chủ bên trong, head chỉ hiển thị các dòng đầu.'],
-['explain tra cấu trúc API, không cần tạo Pod mẫu. Tìm kiểu danh sách của containers và các trường con.','> ghi đè tệp, EOF đóng khối văn bản. metadata.name đặt tên Pod, spec.containers[].name đặt tên container.','--dry-run=server kiểm tra mà chưa lưu. -f đọc tệp. -l track=blue tìm đúng nhãn sau khi áp dụng.'],
-['Đọc từ Deployment xuống ReplicaSet rồi Pod. rollout status giúp chờ trạng thái thay vì đoán số giây cần ngủ.','scale thay số bản sao mong muốn. So DESIRED của ReplicaSet với số dòng Pod Ready.','$(...) tìm tên Pod hiện tại, --wait=false trả về ngay. Có thể thấy cả Pod cũ Terminating và Pod mới đang khởi động.'],
-['--show-labels làm lộ khóa app mà Service cần chọn. Làm bài 05 nếu chưa có shop.','expose suy ra selector từ Deployment. --port mở cổng Service, --target-port là nơi Nginx lắng nghe.','svc là tên rút gọn của Service. Nhãn kubernetes.io/service-name liên kết EndpointSlice với Service tương ứng.'],
-['-L thêm cột chứa giá trị nhãn hệ điều hành để đối chiếu với nodeSelector.','nodeSelector lọc node Linux. requests dành chỗ khi xếp lịch. limits kiểm soát mức dùng lúc chạy.','Trong Events, Scheduled cho biết đã chọn máy. Nếu chưa được chọn, đọc thông báo FailedScheduling.'],
-['--restart=Never giữ lại trạng thái hoàn tất. sh -c cho phép chạy lần lượt echo và sleep trong container.','Đợi Succeeded vì công việc có điểm kết thúc. tee lưu lại chính nội dung ứng dụng ghi ra.','describe xem sự kiện do hệ thống ghi nhận. Đừng tìm dòng order-42-ok của ứng dụng ở đây.'],
-['--from-literal tạo một khóa MODE với giá trị training. Kiểm tra bằng kubectl get cm settings -o yaml.','envFrom tham chiếu theo tên trong cùng namespace. Thiếu ConfigMap có thể gây CreateContainerConfigError.','printenv đọc giá trị thật trong tiến trình mới của container. So nó với ConfigMap để phát hiện Pod đang dùng cấu hình cũ.'],
-['Đợi bản đầu hoạt động để có mốc so sánh. Nếu bản đầu đã lỗi thì rollback chưa có bản tốt.','COLOR nằm trong spec.template nên sửa biến môi trường tạo revision. Đổi riêng replicas không tạo revision mẫu mới.','undo chọn mẫu cũ. Chờ rollout status và kiểm tra lại template. Số revision có thể tăng dù nội dung trở về bản trước.'],
-['--dry-run=client -o yaml tạo bản khai trên terminal. Dấu > lưu nó trước khi apply.','patch chỉ thay trường data.stage trên cụm. cat backup.yaml vẫn phải cho thấy stable.','apply đưa trường đó về giá trị tốt. jsonpath kiểm tra trực tiếp dữ liệu trên API thay vì đọc lại tệp.'],
-['ServiceAccount tồn tại trong namespace. Việc tạo danh tính chưa tự cấp Role read-pods.','--verb giới hạn thao tác. --resource chỉ giới hạn trên Pod. Không dùng dấu sao nếu chỉ cần đọc.','Biến ns lấy namespace từ context. Kiểm tra cả mục Role và Subjects của RoleBinding để tránh cấp nhầm.'],
-['Xem policy khác trước khi kết luận. Một luồng có thể được cho phép bởi policy cùng chọn Pod.','ingress: [] là danh sách rỗng. Khác với một quy tắc rỗng trong danh sách, vốn có thể cho phép mọi nguồn vào.','Xác nhận PodSelector và Policy Types. Nếu chưa có Pod đích, đây chỉ là phép kiểm cấu hình.'],
-['Đọc PROVISIONER và VOLUMEBINDINGMODE để dự đoán thời điểm cấp ổ.','128Mi là lượng lưu trữ yêu cầu. Đừng nhầm với RAM của container.','Tên data nối volumeMounts với volumes. claimName nối volume với PVC cache-data. Đợi Bound trước khi kiểm tra tệp.','Dấu > nằm trong sh -c nên tệp được ghi bên trong Pod. Đọc lại ngay chứng minh ghi được. Muốn kiểm chứng độ bền cần gắn lại cùng PVC vào Pod khác.'],
-['Kiểm tra Service của bài 06 còn tồn tại, đặc biệt cổng phía client.','sleep giữ máy khách chạy trong bốn giờ. Nếu đã kết thúc, tạo lại Pod client trước khi exec.','nslookup dùng tên đầy đủ, wget dùng tên ngắn. tee ở sau dấu ống nên response.txt nằm trên terminal học.'],
-['Phần trước = chọn host và tiền tố đường dẫn. Phần sau chỉ Service và cổng Service.','Đọc Rules, Backends và Events. Thiếu địa chỉ có thể do chưa có controller thích hợp hoặc chưa được cấp địa chỉ.'],
-['Tìm phiên bản kubelet trong nodeInfo. Đây là phiên bản tác nhân, không phải kết quả version --client.','printf chỉ ghi các bước vào tệp. Chọn tab kubeadm để thực thi trên cụm riêng.','cat -n đánh số dòng. Tự giải thích vì sao worker cần biết địa chỉ API trước khi join.'],
-['Chart.yaml mô tả gói. values.yaml cung cấp dữ liệu. templates chứa mẫu sẽ dựng thành tài nguyên.','Release.Name lấy từ tên cài đặt. quote giữ giá trị ở kiểu chuỗi. helm template chỉ xem trước.','upgrade --install tạo khi chưa có, cập nhật khi đã có. Đối chiếu release và data.shade trong ConfigMap.'],
-['configMapGenerator tạo dữ liệu REGION. namePrefix thay tên đầu ra. Ví dụ tắt hậu tố để dễ so với tên khi chấm.','kubectl kustomize chỉ in YAML kết quả. apply -k đọc cả thư mục biến đổi rồi mới gửi lên API.'],
-['Service faulty có selector sai có chủ đích. Tạo nó không thay đổi Service store đã hoạt động.','So từng khóa của Selector với LABELS. EndpointSlice không có địa chỉ dùng được là dấu hiệu thiếu backend.','patch chỉ thay app, giữ cấu hình cổng. Đợi bộ điều khiển cập nhật rồi đối chiếu lại endpoints.'],
-['jq hiển thị chuỗi có ngoặc kép. Dùng bước này xác minh đường dẫn trường trước khi định dạng kết quả.','range mở vòng lặp, end kết thúc. Dấu > ghi đè nodes.txt. Dùng cat xác nhận mỗi dòng chỉ có tên máy.']
+[
+[
+'<code>kubectl</code>: chương trình dòng lệnh chính dùng để ra lệnh cho cụm Kubernetes.',
+'<code>version --client</code>: xem phiên bản của riêng chương trình <code>kubectl</code> cài trên máy bạn. Cờ <code>--client</code> <b>không</b> gửi yêu cầu lên cụm (chỉ chứng minh terminal tìm thấy <code>kubectl</code>).'
+],
+[
+'<code>kubectl config current-context</code>: xem <b>context</b> hiện tại — mỗi context giống như một hồ sơ kết nối gồm: cụm nào, tài khoản nào và namespace mặc định nào.',
+'<code>kubectl config view --minify</code>: xem cấu hình kubeconfig nhưng cờ <code>--minify</code> chỉ giữ lại đúng phần của context đang dùng cho gọn.',
+'<code>-o jsonpath=\'{..namespace}{"\\n"}\'</code>: <code>-o</code> (output) chọn định dạng đầu ra là <b>JSONPath</b> (công cụ trích xuất dữ liệu theo đường dẫn trường); <code>..namespace</code> tìm trường <code>namespace</code> ở mọi cấp lồng nhau, còn <code>{"\\n"}</code> in thêm dấu xuống dòng.'
+],
+[
+'<code>kubectl get nodes</code>: hỏi API server danh sách các máy (node) trong cụm.',
+'<code>-o wide</code>: hiển thị thêm các cột chi tiết (như <code>INTERNAL-IP</code>, hệ điều hành, <code>CONTAINER-RUNTIME</code>) thay vì bảng rút gọn mặc định.'
+],
+[
+'<code>--no-headers</code>: bỏ dòng tiêu đề (<code>NAME STATUS ROLES...</code>) ở đầu bảng để chỉ còn dữ liệu thuần.',
+'<code>|</code> (dấu ống / <b>pipe</b> trong Linux): nối hai lệnh với nhau — lấy toàn bộ chữ in ra của lệnh bên trái làm đầu vào cho lệnh bên phải.',
+'<code>awk \'{print $1, $2}\'</code>: <b><code>awk</code></b> là công cụ xử lý văn bản theo từng cột cực mạnh trên Linux. Mặc định <code>awk</code> tự tách mỗi dòng theo khoảng trắng thành các cột <code>$1</code> (cột 1 = tên node), <code>$2</code> (cột 2 = trạng thái <code>Ready</code>)... nên <code>{print $1, $2}</code> chỉ in ra 2 cột đầu.',
+'<code>tee node.txt</code>: <b><code>tee</code></b> giống như ống chữ T — nhận dữ liệu đi vào rồi chia làm 2 nhánh: <b>vừa in ra màn hình</b> cho bạn xem, <b>vừa ghi đè vào tệp <code>node.txt</code></b> cùng lúc.'
+]
+],
+[
+[
+'<code>kubectl auth can-i &lt;hành-động&gt; &lt;tài-nguyên&gt;</code>: hỏi hệ thống phân quyền RBAC xem tài khoản hiện tại có được phép làm thao tác đó không (chỉ hỏi <code>yes/no</code>, không tạo hay xóa thật).',
+'<code>||</code> (OR trong Bash): nếu lệnh bên trái thất bại (trả mã thoát khác 0 — ở đây <code>can-i</code> trả về <code>no</code> với mã thoát = <code>1</code>) thì chạy lệnh bên phải.',
+'<code>test $? -eq 1</code>: biến đặc biệt <code>$?</code> chứa <b>mã thoát (exit code)</b> của lệnh vừa chạy ngay trước đó; <code>test ... -eq 1</code> kiểm tra mã thoát có đúng bằng 1 không để cả dòng kết thúc sạch đẹp.'
+],
+[
+'<code>kubectl get node cka-control -o jsonpath=\'{.status.nodeInfo.containerRuntimeVersion}\'</code>: đọc đúng trường phiên bản runtime (ví dụ <code>containerd://...</code>) trong dữ liệu JSON của node <code>cka-control</code>.',
+'<code>| tee runtime.txt</code>: vừa hiện kết quả trên màn hình vừa lưu vào tệp <code>runtime.txt</code>.',
+'<code>; echo</code>: dấu <code>;</code> tách lệnh tiếp theo; <code>echo</code> (không kèm chữ) chỉ in một dòng trống để dấu nhắc terminal không bị dính sát vào chuỗi vừa in.'
+]
+],
+[
+[
+'<code>kubectl run hello</code>: lệnh tạo nhanh (imperative) một <b>Pod đơn lẻ</b> tên là <code>hello</code> (không có Deployment quản lý nên nếu xóa sẽ không tự sinh lại).',
+'<code>--image=nginx:alpine</code>: chỉ định container image dùng để chạy (Nginx bản siêu nhẹ Alpine Linux).',
+'<code>--port=80</code>: ghi chú khai báo container lắng nghe cổng 80.'
+],
+[
+'<code>kubectl wait --for=condition=Ready pod/hello --timeout=90s</code>: dừng chờ cho tới khi Pod <code>hello</code> đạt điều kiện <code>Ready</code> (sẵn sàng phục vụ), quá 90 giây sẽ báo hết giờ.',
+'<code>kubectl get pod hello -o wide</code>: xem cột <code>READY</code> (<code>1/1</code>), <code>STATUS</code> (<code>Running</code>), IP và tên Node đang chạy Pod.'
+],
+[
+'<code>kubectl exec hello -- ...</code>: mở thực thi một lệnh trực tiếp <b>bên trong container</b> của Pod <code>hello</code>. Dấu <code>--</code> ngăn cách cờ của <code>kubectl</code> với lệnh sẽ chạy trong Pod.',
+'<code>wget -qO- http://127.0.0.1</code>: <code>wget</code> gửi yêu cầu HTTP tới <code>127.0.0.1</code> (chính là máy chủ Nginx trong Pod); cờ <code>-q</code> ẩn thông báo tải, <code>-O-</code> in thẳng mã HTML ra màn hình thay vì lưu tệp.',
+'<code>| head</code>: truyền kết quả qua ống <code>|</code> sang lệnh <code>head</code> để chỉ in 10 dòng đầu tiên của trang HTML.'
+]
+],
+[
+[
+'<code>kubectl explain pod.spec.containers</code>: tra cứu tài liệu chính thức về cấu trúc trường YAML ngay trong terminal (cực kỳ hữu ích khi đi thi CKA mà quên tên trường!).',
+'<code>| head -20</code>: chỉ lấy <b>20 dòng đầu tiên</b> (<code>-20</code>) của tài liệu để đỡ trôi màn hình.'
+],
+[
+'<code>cat > blue.yaml <<\'EOF\' ... EOF</code>: tạo mới (hoặc ghi đè nhờ dấu <code>></code>) tệp <code>blue.yaml</code> bằng toàn bộ đoạn YAML nằm giữa 2 mốc <code>EOF</code> (Here-Document). Dấu nháy đơn <code>\'EOF\'</code> giữ nguyên chữ, không để Bash hiểu nhầm ký tự đặc biệt.',
+'<code>apiVersion</code> / <code>kind</code>: chọn nhóm API (<code>v1</code>) và loại tài nguyên (<code>Pod</code>).',
+'<code>metadata.name</code> & <code>metadata.labels</code>: đặt tên Pod là <code>blue</code> và gắn nhãn <code>track: blue</code> để tìm kiếm/nhóm sau này.',
+'<code>spec.containers</code>: danh sách container (bắt đầu bằng dấu gạch ngang <code>-</code>), thụt lề bắt buộc dùng dấu cách (space), không dùng phím Tab.'
+],
+[
+'<code>kubectl apply --dry-run=server -f blue.yaml</code>: gửi tệp (<code>-f</code> = filename) lên API server để kiểm tra lỗi cú pháp/quyền (<code>--dry-run=server</code>) nhưng <b>chưa lưu thật</b> vào cụm.',
+'<code>kubectl apply -f blue.yaml</code>: áp dụng thật tệp YAML để tạo hoặc cập nhật Pod.',
+'<code>kubectl get pods -l track=blue</code>: lọc (<code>-l</code> = label selector) chỉ hiển thị các Pod có nhãn <code>track=blue</code>.'
+]
+],
+[
+[
+'<code>kubectl create deployment shop --image=nginx:alpine</code>: tạo nhanh một <b>Deployment</b> tên <code>shop</code> (Deployment tự tạo ReplicaSet, rồi ReplicaSet tạo Pod và luôn giữ đúng số lượng bản sao).',
+'<code>kubectl rollout status deployment/shop --timeout=90s</code>: chờ và theo dõi tiến độ triển khai cho tới khi Pod đã sẵn sàng 100%.'
+],
+[
+'<code>kubectl scale deployment shop --replicas=2</code>: điều chỉnh số bản sao mong muốn của Deployment <code>shop</code> lên 2 Pod.',
+'<code>kubectl get deployment,rs,pod -l app=shop</code>: có thể liệt kê nhiều loại tài nguyên cùng lúc bằng dấu phẩy (<code>rs</code> = viết tắt của <code>replicaset</code>), lọc theo nhãn <code>app=shop</code> mà Deployment tự gắn.'
+],
+[
+'<code>$(kubectl get pods -l app=shop -o jsonpath=\'{.items[0].metadata.name}\')</code>: cú pháp <code>$(...)</code> trong Bash chạy lệnh con bên trong để lấy tên của Pod đầu tiên (<code>.items[0]</code>), rồi nhét tên đó vào lệnh <code>kubectl delete pod ...</code> bên ngoài.',
+'<code>--wait=false</code>: trả quyền điều khiển terminal lại ngay lập tức thay vì đợi Pod cũ xóa xong hẳn.',
+'<code>rollout status</code> & <code>get pods</code>: quan sát Deployment tự phát hiện thiếu Pod và lập tức tạo Pod mới mang tên khác thay thế.'
+]
+],
+[
+[
+'<code>kubectl get pods -l app=shop --show-labels</code>: cờ <code>--show-labels</code> hiện thêm cột <code>LABELS</code> ở cuối bảng để bạn thấy rõ nhãn <code>app=shop</code> mà Service sẽ dựa vào để tìm Pod.'
+],
+[
+'<code>kubectl expose deployment shop --name=store</code>: tạo nhanh một <b>Service</b> tên <code>store</code> và tự động copy bộ chọn nhãn (selector) từ Deployment <code>shop</code>.',
+'<code>--port=8080</code>: cổng mà các máy khách bên trong cụm sẽ gọi vào Service <code>store</code>.',
+'<code>--target-port=80</code>: cổng thật mà ứng dụng Nginx bên trong mỗi Pod đang lắng nghe (Service sẽ chuyển tiếp <code>8080 → 80</code>).'
+],
+[
+'<code>kubectl get svc store</code>: <code>svc</code> là viết tắt của <code>service</code>, xem ClusterIP và ánh xạ cổng của <code>store</code>.',
+'<code>kubectl get endpointslice -l kubernetes.io/service-name=store</code>: <b>EndpointSlice</b> lưu danh sách địa chỉ IP thật của các Pod đang Ready mà Service <code>store</code> sẽ gửi lưu lượng tới.'
+]
+],
+[
+[
+'<code>kubectl get nodes -L kubernetes.io/os</code>: cờ <code>-L</code> (in hoa) thêm cột hiển thị giá trị nhãn <code>kubernetes.io/os</code> (nhãn hệ điều hành có sẵn của Kubernetes, ví dụ <code>linux</code>) cho từng node.'
+],
+[
+'<code>kubectl apply -f - <<\'EOF\' ... EOF</code>: gửi thẳng đoạn YAML vào <code>kubectl apply</code> mà không cần lưu thành tệp trung gian (<code>-f -</code> nghĩa là đọc từ bàn phím/luồng đầu vào).',
+'<code>nodeSelector</code>: ràng buộc bắt buộc Scheduler chỉ được chọn những node có nhãn khớp <code>kubernetes.io/os: linux</code>.',
+'<code>resources.requests.cpu: 50m</code>: mức CPU tối thiểu đặt chỗ để Scheduler xét xem node có đủ chỗ không (<code>1000m</code> = 1 CPU, nên <code>50m</code> = 5% của 1 nhân CPU).',
+'<code>resources.limits.cpu: 200m</code>: trần CPU tối đa container được phép dùng khi chạy (vượt quá sẽ bị bóp hiệu năng).'
+],
+[
+'<code>kubectl wait pod/tiny --for=condition=Ready</code>: chờ Pod <code>tiny</code> khởi chạy thành công.',
+'<code>kubectl describe pod tiny | tail -20</code>: <code>describe</code> in toàn bộ thông tin chi tiết & lịch sử sự kiện (<code>Events</code>) của Pod; ống <code>|</code> nối sang lệnh <b><code>tail -20</code></b> của Linux — ngược với <code>head</code>, <code>tail -20</code> chỉ lấy <b>20 dòng cuối cùng</b> (chính là mục <code>Events</code>).'
+]
+],
+[
+[
+'<code>kubectl run logger --image=busybox:1.37</code>: chạy một Pod bằng <code>busybox</code> (image Linux siêu nhỏ có sẵn các lệnh shell cơ bản).',
+'<code>--restart=Never</code>: không tự khởi động lại khi tiến trình chạy xong (phù hợp cho tác vụ chạy 1 lần rồi kết thúc với trạng thái <code>Completed</code>).',
+'<code>-- sh -c \'echo order-42-ok; sleep 2\'</code>: chạy trình thông dịch shell <code>sh</code> với cờ <code>-c</code> (command string) để thực thi chuỗi lệnh: <code>echo</code> in chữ <code>order-42-ok</code> rồi <code>sleep 2</code> ngủ 2 giây trước khi thoát.'
+],
+[
+'<code>kubectl wait --for=jsonpath=\'{.status.phase}\'=Succeeded pod/logger</code>: chờ cho đến khi trường <code>status.phase</code> của Pod chuyển sang <code>Succeeded</code> (chạy xong không lỗi).',
+'<code>kubectl logs logger | tee logger.txt</code>: <code>kubectl logs</code> lấy nội dung mà ứng dụng in ra màn hình chuẩn (stdout/stderr); <code>| tee logger.txt</code> vừa in ra màn hình vừa ghi vào tệp <code>logger.txt</code>.'
+],
+[
+'<code>kubectl describe pod logger | tail -15</code>: xem 15 dòng cuối của <code>describe</code> để phân biệt: <b>Events</b> là nhật ký của Kubernetes (lập lịch, kéo image, khởi chạy), còn <b>logs</b> là chữ do chính ứng dụng in ra.'
+]
+],
+[
+[
+'<code>kubectl create configmap settings --from-literal=MODE=training</code>: tạo <b>ConfigMap</b> (kho lưu cấu hình dạng khóa=giá trị không nhạy cảm); cờ <code>--from-literal</code> truyền trực tiếp cặp <code>KEY=VALUE</code> ngay trên dòng lệnh thay vì đọc từ tệp.'
+],
+[
+'<code>envFrom</code> + <code>configMapRef.name: settings</code>: nạp <b>toàn bộ</b> các cặp khóa–giá trị trong ConfigMap <code>settings</code> thành biến môi trường (environment variables) bên trong container lúc khởi động.'
+],
+[
+'<code>kubectl exec config-demo -- printenv MODE</code>: chạy lệnh <code>printenv</code> của Linux bên trong Pod <code>config-demo</code> để in giá trị biến môi trường <code>MODE</code> (cần ra chữ <code>training</code>). Lưu ý: nếu sửa ConfigMap sau này, biến môi trường của container đang chạy không tự đổi.'
+]
+],
+[
+[
+'<code>kubectl create deployment release --image=nginx:alpine</code>: tạo Deployment ban đầu (đây là <b>revision 1</b>).',
+'<code>kubectl rollout status deploy/release</code>: <code>deploy</code> là viết tắt của <code>deployment</code>; chờ bản đầu tiên chạy ổn định hoàn toàn.'
+],
+[
+'<code>kubectl set env deploy/release COLOR=green</code>: thêm biến môi trường <code>COLOR=green</code> vào mẫu Pod (<code>spec.template</code>) của Deployment — mọi thay đổi ở <code>spec.template</code> đều tạo ra bản phát hành mới (<b>revision 2</b>) và tự rolling update.',
+'<code>kubectl rollout history deploy/release</code>: xem danh sách lịch sử các revision đã triển khai.'
+],
+[
+'<code>kubectl rollout undo deploy/release</code>: hoàn tác (rollback) về mẫu Pod của phiên bản trước đó (Kubernetes sẽ tạo thành <b>revision 3</b> với nội dung của revision 1, biến <code>COLOR</code> biến mất).'
+]
+],
+[
+[
+'<code>kubectl create cm recovery --from-literal=stage=stable</code>: <code>cm</code> là viết tắt của <code>configmap</code>.',
+'<code>--dry-run=client -o yaml</code>: kết hợp "thần thánh" khi thi CKA! <code>--dry-run=client</code> bảo <code>kubectl</code> chỉ dựng bản YAML ở phía máy bạn mà <b>chưa gửi lên server</b>, còn <code>-o yaml</code> in bản YAML sạch (không dính UID hay timestamp cũ) ra màn hình.',
+'<code>> backup.yaml</code>: dấu <code>></code> (redirect output) trong Linux chuyển toàn bộ đầu ra YAML đó ghi đè vào tệp <code>backup.yaml</code> thay vì in ra màn hình.',
+'<code>kubectl apply -f backup.yaml</code>: áp dụng tệp <code>backup.yaml</code> để tạo ConfigMap thật trên cụm.'
+],
+[
+'<code>kubectl patch cm recovery -p \'{"data":{"stage":"broken"}}\'</code>: lệnh <code>patch</code> sửa nhanh <b>một phần nhỏ</b> trường dữ liệu (JSON) của đối tượng đang chạy trên cụm mà không cần mở tệp YAML.',
+'<code>kubectl get cm recovery -o yaml</code>: in toàn bộ YAML hiện tại từ cụm để xác nhận <code>stage</code> đã bị đổi thành <code>broken</code>.'
+],
+[
+'<code>kubectl apply -f backup.yaml</code>: áp dụng lại tệp sao lưu gốc để khôi phục <code>stage</code> về <code>stable</code>.',
+'<code>-o jsonpath=\'{.data.stage}\'; echo</code>: đọc thẳng giá trị <code>data.stage</code> trên API server để kiểm chứng, kèm <code>echo</code> xuống dòng.'
+]
+],
+[
+[
+'<code>kubectl create serviceaccount reader</code>: tạo một <b>ServiceAccount</b> (tài khoản danh tính dành cho Pod/ứng dụng khi gọi Kubernetes API, khác với tài khoản người dùng).'
+],
+[
+'<code>kubectl create role read-pods</code>: tạo một <b>Role</b> (bộ quy tắc quyền giới hạn trong 1 namespace).',
+'<code>--verb=get,list,watch</code>: chỉ cho phép các hành động đọc (<code>get</code>: xem 1 cái, <code>list</code>: liệt kê, <code>watch</code>: theo dõi thay đổi — không được <code>create</code> hay <code>delete</code>).',
+'<code>--resource=pods</code>: giới hạn các hành động đó chỉ áp dụng lên tài nguyên <code>pods</code>.'
+],
+[
+'<code>ns=$(kubectl config view --minify -o jsonpath=\'{..namespace}\')</code>: lưu tên namespace hiện tại vào biến Bash <code>ns</code>.',
+'<code>kubectl create rolebinding reader-access --role=read-pods --serviceaccount=$ns:reader</code>: <b>RoleBinding</b> là cầu nối gắn <code>Role</code> vào <code>ServiceAccount</code> (cú pháp <code>&lt;namespace&gt;:&lt;tên-sa&gt;</code>, dùng biến <code>$ns</code> vừa lấy).',
+'<code>kubectl describe rolebinding reader-access</code>: kiểm tra lại mục <code>Role</code> và <code>Subjects</code> xem đã nối đúng chưa.'
+]
+],
+[
+[
+'<code>kubectl get networkpolicy</code>: liệt kê các chính sách tường lửa mạng (NetworkPolicy) hiện có trong namespace (nếu chưa có sẽ báo <code>No resources found</code>).'
+],
+[
+'<code>kind: NetworkPolicy</code>: tài nguyên khai báo luật tường lửa cho Pod (lưu lượng đi vào <code>Ingress</code> / đi ra <code>Egress</code>).',
+'<code>podSelector.matchLabels: app: vault</code>: chính sách này chỉ áp lên các Pod mang nhãn <code>app=vault</code>.',
+'<code>policyTypes: [Ingress]</code> kèm <code>ingress: []</code> (danh sách rỗng): chặn <b>toàn bộ</b> kết nối đi vào các Pod <code>app=vault</code> (mặc định từ chối hết khi có NetworkPolicy chọn tới).'
+],
+[
+'<code>kubectl describe networkpolicy isolate-vault</code>: xem bản diễn giải dễ đọc của chính sách (kiểm tra <code>PodSelector</code> và mục <code>Allowing ingress traffic: &lt;none&gt;</code>).'
+]
+],
+[
+[
+'<code>kubectl get storageclass</code>: liệt kê các lớp lưu trữ (StorageClass) có sẵn trong cụm. Chú ý cột <code>PROVISIONER</code> (bộ cấp ổ) và <code>VOLUMEBINDINGMODE</code> (chế độ <code>WaitForFirstConsumer</code> nghĩa là đợi đến khi có Pod gắn ổ mới bắt đầu cấp phát thật).'
+],
+[
+'<code>kind: PersistentVolumeClaim</code> (PVC): phiếu yêu cầu cấp dung lượng lưu trữ.',
+'<code>storageClassName: local-path</code>, <code>accessModes: [ReadWriteOnce]</code> (gắn đọc/ghi trên 1 node), <code>resources.requests.storage: 128Mi</code> (xin 128 MiB dung lượng).',
+'<code>kubectl get pvc</code>: xem trạng thái PVC (ban đầu ở <code>Pending</code> là bình thường nếu StorageClass dùng <code>WaitForFirstConsumer</code>).'
+],
+[
+'<code>spec.volumes</code> + <code>persistentVolumeClaim.claimName: cache-data</code>: khai báo gắn PVC <code>cache-data</code> thành một ổ đĩa tên nội bộ là <code>data</code> cho Pod.',
+'<code>volumeMounts</code> (<code>name: data</code>, <code>mountPath: /cache</code>): gắn ổ đĩa <code>data</code> đó vào đường dẫn thư mục <code>/cache</code> bên trong container Nginx.',
+'<code>kubectl wait</code> & <code>kubectl get pvc</code>: đợi Pod Ready rồi kiểm tra PVC đã chuyển sang trạng thái <code>Bound</code> (đã cấp ổ thành công).'
+],
+[
+'<code>kubectl exec cache -- sh -c \'echo saved > /cache/test && cat /cache/test\'</code>: chạy lệnh shell bên trong Pod <code>cache</code> — <code>echo saved > /cache/test</code> tạo tệp <code>/cache/test</code> chứa chữ <code>saved</code>, rồi sau dấu <code>&&</code> lệnh <code>cat /cache/test</code> đọc lại nội dung tệp đó để chứng minh ghi/đọc ổ PVC thành công.'
+]
+],
+[
+[
+'<code>kubectl get svc store</code>: kiểm tra Service <code>store</code> (tạo từ bài 06) vẫn còn tồn tại và đang mở cổng <code>8080</code>.'
+],
+[
+'<code>kubectl run client --image=busybox:1.37 -- sleep 14400</code>: tạo Pod <code>client</code> chạy lệnh <code>sleep 14400</code> (ngủ 4 tiếng) để giữ Pod sống làm máy trạm kiểm tra mạng bên trong cụm.',
+'<code>kubectl wait pod/client --for=condition=Ready</code>: đợi Pod <code>client</code> sẵn sàng.'
+],
+[
+'<code>ns=$(...)</code>: lấy tên namespace hiện tại vào biến <code>ns</code>.',
+'<code>kubectl exec client -- nslookup store.$ns.svc.cluster.local</code>: <b><code>nslookup</code></b> là công cụ tra cứu DNS — kiểm tra CoreDNS của cụm có phân giải tên đầy đủ (FQDN: <code>&lt;service&gt;.&lt;namespace&gt;.svc.cluster.local</code>) ra đúng ClusterIP của <code>store</code> không.',
+'<code>kubectl exec client -- wget -qO- http://store:8080 | tee response.txt | head</code>: gọi HTTP từ Pod <code>client</code> tới Service <code>store</code> cổng <code>8080</code>, dùng <code>tee</code> lưu toàn bộ HTML về tệp <code>response.txt</code> trên máy terminal học, rồi dùng <code>head</code> chỉ in 10 dòng đầu ra màn hình.'
+]
+],
+[
+[
+'<code>kubectl create ingress store-edge</code>: tạo nhanh tài nguyên <b>Ingress</b> (bộ định tuyến HTTP/HTTPS theo tên miền và đường dẫn URL).',
+'<code>--rule="store.test/shop*=store:8080"</code>: quy tắc gồm 2 vế cách nhau bởi dấu <code>=</code> — vế trái là tên miền <code>store.test</code> + đường dẫn tiền tố <code>/shop</code> (dấu <code>*</code> báo hiệu kiểu <code>Prefix</code>), vế phải là tên Service đích <code>store</code> và cổng <code>8080</code>.'
+],
+[
+'<code>kubectl describe ingress store-edge</code>: kiểm tra chi tiết bảng <code>Rules</code> (Host, Path, Backends) để chắc chắn khớp yêu cầu.'
+]
+],
+[
+[
+'<code>kubectl get nodes -o wide</code>: xem tổng quan node hiện tại (địa chỉ IP, runtime).',
+'<code>kubectl get node cka-control -o jsonpath=\'{.status.nodeInfo.kubeletVersion}\'; echo</code>: trích xuất riêng phiên bản <code>kubelet</code> đang chạy trên node (khác với phiên bản <code>kubectl</code> phía client).'
+],
+[
+'<code>printf \'%s\\n\' \'dòng 1\' \'dòng 2\' ...</code>: lệnh <b><code>printf</code></b> của Linux in dữ liệu theo định dạng chuẩn — <code>\'%s\\n\'</code> nghĩa là in từng chuỗi tham số phía sau trên <b>một dòng riêng biệt</b> (rất gọn khi cần ghi nhiều dòng vào tệp).',
+'<code>| tee plan.txt</code>: vừa hiển thị danh sách 6 bước dựng cụm kubeadm ra màn hình, vừa ghi vào tệp <code>plan.txt</code>.'
+],
+[
+'<code>cat -n plan.txt</code>: đọc nội dung tệp <code>plan.txt</code> kèm cờ <code>-n</code> (number) để <b>tự động đánh số thứ tự từng dòng</b> (1, 2, 3...).'
+]
+],
+[
+[
+'<code>mkdir -p tinychart/templates</code>: tạo cấu trúc thư mục cho một <b>Helm Chart</b> (thư mục gốc <code>tinychart</code> và thư mục con <code>templates</code> chứa mẫu YAML).',
+'<code>cat > tinychart/Chart.yaml <<\'EOF\' ... EOF</code>: tạo tệp khai báo thông tin gói Chart (<code>apiVersion: v2</code>, tên, phiên bản).',
+'<code>echo \'color: blue\' > tinychart/values.yaml</code>: tạo tệp <code>values.yaml</code> chứa giá trị biến mặc định (<code>color: blue</code>).'
+],
+[
+'<code>{{ .Release.Name }}</code> và <code>{{ .Values.color | quote }}</code>: cú pháp mẫu (Go template) của <b>Helm</b> — tự điền tên bản cài đặt (release) và giá trị <code>color</code> từ <code>values.yaml</code>; <code>| quote</code> bọc giá trị trong dấu ngoặc kép cho chuẩn chuỗi YAML.',
+'<code>helm template sample ./tinychart</code>: lệnh dựng thử (render) template ra màn hình YAML hoàn chỉnh với tên release là <code>sample</code> để kiểm tra trước mà <b>chưa cài lên cụm</b>.'
+],
+[
+'<code>helm upgrade --install sample ./tinychart --set color=green</code>: cài đặt chart <code>./tinychart</code> thành release tên <code>sample</code>; kết hợp <code>upgrade --install</code> vừa cài mới nếu chưa có, vừa nâng cấp nếu đã có; cờ <code>--set color=green</code> ghi đè giá trị mặc định <code>blue</code> thành <code>green</code>.',
+'<code>helm list</code>: xem danh sách các Helm release đã cài trong namespace hiện tại.',
+'<code>kubectl get cm sample-color -o yaml</code>: kiểm tra ConfigMap thật được Helm tạo ra trên cụm.'
+]
+],
+[
+[
+'<code>mkdir -p overlay</code> & <code>cat > overlay/kustomization.yaml <<\'EOF\' ... EOF</code>: tạo tệp điều phối của <b>Kustomize</b> (công cụ tùy biến YAML tích hợp sẵn trong <code>kubectl</code>, không cần viết template).',
+'<code>namePrefix: dev-</code>: tự động gắn tiền tố <code>dev-</code> vào đầu tên mọi tài nguyên sinh ra.',
+'<code>configMapGenerator</code>: tự sinh ConfigMap tên <code>feature</code> với cặp dữ liệu <code>REGION=asia</code>.',
+'<code>disableNameSuffixHash: true</code>: tắt chuỗi ký tự băm ngẫu nhiên ở cuối tên ConfigMap (mặc định Kustomize thêm mã hash để tự kích hoạt rollout khi dữ liệu đổi).'
+],
+[
+'<code>kubectl kustomize overlay</code>: xem trước bản YAML kết quả mà Kustomize dựng từ thư mục <code>overlay</code> (chưa gửi lên cụm).',
+'<code>kubectl apply -k overlay</code>: cờ <code>-k</code> (kustomize) thay cho <code>-f</code> — yêu cầu <code>kubectl</code> tự dựng YAML từ thư mục Kustomize rồi áp dụng thẳng lên cụm.',
+'<code>kubectl get cm dev-feature -o yaml</code>: xác nhận ConfigMap <code>dev-feature</code> đã có trên cụm.'
+]
+],
+[
+[
+'Tạo Service tên <code>faulty</code> có chủ ý gắn sai nhãn <code>selector.app: old-shop</code> (trong khi các Pod của Deployment <code>shop</code> lại mang nhãn <code>app: shop</code>) để mô phỏng sự cố thực tế.'
+],
+[
+'<code>kubectl describe svc faulty</code>: xem mục <code>Selector</code> (<code>app=old-shop</code>) và mục <code>Endpoints</code> (đang bị trống <code>&lt;none&gt;</code>).',
+'<code>kubectl get pods --show-labels</code>: đối chiếu nhãn thật trên Pod (<code>app=shop</code>) để phát hiện sự lệch nhau.',
+'<code>kubectl get endpointslice -l kubernetes.io/service-name=faulty</code>: xác nhận không có IP Pod nào được gắn làm backend.'
+],
+[
+'<code>kubectl patch svc faulty -p \'{"spec":{"selector":{"app":"shop"}}}\'</code>: dùng lệnh <code>patch</code> sửa nhanh đúng trường <code>spec.selector.app</code> thành <code>shop</code> mà không cần xóa Service tạo lại.',
+'<code>kubectl describe svc faulty</code>: kiểm tra lại mục <code>Endpoints</code> đã xuất hiện IP của các Pod <code>shop</code>.'
+]
+],
+[
+[
+'<code>kubectl get nodes -o json</code>: xuất toàn bộ dữ liệu của các node dưới định dạng <b>JSON</b>.',
+'<code>| jq ".items[0].metadata.name"</code>: <b><code>jq</code></b> là công cụ đọc/lọc dữ liệu JSON trên Linux (rất tiện để dò cấu trúc trước khi viết <code>jsonpath</code>); <code>.items[0].metadata.name</code> đi vào mảng <code>items</code>, lấy phần tử đầu tiên (<code>[0]</code>), rồi lấy <code>metadata.name</code>.'
+],
+[
+'<code>-o jsonpath=\'{range .items[*]}{.metadata.name}{"\\n"}{end}\'</code>: biểu thức vòng lặp trong <b>JSONPath</b> — <code>range .items[*]</code> duyệt qua <b>tất cả</b> (<code>*</code>) phần tử trong danh sách, với mỗi phần tử in ra <code>.metadata.name</code> kèm dấu xuống dòng <code>{"\\n"}</code>, rồi <code>{end}</code> kết thúc vòng lặp.',
+'<code>> nodes.txt</code>: ghi đè toàn bộ kết quả (chỉ gồm tên node, không có tiêu đề cột) vào tệp <code>nodes.txt</code>.',
+'<code>cat nodes.txt</code>: in lại nội dung tệp để kiểm tra chính xác trước khi nộp bài.'
+]
+],
+[
+[
+'<code>kubectl create secret generic db-cred</code>: tạo Secret kiểu <code>generic</code> (Opaque) dùng lưu mật khẩu/khóa API.',
+'<code>--from-literal=DB_USER=admin</code>: truyền trực tiếp cặp khóa–giá trị từ dòng lệnh (Kubernetes tự mã hóa sang Base64).',
+'<code>-o jsonpath=\'{.data.DB_PASS}\' | base64 -d</code>: trích trường <code>data.DB_PASS</code> rồi đưa qua ống <code>|</code> sang lệnh <b><code>base64 -d</code></b> (decode) để giải mã về chữ gốc <code>cka2026</code>.'
+],
+[
+'<code>valueFrom.secretKeyRef</code>: lấy riêng 1 khóa (<code>DB_USER</code>) từ Secret <code>db-cred</code> đưa vào biến môi trường của container.',
+'<code>volumes[].secret.secretName: db-cred</code> + <code>volumeMounts</code> (<code>mountPath: /etc/secret</code>, <code>readOnly: true</code>): gắn toàn bộ khóa trong Secret thành các tệp chỉ đọc (<code>/etc/secret/DB_USER</code>, <code>/etc/secret/DB_PASS</code>).'
+],
+[
+'<code>kubectl exec secret-app -- sh -c \'printenv DB_USER && cat /etc/secret/DB_PASS; echo\'</code>: chạy 2 lệnh kiểm tra bên trong Pod — <code>printenv</code> đọc biến môi trường, <code>cat</code> đọc tệp mật khẩu đã giải mã sẵn trong volume.'
+]
+],
+[
+[
+'<code>kubectl create secret docker-registry regcred</code>: tạo Secret chuyên dụng kiểu <code>kubernetes.io/dockerconfigjson</code> để chứa thông tin đăng nhập kho container riêng (Private Registry).',
+'<code>--docker-server</code>, <code>--docker-username</code>, <code>--docker-password</code>: khai báo địa chỉ registry và tài khoản kéo image.'
+],
+[
+'<code>imagePullSecrets: [{name: regcred}]</code>: báo cho <code>kubelet</code> dùng Secret <code>regcred</code> khi kéo image của Pod này.',
+'<code>spec.securityContext</code> (cấp Pod): <code>runAsUser: 1000</code> chạy tiến trình với UID 1000 (không chạy root UID 0); <code>fsGroup: 2000</code> gán nhóm sở hữu 2000 cho các volume gắn vào Pod.',
+'<code>containers[].securityContext</code> (cấp Container): <code>allowPrivilegeEscalation: false</code> chặn leo thang đặc quyền; <code>capabilities.drop: ["ALL"]</code> tước sạch quyền hạt nhân Linux rồi chỉ cấp lại đúng <code>NET_BIND_SERVICE</code> (quyền mở cổng nhỏ hơn 1024).'
+],
+[
+'<code>kubectl exec hardened -- id</code>: lệnh <b><code>id</code></b> của Linux in ra User ID (<code>uid=1000</code>), Group ID và các nhóm bổ sung (<code>groups=...2000</code>) của tiến trình đang chạy thật trong container.'
+]
+],
+[
+[
+'<code>kubectl create serviceaccount cluster-auditor --dry-run=client -o yaml | kubectl apply -f -</code>: mẹo tạo idempotent — chạy nhiều lần không báo lỗi <code>AlreadyExists</code>.',
+'<code>kubectl create clusterrole node-viewer --verb=get,list --resource=nodes,persistentvolumes</code>: tạo <b>ClusterRole</b> cấp quyền chỉ đọc cho tài nguyên cấp cụm (<code>nodes</code> và <code>persistentvolumes</code>).',
+'<code>kubectl create clusterrolebinding node-viewer-bind ...</code>: gắn <code>ClusterRole</code> với ServiceAccount <code>cka-study:cluster-auditor</code> trên toàn cụm.'
+],
+[
+'<code>kubectl auth can-i list nodes --as=system:serviceaccount:cka-study:cluster-auditor</code>: cờ <b><code>--as</code></b> giả lập danh tính một user hoặc ServiceAccount để kiểm tra chính xác quyền RBAC bạn vừa cấp (cực hữu ích để tự chấm bài khi thi CKA!).',
+'<code>|| test $? -eq 1</code>: xác nhận lệnh thứ hai trả về <code>no</code> (mã thoát 1) — đảm bảo không cấp thừa quyền <code>delete</code>.'
+],
+[
+'<code>--kubeconfig=custom.kubeconfig</code>: bảo <code>kubectl config</code> thao tác trên một tệp riêng tên <code>custom.kubeconfig</code> thay vì sửa tệp cấu hình chính <code>~/.kube/config</code>.',
+'<code>set-cluster</code>, <code>set-credentials</code>, <code>set-context</code>, <code>use-context</code>: lần lượt khai báo cụm, tài khoản, ghép thành <code>audit-ctx</code> và kích hoạt làm context mặc định.',
+'<code>kubectl config view --kubeconfig=custom.kubeconfig</code>: in toàn bộ tệp KubeConfig vừa dựng để kiểm tra.'
+]
+],
+[
+[
+'<code>initContainers</code> thứ nhất (<code>prepare-html</code>): chạy trước container chính, dùng <code>echo ... > /work/index.html</code> ghi tệp web vào ổ chung <code>emptyDir</code> rồi kết thúc.',
+'<code>initContainers</code> thứ hai (<code>log-agent</code>) có <code>restartPolicy: Always</code>: đây là cú pháp <b>Native Sidecar</b> chuẩn Kubernetes 1.28+ — khởi động trước app chính và tiếp tục chạy song song suốt vòng đời Pod.',
+'<code>volumes[].emptyDir: {}</code>: tạo một thư mục tạm trống sống cùng vòng đời Pod để các container chia sẻ tệp với nhau (mount ở <code>/work</code> cho init/sidecar và <code>/usr/share/nginx/html</code> cho Nginx).'
+],
+[
+'<code>kubectl logs web-sidecar -c log-agent</code>: cờ <b><code>-c</code></b> (container) chọn đúng container cần xem log trong Pod nhiều container.',
+'<code>kubectl exec web-sidecar -c web -- wget -qO- http://127.0.0.1</code>: gọi thử máy chủ Nginx trong container <code>web</code> để xác nhận trang <code>&lt;h1&gt;CKA Ready&lt;/h1&gt;</code> do <code>prepare-html</code> tạo ra đang được phục vụ.'
+]
+],
+[
+[
+'<code>kubectl create priorityclass high-app --value=100000</code>: tạo đối tượng <b>PriorityClass</b> cấp cụm có trọng số <code>100000</code> (mặc định <code>preemptionPolicy: PreemptLowerPriority</code> cho phép đẩy Pod ưu tiên thấp hơn nếu cụm hết chỗ).',
+'<code>kubectl get priorityclasses</code>: xem danh sách PriorityClass kèm cột <code>VALUE</code> và <code>GLOBAL-DEFAULT</code>.'
+],
+[
+'<code>kind: LimitRange</code>: chính sách đặt giá trị CPU/RAM mặc định (và trần min/max) cho từng container trong namespace.',
+'<code>default</code>: mức <code>limits</code> tự gán nếu container không tự khai báo; <code>defaultRequest</code>: mức <code>requests</code> tự gán.'
+],
+[
+'<code>priorityClassName: high-app</code>: gắn PriorityClass vào Pod (chú ý Pod này cố tình không khai báo <code>resources</code> để thấy <code>LimitRange</code> tự điền).',
+'<code>-o jsonpath=\'{.spec.priority} {.spec.containers[0].resources}\'</code>: in cùng lúc điểm ưu tiên thực tế (<code>100000</code>) và khối <code>resources</code> mà Kubernetes đã tự chèn vào Pod.'
+]
+],
+[
+[
+'Deployment <code>api-scale</code> khai báo rõ <code>resources.requests.cpu: 50m</code> — điều kiện bắt buộc để HPA tính được phần trăm tải CPU (<code>Utilization</code>).'
+],
+[
+'<code>apiVersion: autoscaling/v2</code>, <code>kind: HorizontalPodAutoscaler</code>: phiên bản chuẩn hiện hành của HPA trong kỳ thi CKA.',
+'<code>scaleTargetRef</code>: trỏ vào Deployment cần tự co giãn; <code>minReplicas: 1</code>, <code>maxReplicas: 5</code>: giới hạn số Pod tối thiểu/tối đa.',
+'<code>averageUtilization: 60</code>: giữ mức dùng CPU trung bình quanh 60% của mức request (50m).',
+'<code>behavior.scaleDown.stabilizationWindowSeconds: 60</code>: đợi ổn định 60 giây trước khi giảm bớt Pod để tránh co giãn giật cục.'
+],
+[
+'<code>kubectl get hpa api-scale</code> & <code>kubectl describe hpa api-scale</code>: xem tóm tắt ngưỡng target, min/max replicas và chi tiết quy tắc scaleDown.'
+]
+],
+[
+[
+'<code>kind: CustomResourceDefinition</code> (<code>apiextensions.k8s.io/v1</code>): tên metadata bắt buộc theo chuẩn <code>&lt;plural&gt;.&lt;group&gt;</code> = <code>widgets.cka.lab</code>.',
+'<code>names</code>: khai báo tên số nhiều (<code>widgets</code>), số ít (<code>widget</code>), tên loại (<code>Widget</code>) và tên gõ tắt (<code>shortNames: [wd]</code>).',
+'<code>openAPIV3Schema</code>: định nghĩa rõ kiểu dữ liệu cho từng trường (<code>tier: string</code>, <code>replicas: integer</code>) để API server tự kiểm tra hợp lệ.'
+],
+[
+'<code>kubectl explain widget.spec</code>: kiểm chứng tài liệu schema vừa tạo đã tích hợp thẳng vào API server.',
+'Tạo đối tượng <code>kind: Widget</code> thuộc <code>apiVersion: cka.lab/v1</code> giống hệt như tạo Pod hay Deployment bình thường.'
+],
+[
+'<code>kubectl get wd</code>: dùng tên viết tắt <code>wd</code> vừa khai báo trong <code>shortNames</code>.',
+'<code>-o jsonpath=\'{.spec.tier}:{.spec.replicas}\'</code>: trích xuất 2 trường tùy chỉnh ngăn cách bởi dấu hai chấm (ra <code>gold:3</code>).'
+]
+],
+[
+[
+'<code>kubectl get nodes -o wide</code> & <code>jsonpath</code> lấy <code>kubeletVersion</code>: bước đầu tiên trước mọi ca nâng cấp là đọc chính xác phiên bản hiện tại của cụm để không nâng nhảy cóc quá 1 minor version.'
+],
+[
+'<code>printf \'%s\\n\' ... | tee upgrade-runbook.txt</code>: ghi lại đủ 7 bước nâng cấp chuẩn phòng thi CKA vào tệp <code>upgrade-runbook.txt</code>.',
+'Phân biệt sống còn khi thi: <b>Control Plane</b> chạy <code>kubeadm upgrade plan</code> → <code>kubeadm upgrade apply v1.xx.x</code>; <b>Worker Node</b> chạy <code>kubeadm upgrade node</code>; trên <b>mọi node</b> sau khi cài <code>kubelet</code> mới đều bắt buộc chạy <code>systemctl daemon-reload && systemctl restart kubelet</code>!'
+],
+[
+'<code>cat -n upgrade-runbook.txt</code>: in lại quy trình có đánh số dòng để rà soát đúng trình tự trước khi vào luyện đề CK-X CKA-001.'
+]
+]
 ]}
 
 const stages=[
@@ -158,10 +751,10 @@ const stages=[
 ]],
 ['Workload & lập lịch','Xác định ai tạo Pod, máy nào được chọn, lúc nào cần thay thế bản đang chạy.',[
 ['Pod, ReplicaSet và Deployment','k5','Ghi tên Pod trước và sau khi xóa một bản sao. DaemonSet giữ tác nhân trên từng máy phù hợp. StatefulSet dùng danh tính ổn định. Job chạy đến khi xong, CronJob tạo Job theo lịch.','03.21 03:07'],
-['Tài nguyên và điều kiện chọn máy','k7 m7','Phân biệt nodeSelector với node affinity bắt buộc hoặc ưu tiên. Pod affinity cân nhắc vị trí Pod khác. Dự đoán nơi bốn replica sẽ chạy rồi xem cột NODE.','03.13 03:59'],
-['Cấu hình và thông tin kín','k9','So cấu hình và biến môi trường. Với Secret, chỉ thử dữ liệu giả. Base64 là cách biểu diễn và không tự bảo mật nội dung.','05.15 02:41'],
-['Triển khai phiên bản mới','k10','Trước khi undo hãy chỉ ra revision cần quay lại. Readiness quyết định khả năng phục vụ, liveness có thể gây restart. Startup probe cho ứng dụng thêm thời gian khởi động trước hai phép kiểm kia.','05.03 01:05'],
-['Giới hạn gián đoạn và mở rộng','m8','HPA điều chỉnh số replica theo metric, PDB đặt giới hạn cho eviction tự nguyện. Tính ngân sách với bốn Pod và minAvailable=3. Giữ nguyên cụm cho tuần 4.','05.30 04:08']
+['Tài nguyên và điều kiện chọn máy','k7 m7 k26','Phân biệt nodeSelector với node affinity bắt buộc hoặc ưu tiên. Thực hành PriorityClass và LimitRange tự gán tài nguyên mặc định. Dự đoán nơi bốn replica sẽ chạy rồi xem cột NODE.','03.13 03:59'],
+['Cấu hình và thông tin kín','k9 k22','So ConfigMap và Secret (gắn bằng secretKeyRef và volume chỉ đọc). Base64 là cách biểu diễn và không tự bảo mật nội dung.','05.15 02:41'],
+['Triển khai phiên bản mới & Sidecar','k10 k25','Trước khi undo hãy chỉ ra revision cần quay lại. Thực hành Init Container chuẩn bị dữ liệu và Native Sidecar (restartPolicy: Always) chia sẻ emptyDir.','05.03 01:05'],
+['Giới hạn gián đoạn và mở rộng','m8 k27','HPA v2 điều chỉnh số replica theo metric kèm behavior.scaleDown, PDB đặt giới hạn cho eviction tự nguyện. Tính ngân sách với bốn Pod và minAvailable=3. Giữ nguyên cụm cho tuần 4.','05.30 04:08']
 ]],
 ['Mạng & lưu trữ','Theo dấu một yêu cầu từ tên DNS đến container và giải thích dữ liệu được lưu ở đâu.',[
 ['Địa chỉ và cổng','k6','ClusterIP dùng trong cụm. NodePort thêm cổng trên node, LoadBalancer cần triển khai cân bằng tải hỗ trợ. Truy từ cổng Service đến cổng Pod thật.','02.30 02:16'],
@@ -171,11 +764,11 @@ const stages=[
 ['Từ PVC tới ổ lưu trữ','k14','Xác định provisioner, claim, PV và thư mục mount. CSI là giao diện tích hợp driver lưu trữ. Bài này dùng local-path. So trạng thái claim trước và sau khi tạo Pod.','08.14 02:11']
 ]],
 ['Quyền & bảo trì cụm','Cấp quyền hẹp, đóng gói cấu hình và bảo trì worker mà vẫn giữ ứng dụng sẵn sàng.',[
-['Danh tính và phân quyền','k12','Xác định context, user và namespace. TLS xác minh danh tính ở kết nối, RBAC xét quyền hành động. Role giới hạn trong namespace. ClusterRole có thể dùng với RoleBinding hoặc ClusterRoleBinding tùy phạm vi cần cấp.','07.22 02:18'],
-['Helm, Kustomize và Operator','k18 k19','So đầu ra helm template và kubectl kustomize. CRD bổ sung kiểu tài nguyên cho API. Operator có controller theo dõi và điều chỉnh tài nguyên tùy chỉnh.','07.46 01:55'],
+['Danh tính, bảo mật và phân quyền','k12 k23 k24','Xác định context, user và namespace. Thực hành SecurityContext (Pod vs Container), ClusterRole/ClusterRoleBinding, kiểm tra bằng --as và dựng tệp KubeConfig riêng.','07.22 02:18'],
+['Helm, Kustomize và Operator (CRD)','k18 k19 k28','So đầu ra helm template và kubectl kustomize. Tự tạo CRD và Custom Resource thật trên cụm để hiểu nền tảng Operator.','07.46 01:55'],
 ['Đóng lịch và rút workload','m9 m10','Ghi lại vị trí web, cordon, kiểm tra rồi drain. Chờ bài 10 tự chấm xong trước khi restart ở bài 11 để ghi nhận tiến trình cũ.','06.03 03:06'],
 ['Bảo trì và phân phối lại','m11 m12','Khởi động lại kubelet ở đúng worker, uncordon và quan sát. Giải thích vì sao cần cả toleration và selector để đặt Pod reserved đúng chỗ.','06.03 03:38'],
-['Kiểm tra liên node và khôi phục','m13 k11','So kết quả gọi IP và gọi Service. Chỉ khôi phục ConfigMap trong K3s. Đọc quy trình snapshot etcd trong phần nâng cao. Nếu reserved đã kết thúc, tạo lại theo bài 12 trước khi kiểm tra.','06.10 04:06']
+['Khôi phục và nâng cấp cụm','m13 k11 k29','So kết quả gọi IP và gọi Service. Khôi phục cấu hình, thuộc lòng quy trình 7 bước kubeadm upgrade và mở 12 Bài Chuyên Sâu (:8873) để tập backup/restore etcd thật.','06.10 04:06']
 ]],
 ['Chẩn đoán sự cố','Đọc dấu hiệu, chọn phép kiểm tra đầu tiên rồi mới sửa. Thực hành các tình huống ở cuối từng buổi.',[
 ['Pod Pending và PVC','k7 k14','Xem Events để tách lỗi lập lịch, nhãn sai, thiếu CPU và chưa gắn ổ. Dự đoán node sẽ được chọn trước khi đọc cột NODE.','14.08 01:32',0],
@@ -218,9 +811,14 @@ const topic=(s,i)=>{
  const earned=(isM?state:S).done.includes(i)
  return (earned?'<div class="completeMark earned">✓ Đã hoàn thành bài lab</div>':'')+'<div class="intro"><div class="tline"><button data-week="'+w+'">Tuần '+(w+1)+' · Lộ trình 6 tuần ↗</button>'+ref(stamp)+'</div><h3>'+title+'</h3><p>'+why+'</p><details><summary>Thử đoán · '+q+'</summary><p>'+answer+'</p></details></div><div class="stepProgress">Tiến độ thực hành</div>'
 }
-const explain=(s,i,j)=>'<details class="how"><summary>Giải nghĩa lệnh ở bước '+(j+1)+'</summary><p>'+extra[s][i][j]+'</p></details>'
+const explain=(s,i,j)=>{
+ const entry=extra[s]?.[i]?.[j]
+ if(!entry)return ''
+ const body=Array.isArray(entry)?'<ul class="howList">'+entry.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>'+entry+'</p>'
+ return '<details class="how"><summary>Giải nghĩa lệnh ở bước '+(j+1)+'</summary>'+body+'</details>'
+}
 const guides=[
-['Nền tảng Linux và các công cụ','pwd cho biết thư mục hiện tại. ls -la liệt kê cả tệp ẩn. cat đọc tệp. grep lọc dòng. Dấu | nối đầu ra với đầu vào, > ghi đè tệp. Trong Bash, Ctrl+C ngắt lệnh đang chạy. Trên máy node, systemctl xem dịch vụ, journalctl đọc nhật ký.','kubectl hỏi API của cụm. crictl hỏi runtime tại một máy. kubeadm khởi tạo và bảo trì. kubelet liên tục bảo đảm Pod được giao đang chạy. Docker Desktop cung cấp môi trường Linux cho lab. Kind và Minikube có thể tạo cụm thử riêng. K3s là bản phân phối dùng cho 21 bài cơ bản.'],
+['Nền tảng Linux và các công cụ','pwd cho biết thư mục hiện tại. ls -la liệt kê cả tệp ẩn. cat đọc tệp. grep lọc dòng. Dấu | nối đầu ra với đầu vào, > ghi đè tệp. Trong Bash, Ctrl+C ngắt lệnh đang chạy. Trên máy node, systemctl xem dịch vụ, journalctl đọc nhật ký.','kubectl hỏi API của cụm. crictl hỏi runtime tại một máy. kubeadm khởi tạo và bảo trì. kubelet liên tục bảo đảm Pod được giao đang chạy. Docker Desktop cung cấp môi trường Linux cho lab. Kind và Minikube có thể tạo cụm thử riêng. Nhóm 29 bài thực hành dùng bản phân phối K3s.'],
 ['Ba máy và ba giao diện','kadm-cp · 172.29.244.10 điều hành cụm và lưu trạng thái. kadm-w1 · .11 và kadm-w2 · .12 chạy ứng dụng. Đây là ba node Linux trong Docker Desktop. Bạn không cần cài thêm VMware hoặc bật ba máy ảo.','CRI là giao diện giữa kubelet và runtime. CNI giúp thiết lập mạng cho Pod. CSI giúp tích hợp hệ thống lưu trữ. Khi debug, xác định lỗi thuộc khởi chạy container, mạng hay gắn ổ để chọn đúng nơi kiểm tra.'],
 ['Nâng cao · chỉ đọc trên cụm hiện tại','Static Pod do kubelet đọc từ tệp. Chạy ls /etc/kubernetes/manifests trên cp sau bài 03. Một cụm 3 thành viên etcd cần ít nhất 2 thành viên liên lạc để đạt đa số. Hai worker hiện tại không tham gia bỏ phiếu. Xem 10.04 · 07:12.','Trước nâng cấp cần bản sao đã kiểm chứng. Xem kubeadm upgrade plan ở control plane trong môi trường có kết nối, đối chiếu phiên bản và thứ tự nâng cấp. Học lần lượt control plane rồi worker, drain từng máy khi cần, kiểm tra Ready và mở lịch lại. Xem 06.08 · 12:12.','Snapshot etcd chứa trạng thái API, có thể bao gồm dữ liệu nhạy cảm. Phải kiểm tra bản sao và thử khôi phục trên cụm tách biệt. Cần sao lưu riêng dữ liệu ứng dụng trên volume. Xem 06.10 · 04:06. Thêm worker bằng join. Khi loại bỏ máy, cần kiểm tra dung lượng, drain rồi loại bỏ đăng ký và xử lý máy cũ. Các thao tác này chưa có bài chấm riêng.']
 ]
@@ -277,7 +875,7 @@ function show(w){
  const [title,goal,days]=stages[w]
  week=w;save('week',w)
  dialog.innerHTML='<div class="roadTop"><div><div class="eyebrow">KubeLab &nbsp; / &nbsp; Certified Kubernetes Administrator</div><h2>Lộ trình CKA · 6 tuần</h2></div><button aria-label="Đóng lộ trình" data-shut>✕</button></div>'+
- '<div class="roadStats"><b id="lessonsCount"></b><span>'+k.done.length+'/21 K3s · '+(m?m.done.length:'–')+'/13 kubeadm đạt</span><span id="faultScore"></span></div>'+
+ '<div class="roadStats"><b id="lessonsCount"></b><span>'+k.done.length+'/'+k.labs.length+' K3s · '+(m?m.done.length:'–')+'/13 kubeadm đạt</span><span id="faultScore"></span></div>'+
  '<div class="weekNav">'+stages.map((s,i)=>'<button data-week="'+i+'" aria-pressed="'+(w===i)+'"><small>Tuần '+(i+1)+'</small><strong>'+['Dựng cụm','Workload','Mạng & ổ đĩa','Quản trị','Xử lý lỗi','Thi thử'][i]+'</strong></button>').join('')+'</div>'+
  '<div class="roadScroll"><h2>'+title+'</h2><p>'+goal+'</p><p class="focus">Gợi ý mỗi buổi · 15 phút hiểu cơ chế, 35 phút tự gõ và kiểm tra. Buổi thi riêng 120 phút. Buổi học tự tích khi đạt các lab và câu chẩn đoán đi kèm. Bạn vẫn có thể tự đánh dấu để theo dõi riêng.</p>'+
  (w===0?guides.map(([h,...p])=>'<details><summary>'+h+'</summary>'+p.map(t=>'<p>'+t+'</p>').join('')+'</details>').join(''):'')+
@@ -338,6 +936,16 @@ document.addEventListener('click',async e=>{
  if(!b)return
  const d=b.dataset
  try{
+ if('openRescue' in d){
+  const tab=window.open('about:blank','_blank')
+  try{
+   const r=await fetch('/open-rescue',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+   const v=await r.json()
+   if(!r.ok||!v.url)throw Error(v.error||'Không mở được 12 Bài Chuyên Sâu.')
+   if(tab)tab.location.href=v.url
+   else location.href=v.url
+  }catch(err){if(tab)tab.close();throw err}
+ }
  if('backlab' in d)draw()
  if('week' in d){if(dialog.open)show(+d.week);else await open(+d.week)}
  if('shut' in d)dialog.close()
@@ -419,7 +1027,7 @@ const stepTicks=(()=>{
  }
  function persist(i){try{localStorage.setItem(prefix+i,JSON.stringify(cache[i]))}catch{}}
  function clear(){
-  for(let i=0;i<(multi?13:21);i++){cache[i]={};persist(i)}
+  for(let i=0;i<(multi?13:29);i++){cache[i]={};persist(i)}
  }
  function paint(){
   const i=current()

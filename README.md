@@ -2,11 +2,11 @@
 
 # CKA Practice Vietnam 🇻🇳
 
-**6 tuần lý thuyết · 146 lab KubeLab · 6 đề CK-X · 108 câu thi thử**
+**6 tuần lý thuyết · 154 lab KubeLab · 6 đề CK-X · 108 câu thi thử**
 
 Học theo lộ trình tiếng Việt, xem video qua Google Drive hoặc từ thư viện cá nhân, thực hành trên cụm Kubernetes và xem lại từng điểm đã mất khi thi thử.
 
-[**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**146 lab**](#kubelab) · [**Video**](#video) · [**Thuyết minh**](#thuyet-minh) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
+[**Tải mã nguồn**](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) · [**154 lab**](#kubelab) · [**Video**](#video) · [**Thuyết minh**](#thuyet-minh) · [**Lộ trình**](#lo-trinh) · [**Cài đặt**](#cai-dat) · [**Làm bài**](#lam-bai) · [**Xem điểm**](#xem-diem) · [**Xử lý lỗi**](#xu-ly-loi) · [English](README.upstream.md)
 
 </div>
 
@@ -17,22 +17,27 @@ Học theo lộ trình tiếng Việt, xem video qua Google Drive hoặc từ th
 1. Cài [Docker Desktop](https://www.docker.com/products/docker-desktop/) với WSL 2 và Linux containers (amd64), cùng [Node.js 24 LTS](https://nodejs.org/en/download). Kiểm tra tài nguyên và lưu ý an toàn ở [phần cài đặt](#cai-dat).
 2. [Tải một tệp ZIP](https://github.com/LEHONGDUC2004/CK-X/archive/refs/heads/main.zip) rồi giải nén vào thư mục ngắn như `C:\Labs\CK-X`. Giữ nguyên thư mục `kubelab` bên trong.
 3. Mở Docker Desktop rồi nhấp đúp **Mo CK-X va KubeLab.cmd**. Lần đầu cần Internet để dựng image và tải thư viện. Trình duyệt mặc định sẽ mở danh mục. Nếu terminal chưa sẵn sàng, đợi K3s khởi động.
-4. Chọn **Học 6 tuần**, **146 lab thực hành** hoặc **Thi thử**. Những lần sau, dùng lại cùng tệp CMD để khởi động và nhận phiên terminal mới.
+4. Chọn **Học 6 tuần**, **154 lab thực hành** hoặc **Thi thử**. Những lần sau, dùng lại cùng tệp CMD để khởi động và nhận phiên terminal mới.
 
 > Một lần tải mã nguồn đã có cả ba phần. Các image Docker, gói npm và tài nguyên dùng khi dựng cụm vẫn cần tải từ Internet. Trình khởi động KubeLab hỗ trợ Windows với Docker context `desktop-linux`. Các lệnh Compose bên dưới chỉ chạy phần web CK-X, lý thuyết và thi thử.
 
 <a id="kubelab"></a>
-## 146 lab KubeLab
+## 154 lab KubeLab
 
 Mở [danh mục lab](http://127.0.0.1:30080/labs.html) trong cùng trình duyệt sau khi chạy tệp CMD. Lọc theo nhóm, tên, chủ đề hoặc mã như `d42`. Trong trang học, chọn **Mở lab tương ứng** để luyện ngay kiến thức đang đọc.
 
 | Nhóm | Số bài | Nội dung | Cổng |
 |---|---:|---|---:|
-| K3s | 21 | Làm quen kubectl, YAML, workload, mạng, lưu trữ | 8871 |
+| K3s | 29 | kubectl, YAML, workload, mạng, lưu trữ, RBAC, HPA và CRD | 8871 |
 | kubeadm | 13 | Dựng control plane, ghép hai worker và bảo trì node | 8871 |
 | Theo chủ đề | 100 | Tạo và sửa tài nguyên, đối chiếu kết quả trên cụm | 8871 |
 | Chuyên sâu | 12 | etcd, Control Plane, Gateway API và containerd | 8873 |
 
+**8 bài K3s mới (22–29)** mở rộng phần Secret, SecurityContext và registry riêng, ClusterRole và kubeconfig, init container và sidecar, PriorityClass và LimitRange, HPA v2, CRD và diễn tập nâng cấp bằng kubeadm. Các bài đã được gắn vào tuần 2 và tuần 4.
+
+> Chỉ chạy KubeLab trong cụm Docker riêng trên máy cá nhân. Tài khoản thực hành trong `cka-study` có quyền sửa RBAC và CRD ở cấp cụm. Hãy giữ terminal trên máy cục bộ và dùng dữ liệu giả khi làm lab.
+
+- **Khay hệ thống Windows** · Mở `kubelab/Mo Icon CKA Tray.cmd` để quản lý KubeLab và CK-X từ biểu tượng cạnh đồng hồ. Có thể bật hoặc tắt khởi động cùng Windows.
 - **Luyện tập** · Gõ lệnh thủ công trong terminal. Mở gợi ý khi cần. Chấm điểm lab và dấu đã đọc lý thuyết được lưu riêng.
 - **Đổi bài** · Với nhóm 100 bài và 12 bài chuyên sâu, chọn **Dựng bài** sau khi xem đề. Reset sẽ xóa dữ liệu tạm trong môi trường tương ứng. Không dùng cụm thật hoặc thông tin đăng nhập cá nhân để làm lab.
 - **Tiết kiệm RAM** · Dọn bài chuyên sâu, tạm dừng cụm kubeadm và chạy `kubelab/Tam dung CKA Lab.cmd` trước khi thi nhiều cụm. Kết thúc phiên CK-X trước khi chạy `Dung CK-X.cmd`.
@@ -57,23 +62,22 @@ Kho mã nguồn chứa [danh mục 201 liên kết video](kubelab/cka-drive.json
 | --- | --- | --- |
 | Tìm kiếm, ghi chú, mở lab, nhớ bài gần nhất | Có | Có |
 | Hoàn thành bài | Đánh dấu thủ công | Tự đánh dấu khi phát hết hoặc chọn thủ công |
-| Mốc của 21 lab K3s và 13 lab kubeadm | Hiện thời gian để tự tua | Tự tua đến mốc |
+| Mốc của 29 lab K3s và 13 lab kubeadm | Hiện thời gian để tự tua | Tự tua đến mốc |
 | Nhớ vị trí từng giây, gắn mốc vào ghi chú | Không đồng bộ từ Drive | Có |
 | Phụ đề và tốc độ | Theo trình phát Google Drive | Anh, Việt, song ngữ hoặc tắt. Tốc độ từ 0,75× đến 2× |
-| Thuyết minh tiếng Việt | Theo âm thanh có sẵn trong video | Piper đọc phụ đề Việt ngay trên máy |
+| Thuyết minh tiếng Việt | Phát và canh thời gian thủ công nếu có phụ đề Việt trên máy | VieNeu hoặc Piper đọc theo vị trí video |
 
 Muốn dùng video lưu trên máy? Làm theo [hướng dẫn kết nối thư mục cá nhân](kubelab/VIDEO.md), rồi chọn **Trên máy**. Tiến độ và ghi chú dùng chung theo mã bài trong cùng trình duyệt. Giữ riêng thư mục `kubelab/.state/` vì có khóa phiên.
 
 <a id="thuyet-minh"></a>
 ### Nghe tiếng Việt, đọc phụ đề tiếng Anh
 
-Trong **Video → Trên máy**, chọn **Âm thanh → Tiếng Việt · AI** và **Phụ đề → Tiếng Anh**. Bạn có thể nghe phần giải thích bằng tiếng Việt trong khi đối chiếu thuật ngữ Kubernetes bằng tiếng Anh. Khi tạm dừng hoặc tua video, giọng đọc đi theo mốc phụ đề.
+1. Làm theo [hướng dẫn cài VieNeu và Piper](kubelab/VIDEO.md#thuyet-minh) trên Windows. Lần đầu cần Internet để tải gói và mô hình.
+2. Trong **Video → Trên máy**, chọn **Âm thanh** rồi chọn Trúc Ly, Thùy Dung, Hải Đăng hoặc Piper. Chọn **Phụ đề → Tiếng Anh** để đối chiếu thuật ngữ. Giọng đọc dùng tệp `_vi.srt`, còn phụ đề tiếng Anh dùng `_en.srt`.
+3. Với **Google Drive**, tắt tiếng trong video nhúng rồi chọn **Phát thuyết minh**. Khi tua hoặc tạm dừng, chỉnh cả thanh thuyết minh. Tính năng này cần bài tương ứng có sẵn trong thư viện trên máy cùng phụ đề Việt.
 
-- **Cài lần đầu trên Windows** — Chuẩn bị Python 3.12 và làm theo [hướng dẫn cài Piper trong KubeLab](kubelab/VIDEO.md#thuyet-minh). Cần Internet để tải thư viện và mô hình giọng đọc một lần.
-- **Chuẩn bị phụ đề** — Đặt hai tệp `_vi.srt` và `_en.srt` cạnh video cùng tên. Piper dùng bản Việt để đọc, còn bạn có thể chọn ngôn ngữ hiển thị riêng.
-- **Khi nghe tiếng gốc** — Kiểm tra nguồn đang là **Trên máy**, mô hình đã cài và bài có phụ đề Việt. KubeLab dùng tiếng gốc nếu thiếu giọng đọc hoặc phụ đề Việt.
+Khi kết thúc video trên máy, KubeLab có thể hiện tóm tắt và gợi ý lab để bạn thực hành. Tiến độ, mô hình giọng đọc và tệp video được lưu riêng trên máy.
 
-<a id="lo-trinh"></a>
 ## Học CKA bằng tiếng Việt
 
 **Trong KubeLab**, bấm **6 tuần** để xem 30 buổi học. Thanh chọn tuần ở phía trên giữ nguyên vị trí khi bạn cuộn qua các buổi. Trên điện thoại, sáu tuần được xếp thành hai hàng để dễ chọn.
@@ -181,7 +185,7 @@ Xem thêm [hướng dẫn triển khai](scripts/COMPOSE-DEPLOY.md) và [cách vi
 
 ## Nguồn và giấy phép
 
-Bản Việt Nam bổ sung [146 lab KubeLab](kubelab), tích hợp [lộ trình học](app/public/cka-study.json), bổ sung tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
+Bản Việt Nam bổ sung [154 lab KubeLab](kubelab), tích hợp [lộ trình học](app/public/cka-study.json), bổ sung tệp mở/dừng trên Windows, chọn CKA mặc định, dùng tên image cục bộ và tắt gửi thống kê của facilitator. Nội dung đề được giữ từ kho nguồn.
 
 - **Nền tảng** · [Sailor.sh](https://github.com/sailor-sh/CK-X) · [Business Source License 1.1](LICENSE). Giữ nguyên giấy phép, thương hiệu và thông báo bản quyền. Giấy phép giới hạn việc cung cấp dịch vụ hosted/managed và sử dụng thương mại.
 - **Bộ đề và bản tùy chỉnh nguồn** · [minhhuan-sen/CK-X](https://github.com/minhhuan-sen/CK-X). Xem [README nguồn](README.upstream.md) để biết đầy đủ ghi công và điều khoản.

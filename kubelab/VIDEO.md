@@ -37,19 +37,19 @@ Mã 07.16 chỉ chương 07, bài 16. Nếu khóa học của bạn đánh số 
 <a id="thuyet-minh"></a>
 ## Thuyết minh tiếng Việt trên Windows
 
-Chọn **Trên máy**, rồi chọn âm thanh **Tiếng Việt · AI** và phụ đề **Tiếng Anh**. Có thể chọn tiếng gốc, phụ đề Việt, song ngữ hoặc tắt phụ đề. Khi xem video nhúng từ Drive, chỉ dùng được các tùy chọn của Drive.
+Chọn **Trên máy**, rồi chọn một giọng trong mục **Âm thanh** và phụ đề **Tiếng Anh**. Có thể chọn tiếng gốc, phụ đề Việt, song ngữ hoặc tắt phụ đề. Với Drive, cần có video cùng mã bài và phụ đề Việt trong thư viện cục bộ. Tắt âm thanh của Drive, chọn **Phát thuyết minh** rồi tự canh mốc phát bằng thanh tua hoặc các nút ±5 giây.
 
 Giọng đọc được tạo từ phụ đề Việt trên máy, có thể phát âm chưa chuẩn các tên riêng hoặc đọc chưa hết câu khi phụ đề dài. Bài thiếu phụ đề Việt sẽ dùng tiếng gốc. Lần đầu phát cần chờ mô hình khởi động.
 
-Nếu cài mới, chạy các lệnh sau trong PowerShell tại thư mục `kubelab` chứa `server.mjs`, dùng Python 3.12. Các tệp mô hình và thư viện nằm trong thư mục riêng .state.
+Nếu cài mới, chạy các lệnh sau trong PowerShell tại thư mục `kubelab` chứa `server.mjs`, dùng Python 3.12. KubeLab dùng môi trường Python riêng trong `.state/speech`. VieNeu tải mô hình về bộ nhớ đệm Hugging Face của người dùng khi chạy lần đầu.
 
 ```powershell
 python -m venv .state/speech
-./.state/speech/Scripts/python.exe -m pip install piper-tts==1.9.3
+./.state/speech/Scripts/python.exe -m pip install piper-tts==1.9.3 vieneu==3.9.2
 ./.state/speech/Scripts/python.exe -m piper.download_voices --download-dir .state/speech vi_VN-vais1000-medium
 ```
 
 
-Sau khi cài xong, mở lại KubeLab và chọn **Video → Trên máy**. Thử bài `07.16` nếu bạn có đủ `16. KubeConfig.mp4`, `16. KubeConfig_vi.srt` và `16. KubeConfig_en.srt`. Khi chọn **Tiếng Việt · AI**, tiếng gốc sẽ được tắt để hai giọng không chồng lên nhau. Chọn **Tiếng Anh gốc** để nghe lại giảng viên.
+Sau khi cài xong, mở lại KubeLab và chọn **Video → Trên máy**. Thử bài `07.16` nếu bạn có đủ `16. KubeConfig.mp4`, `16. KubeConfig_vi.srt` và `16. KubeConfig_en.srt`. Khi chọn giọng **Trúc Ly**, **Thùy Dung**, **Hải Đăng** hoặc **Piper** trên video cục bộ, tiếng gốc sẽ được tắt để hai giọng không chồng lên nhau. Chọn **Tiếng Anh gốc** để nghe lại giảng viên.
 
 Nếu cập nhật từ bản cũ, hãy kết thúc buổi lab, dừng máy chủ KubeLab cũ rồi mở lại bằng tệp CMD. Giữ nguyên thư mục `.state` để bảo toàn cấu hình và tiến độ.

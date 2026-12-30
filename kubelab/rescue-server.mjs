@@ -7,7 +7,8 @@ import {inspect,build,remove,sh,name} from './rescue-engine.mjs'
 import {attachTerminal} from './nodes.mjs'
 const host='127.0.0.1:8873', origin='http://'+host, file='.state/rescue.json'
 fs.mkdirSync('.state',{recursive:true})
-const key=randomBytes(32).toString('hex')
+const existing=process.argv.includes('--resume')&&fs.existsSync('.state/rescue-key')?fs.readFileSync('.state/rescue-key','utf8').trim():''
+const key=/^[a-f0-9]{64}$/.test(existing)?existing:randomBytes(32).toString('hex')
 let state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{active:0,done:[],node:''}
 let status='ready',failure='',grading
 function persist(){
@@ -18,7 +19,7 @@ const valid=async()=>{const c=await inspect();return c?.State.Running&&c.Id===st
 if(state.active&&!await valid()){state.active=0;persist()}
 const ws=new WebSocketServer({noServer:true,maxPayload:65536})
 const auth=r=>r.headers.cookie?.split(/; */).includes('cka_rescue='+key)
-const files={'/':'public/rescue.html','/rescue.js':'public/rescue.js','/ui.css':'public/ui.css','/drills.css':'public/drills.css','/xterm.css':'node_modules/@xterm/xterm/css/xterm.css','/xterm.js':'node_modules/@xterm/xterm/lib/xterm.js','/fit.js':'node_modules/@xterm/addon-fit/lib/addon-fit.js'}
+const files={'/':'public/rescue.html','/cka-logo.svg':'public/cka-logo.svg','/favicon.ico':'kubelab.ico','/eng-term.js':'public/eng-term.js','/rescue.js':'public/rescue.js','/ui.css':'public/ui.css','/drills.css':'public/drills.css','/xterm.css':'node_modules/@xterm/xterm/css/xterm.css','/xterm.js':'node_modules/@xterm/xterm/lib/xterm.js','/fit.js':'node_modules/@xterm/addon-fit/lib/addon-fit.js'}
 async function change(lab){
  status='Dọn node thực hành';failure=''
  for(const client of ws.clients)client.terminate()
@@ -41,7 +42,8 @@ const server=http.createServer(async(r,res)=>{
  try{
   if(r.method==='GET'&&Object.hasOwn(files,r.url)){
    const path=files[r.url]
-   res.setHeader('Content-Type',({'js':'application/javascript','html':'text/html','css':'text/css'})[path.split('.').pop()]+'; charset=utf-8')
+   const ext=path.split('.').pop()
+   res.setHeader('Content-Type',({'js':'application/javascript; charset=utf-8','html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','svg':'image/svg+xml','ico':'image/x-icon'})[ext]||'application/octet-stream')
    return res.end(fs.readFileSync(path))
   }
   if(r.url==='/state'&&auth(r))return send(200,{status,failure})
@@ -54,8 +56,8 @@ const server=http.createServer(async(r,res)=>{
    return send(200,{})
   }
   if(!auth(r))return send(403,{error:'Mở lại Mo Lab Nang Cao.cmd'})
-  if(status!=='ready')return send(409,{error:status})
   if(r.url==='/drill-bank')return send(200,{...state,list:labs.map(({prepare,...l})=>l)})
+  if(status!=='ready')return send(409,{error:status})
   const lab=labs.find(l=>l.id===data.id)
   if(!lab||data.node!==state.node)return send(409,{error:'Đã đổi phiên, tải lại trang.'})
   if(r.url==='/drill-verify'&&state.active===lab.id){
